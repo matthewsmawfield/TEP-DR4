@@ -1,0 +1,37 @@
+<div id="epoch-astrometry">
+
+<h1>5. Epoch Astrometry: Temporal Shear Signatures</h1>
+
+<p>Gaia DR4 releases, for the first time, the full astrometric time series for approximately 2.8 billion sources observed over 66 months. Each source has on the order of 70 transit observations, yielding per-epoch position measurements with individual uncertainty estimates. This epoch-level data opens a qualitatively new diagnostic channel for the Temporal Equivalence Principle: the conformal scalar field modulates matter proper time as $\mathrm{d}\tau/\mathrm{d}t \approx A(\phi)$, and the same Temporal Shear that produces the kinematic enhancement in wide binaries also rescales matter-frame clock rates. The astrometric time series provide a direct record of how source positions evolve over the observation baseline, enabling tests of whether the Temporal Shear signature is present in the epoch-level residuals.</p>
+
+<h2>5.1 Epoch Data Ingestion and Quality Control</h2>
+
+<p>The DR4 epoch astrometry is retrieved from the Gaia Archive via ADQL queries against the <code>gaiadr4.astrometry_epoch</code> table. For each source in the wide-binary sample, the per-transit position measurements, observation times, and uncertainty estimates are extracted. Quality cuts are applied to ensure that only transits flagged as used in the primary astrometric solution are retained, and sources with insufficient epoch coverage (fewer than 10 valid transits) are excluded from the epoch-level analysis.</p>
+
+<p>[Pipeline output pending — step_010_epoch_ingestion]</p>
+
+<h2>5.2 Per-Epoch Residual Structure</h2>
+
+<p>For each source, the epoch-level residuals are computed as the difference between the per-transit position and the best-fit astrometric model derived from the integrated DR4 parameters. Under standard gravity, these residuals are expected to be consistent with the quoted per-epoch uncertainties, showing no coherent temporal structure beyond instrumental systematics. Under TEP, the Temporal Shear introduces a additional contribution to the apparent proper motion that varies with the local scalar field environment. The residual structure is analyzed for coherent temporal signatures that cannot be attributed to known instrumental effects.</p>
+
+<p>[Pipeline output pending — step_011_epoch_residual_analysis]</p>
+
+<h2>5.3 Cross-Source Coherence</h2>
+
+<p>If the Temporal Shear is a genuine environmental effect rather than a per-source artifact, the epoch-level signatures should exhibit coherence across sources in similar Galactic environments. Sources at similar Galactocentric radius and vertical height $|Z|$ should show correlated residual patterns, while sources in different environments should not. This cross-source coherence test provides a powerful discriminator between a TEP signal and uncorrelated instrumental or astrophysical systematics.</p>
+
+<p>[Pipeline output pending — step_012_epoch_coherence_test]</p>
+
+<h2>5.4 Proper-Time Signature Test</h2>
+
+<p>The central prediction of TEP that is uniquely testable with epoch astrometry is the proper-time rescaling: the conformal factor $A(\phi)$ modulates the rate at which matter-frame clocks tick, and this modulation should manifest as a characteristic signature in the astrometric time series. Specifically, the Temporal Shear $\nabla \ln A$ produces a differential proper-time rate between sources in different gravitational environments. The epoch astrometry enables a direct test of whether the per-epoch residuals carry this proper-time signature, providing a discriminator that is inaccessible in the integrated DR3 parameters.</p>
+
+<p>[Pipeline output pending — step_013_epoch_proper_time_test]</p>
+
+<h2>5.5 Epoch-Level Diagnostics</h2>
+
+<p>Validation plots and diagnostic statistics for the epoch astrometry analysis are generated, including per-source epoch residual time series, environment-stratified coherence maps, and proper-time signature significance tests.</p>
+
+<p>[Pipeline output pending — step_014_epoch_diagnostics]</p>
+
+</div>

@@ -1,0 +1,40 @@
+{
+  "title": "Temporal Equivalence Principle: Gaia DR4 Epoch Astrometry and the Wide-Field Screening Transition",
+  "authors": [
+    {
+      "given": "Matthew Lukin",
+      "family": "Smawfield"
+    }
+  ],
+  "doi": "",
+  "url": "https://mlsmawfield.com/tep/dr4",
+  "version": "v0.1 (Delphi)",
+  "license": "CC-BY-4.0",
+  "keywords": [
+    "Temporal Equivalence Principle",
+    "Temporal Shear",
+    "Temporal Topology",
+    "proper time",
+    "conformal metric",
+    "scalar-tensor theory",
+    "Gravitation",
+    "Astrometry",
+    "epoch astrometry",
+    "wide binaries",
+    "Gaia DR4",
+    "Galaxy: disk",
+    "Cosmology: dark matter",
+    "Cosmology: modified gravity",
+    "TEP",
+    "density-dependent screening",
+    "chameleon gravity",
+    "weak-field gravity",
+    "gravitational anomaly",
+    "environmental screening",
+    "stellar dynamics",
+    "astrometric time series",
+    "solar-system tests",
+    "exoplanet timing"
+  ],
+  "description": "Gaia Data Release 4 provides epoch astrometry for approximately 2.8 billion sources observed over 66 months. This paper extends the TEP wide-binary screening analysis to the full DR4 epoch catalogue and broadens the test programme to encompass all TEP-relevant channels: wide-binary screening with 3D deprojection, epoch-level temporal shear signatures, solar-system probes, and exoplanet timing."
+}

@@ -1,0 +1,94 @@
+{
+  "title": "Temporal Equivalence Principle: Gaia DR4 Epoch Astrometry and the Wide-Field Screening Transition",
+  "short_title": "TEP-DR4: Epoch Astrometry Screening",
+  "author": "Matthew Lukin Smawfield",
+  "version": "v0.1 (Delphi)",
+  "first_published": "",
+  "date": "7 September 2026",
+  "doi": "",
+  "sections": [
+    {
+      "id": "abstract",
+      "title": "Abstract",
+      "file": "1_abstract.html",
+      "order": 1
+    },
+    {
+      "id": "introduction",
+      "title": "1. Introduction",
+      "file": "1_introduction.html",
+      "order": 2
+    },
+    {
+      "id": "theory",
+      "title": "2. Theoretical Framework",
+      "file": "2_theory.html",
+      "order": 3
+    },
+    {
+      "id": "data",
+      "title": "3. Data and Methodology",
+      "file": "3_methodology.html",
+      "order": 4
+    },
+    {
+      "id": "results",
+      "title": "4. Results: Wide-Binary Screening Transition",
+      "file": "4_results.html",
+      "order": 5
+    },
+    {
+      "id": "epoch",
+      "title": "5. Epoch Astrometry: Temporal Shear Signatures",
+      "file": "5_epoch_astrometry.html",
+      "order": 6
+    },
+    {
+      "id": "solarsystem",
+      "title": "6. Solar-System and Exoplanet Channels",
+      "file": "6_solar_system.html",
+      "order": 7
+    },
+    {
+      "id": "discussion",
+      "title": "7. Discussion",
+      "file": "7_discussion.html",
+      "order": 8
+    },
+    {
+      "id": "conclusion",
+      "title": "8. Conclusion",
+      "file": "8_conclusion.html",
+      "order": 9
+    },
+    {
+      "id": "references",
+      "title": "References",
+      "file": "9_references.html",
+      "order": 10
+    },
+    {
+      "id": "reproducibility",
+      "title": "Data Availability & Reproducibility",
+      "file": "10_reproducibility.html",
+      "order": 11
+    }
+  ],
+  "last_updated": "7 September 2026",
+  "icons": [
+    {
+      "src": "public/android-chrome-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "public/android-chrome-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ],
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#220126"
+}

@@ -1,0 +1,58 @@
+cff-version: 1.2.0
+message: If you use this work, please cite it as below.
+authors:
+- family-names: Smawfield
+  given-names: Matthew Lukin
+  orcid: https://orcid.org/0009-0003-8219-3159
+abstract: 'Gaia Data Release 4 provides epoch astrometry for approximately 2.8 billion
+  sources observed over 66 months. This paper extends the TEP wide-binary screening
+  analysis to the full DR4 epoch catalogue and broadens the test programme to encompass
+  all TEP-relevant channels: wide-binary screening with 3D deprojection, epoch-level
+  temporal shear signatures, solar-system probes, and exoplanet timing.
+
+  '
+title: 'Temporal Equivalence Principle: Gaia DR4 Epoch Astrometry and the Wide-Field Screening Transition'
+type: article
+version: v0.1 (Delphi)
+date-released: 2026-09-07
+doi: ''
+url: https://mlsmawfield.com/tep/dr4
+license: CC-BY-4.0
+keywords:
+- Temporal Equivalence Principle
+- Temporal Shear
+- Temporal Topology
+- proper time
+- conformal metric
+- scalar-tensor theory
+- Gravitation
+- Astrometry
+- epoch astrometry
+- wide binaries
+- Gaia DR4
+- 'Galaxy: disk'
+- 'Cosmology: dark matter'
+- 'Cosmology: modified gravity'
+- TEP
+- density-dependent screening
+- chameleon gravity
+- weak-field gravity
+- gravitational anomaly
+- environmental screening
+- stellar dynamics
+- astrometric time series
+- solar-system tests
+- exoplanet timing
+
+preferred-citation:
+  type: article
+  title: 'Temporal Equivalence Principle: Gaia DR4 Epoch Astrometry and the Wide-Field Screening Transition'
+  authors:
+  - family-names: Smawfield
+    given-names: Matthew Lukin
+    orcid: https://orcid.org/0009-0003-8219-3159
+  year: 2026
+  journal: Zenodo
+  doi: ''
+  url: https://mlsmawfield.com/tep/dr4
+  notes: Preprint v0.1 (Delphi)

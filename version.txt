@@ -1,0 +1,7 @@
+v0.1 (Delphi) — 7 September 2026 — Repository preparation
+
+- Scaffolded TEP-DR4 repository from TEP-WB (Paper 13, Kilifi) template.
+- Pipeline structure adapted for Gaia DR4 epoch astrometry (full release: 2 December 2026).
+- Data ingestion scripts prepared for Gaia Archive ADQL queries against DR4 tables.
+- Site components initialized as manuscript skeleton; all numerical placeholders pending pipeline execution.
+- Full scope: wide binaries, epoch astrometry, solar-system probes, exoplanet timing.
