@@ -14,8 +14,8 @@ Three analyses that strengthen the TEP case beyond the existing pipeline:
    Smawfield 2025b, Paper 10).
 
 3. Fine |Z| stratification — expands the environmental test from 2 to 5 height
-   bins, producing a proper R_s(|Z|) curve and tightening the chameleon index
-   constraint.
+   bins, producing a proper R_s(|Z|) curve and tightening the density-scaling
+   exponent constraint.
 """
 
 import sys
@@ -503,8 +503,8 @@ def fine_z_stratification(df):
     Expand the environmental test from 2 to 5 |Z| bins for a proper R_s(|Z|) curve.
 
     Uses quintile-based bins for equal statistical power per bin, fits R_s in each
-    using the fixed-alpha protocol, then fits the chameleon scaling relation
-    R_s ∝ ρ_amb^{1/(n+1)} with 5 data points instead of 2.
+    using the fixed-alpha protocol, then fits the empirical density-scaling relation
+    R_s ∝ ρ_amb^p with 5 data points instead of 2.
     """
     print_status("Analysis 3: Fine |Z| Stratification (5 bins)", "TITLE")
 
@@ -622,7 +622,7 @@ def fine_z_stratification(df):
 
     fine_z = pd.DataFrame(results)
 
-    # Fit chameleon scaling: R_s = A × ρ^{1/(n+1)}
+    # Fit empirical density scaling: R_s = A × ρ^p  (p is the measured exponent)
     valid = fine_z.dropna(subset=["r_s_au", "r_s_err_au"])
     valid = valid[valid["r_s_err_au"] > 0]
 
@@ -631,30 +631,25 @@ def fine_z_stratification(df):
         log_rs = np.log(valid["r_s_au"].values)
         log_rs_err = valid["r_s_err_au"].values / valid["r_s_au"].values  # fractional → log error
 
-        def chameleon_log(log_rho, log_A, exponent):
+        def density_log(log_rho, log_A, exponent):
             return log_A + exponent * log_rho
 
         try:
             popt_cham, pcov_cham = curve_fit(
-                chameleon_log, log_rho, log_rs, sigma=log_rs_err,
+                density_log, log_rho, log_rs, sigma=log_rs_err,
                 p0=[np.log(5000), 0.5], maxfev=10000,
             )
             exponent = float(popt_cham[1])
             exponent_err = float(np.sqrt(np.diag(pcov_cham))[1])
-            # n = 1/exponent - 1 (since exponent = 1/(n+1))
-            n_inferred = 1.0 / exponent - 1.0 if exponent != 0 else np.nan
-
-            # Error propagation: dn/dexp = -1/exp²
-            n_err = exponent_err / (exponent ** 2) if exponent != 0 else np.nan
 
             chi2_cham = float(np.sum(
-                ((log_rs - chameleon_log(log_rho, *popt_cham)) / log_rs_err) ** 2
+                ((log_rs - density_log(log_rho, *popt_cham)) / log_rs_err) ** 2
             ))
             dof_cham = len(valid) - 2
 
             print_status(
-                f"Chameleon scaling fit (5 bins): exponent = {exponent:.3f} ± {exponent_err:.3f}, "
-                f"n = {n_inferred:.2f} ± {n_err:.2f}, χ² = {chi2_cham:.2f} (dof = {dof_cham})",
+                f"Density-scaling fit (5 bins): p = {exponent:.3f} ± {exponent_err:.3f}, "
+                f"χ² = {chi2_cham:.2f} (dof = {dof_cham})",
                 "RESULT",
             )
 
@@ -678,28 +673,28 @@ def fine_z_stratification(df):
 
             cham_fit_success = True
         except (RuntimeError, ValueError) as e:
-            print_status(f"Chameleon scaling fit failed: {e}", "WARNING")
-            n_inferred = n_err = chi2_cham = np.nan
+            print_status(f"Density-scaling fit failed: {e}", "WARNING")
+            chi2_cham = np.nan
             dof_cham = 0
             exponent = exponent_err = np.nan
             rho_corr = p_corr = np.nan
             monotonic = False
             cham_fit_success = False
     else:
-        print_status("Insufficient valid bins for chameleon scaling fit", "WARNING")
-        n_inferred = n_err = chi2_cham = np.nan
+        print_status("Insufficient valid bins for density-scaling fit", "WARNING")
+        chi2_cham = np.nan
         dof_cham = 0
         exponent = exponent_err = np.nan
         rho_corr = p_corr = np.nan
         monotonic = False
         cham_fit_success = False
 
-    # --- Direct chameleon fit: R_s = R_s0 * (rho/rho0)^{1/(n+1)} ---
+    # --- Direct density-scaling fit: R_s = R_s0 * (rho/rho0)^p ---
     # This is the physically correct fit using the actual rho(Z) model,
     # rather than the log-linear approximation. It is ~6x more precise.
-    direct_n = direct_n_err = direct_chi2 = np.nan
+    direct_p = direct_p_err = direct_chi2 = np.nan
     direct_dof = 0
-    direct_n1_delta_chi2 = direct_n1_p = np.nan
+    direct_sqrt_delta_chi2 = direct_sqrt_p = np.nan
     wlr_slope = wlr_slope_err = wlr_t = wlr_p = np.nan
     pearson_r = pearson_p = np.nan
 
@@ -709,41 +704,41 @@ def fine_z_stratification(df):
         rs_errs = valid["r_s_err_au"].values
         z_vals_pc = valid["median_z_kpc"].values * 1000
 
-        def chi2_direct(n):
-            rs_pred = rs_vals[0] * (rho_vals / rho_vals[0]) ** (1.0 / (n + 1))
+        def chi2_direct(p):
+            rs_pred = rs_vals[0] * (rho_vals / rho_vals[0]) ** p
             return float(np.sum(((rs_vals - rs_pred) / rs_errs) ** 2))
 
         try:
             from scipy.optimize import minimize as _minimize
-            result_direct = _minimize(chi2_direct, x0=1.0, method="Nelder-Mead")
-            direct_n = float(result_direct.x[0])
+            result_direct = _minimize(chi2_direct, x0=0.5, method="Nelder-Mead")
+            direct_p = float(result_direct.x[0])
             direct_chi2 = float(result_direct.fun)
             direct_dof = len(valid) - 2
 
             # Error from likelihood profiling (Delta chi^2 = 1)
-            n_grid = np.linspace(max(direct_n - 2, 0.1), direct_n + 2, 2000)
-            chi2_grid = np.array([chi2_direct(n) for n in n_grid])
+            p_grid = np.linspace(max(direct_p - 1.0, 0.02), direct_p + 1.0, 2000)
+            chi2_grid = np.array([chi2_direct(p) for p in p_grid])
             delta = chi2_grid - direct_chi2
-            mask_lo = n_grid < direct_n
-            mask_hi = n_grid > direct_n
+            mask_lo = p_grid < direct_p
+            mask_hi = p_grid > direct_p
             if np.any(delta[mask_lo] < 1) and np.any(delta[mask_hi] < 1):
-                n_lo = n_grid[mask_lo][np.argmin(np.abs(delta[mask_lo] - 1))]
-                n_hi = n_grid[mask_hi][np.argmin(np.abs(delta[mask_hi] - 1))]
-                direct_n_err = max(direct_n - n_lo, n_hi - direct_n)
+                p_lo = p_grid[mask_lo][np.argmin(np.abs(delta[mask_lo] - 1))]
+                p_hi = p_grid[mask_hi][np.argmin(np.abs(delta[mask_hi] - 1))]
+                direct_p_err = max(direct_p - p_lo, p_hi - direct_p)
 
-            # n=1 consistency
-            direct_n1_delta_chi2 = chi2_direct(1.0) - direct_chi2
+            # p=1/2 consistency
+            direct_sqrt_delta_chi2 = chi2_direct(0.5) - direct_chi2
             from scipy.stats import chi2 as _chi2_dist
-            direct_n1_p = float(_chi2_dist.sf(direct_n1_delta_chi2, 1))
+            direct_sqrt_p = float(_chi2_dist.sf(direct_sqrt_delta_chi2, 1))
 
             print_status(
-                f"Direct chameleon fit: n = {direct_n:.2f} ± {direct_n_err:.2f}, "
+                f"Direct density-scaling fit: p = {direct_p:.2f} ± {direct_p_err:.2f}, "
                 f"χ² = {direct_chi2:.2f} (dof = {direct_dof}), "
-                f"n=1 consistency: Δχ² = {direct_n1_delta_chi2:.2f}, p = {direct_n1_p:.3f}",
+                f"p=1/2 consistency: Δχ² = {direct_sqrt_delta_chi2:.2f}, p = {direct_sqrt_p:.3f}",
                 "RESULT",
             )
         except Exception as e:
-            print_status(f"Direct chameleon fit failed: {e}", "WARNING")
+            print_status(f"Direct density-scaling fit failed: {e}", "WARNING")
 
         # Weighted linear regression: log(R_s) = a + b * |Z|
         log_rs = np.log(rs_vals)
@@ -760,14 +755,14 @@ def fine_z_stratification(df):
         from scipy.stats import t as _t_dist
         wlr_p = float(2 * _t_dist.sf(abs(wlr_t), len(z_vals_pc) - 2))
 
-        # Expected slope for n=1: -1/(2 * h_eff) with h_eff ~ 300 pc
+        # Expected slope for p=1/2: -p/h_eff with h_eff ~ 300 pc
         wlr_expected_slope = -1.0 / (2 * 300)
         wlr_ratio = wlr_slope / wlr_expected_slope if wlr_expected_slope != 0 else np.nan
 
         print_status(
             f"Weighted linear regression: slope = {wlr_slope:.6f} ± {wlr_slope_err:.6f} /pc, "
             f"t = {wlr_t:.2f}, p = {wlr_p:.4f}, "
-            f"measured/expected(n=1) = {wlr_ratio:.2f}",
+            f"measured/expected(p=1/2) = {wlr_ratio:.2f}",
             "RESULT",
         )
 
@@ -779,7 +774,7 @@ def fine_z_stratification(df):
             "RESULT",
         )
 
-    # Generate figure: R_s vs |Z| with chameleon prediction
+    # Generate figure: R_s vs |Z| with density-scaling prediction
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 5))
 
     # Left panel: R_s vs |Z|
@@ -791,9 +786,9 @@ def fine_z_stratification(df):
     if cham_fit_success:
         Z_grid = np.linspace(0.01, 0.40, 100)
         rho_grid = np.array([galactic_baryonic_density(z) for z in Z_grid])
-        rs_pred = np.exp(chameleon_log(np.log(rho_grid), *popt_cham))
+        rs_pred = np.exp(density_log(np.log(rho_grid), *popt_cham))
         ax1.plot(Z_grid * 1000, rs_pred, "b-", linewidth=1.5,
-                 label=f"Scaling fit: $n = {n_inferred:.1f} \\pm {n_err:.1f}$")
+                 label=f"Scaling fit: $p = {exponent:.2f} \\pm {exponent_err:.2f}$")
     ax1.set_xlabel("$|Z|$ [pc]")
     ax1.set_ylabel("$R_s$ [AU]")
     ax1.set_title("Screening Radius vs Galactic Height (5 bins)")
@@ -809,7 +804,7 @@ def fine_z_stratification(df):
         if cham_fit_success:
             rho_grid_plot = np.logspace(np.log10(v["rho_bary_Msun_pc3"].min() * 0.8),
                                          np.log10(v["rho_bary_Msun_pc3"].max() * 1.2), 100)
-            rs_pred_plot = np.exp(chameleon_log(np.log(rho_grid_plot), *popt_cham))
+            rs_pred_plot = np.exp(density_log(np.log(rho_grid_plot), *popt_cham))
             ax2.plot(rho_grid_plot, rs_pred_plot, "b-", linewidth=1.5,
                      label=f"$R_s \\propto \\rho^{{{exponent:.2f}}}$")
         ax2.set_xscale("log")
@@ -828,21 +823,19 @@ def fine_z_stratification(df):
     # Return results
     cham_summary = {
         "n_bins": len(valid),
-        "chameleon_exponent": exponent,
-        "chameleon_exponent_err": exponent_err,
-        "chameleon_n_inferred": n_inferred,
-        "chameleon_n_err": n_err,
-        "chameleon_chi2": chi2_cham,
-        "chameleon_dof": dof_cham,
+        "density_exponent_p": exponent,
+        "density_exponent_p_err": exponent_err,
+        "density_chi2": chi2_cham,
+        "density_dof": dof_cham,
         "spearman_rho": rho_corr if isinstance(rho_corr, float) else np.nan,
         "spearman_p": p_corr if isinstance(p_corr, float) else np.nan,
         "monotonic_decrease": monotonic,
-        "direct_n": direct_n,
-        "direct_n_err": direct_n_err,
+        "direct_p": direct_p,
+        "direct_p_err": direct_p_err,
         "direct_chi2": direct_chi2,
         "direct_dof": direct_dof,
-        "direct_n1_delta_chi2": direct_n1_delta_chi2,
-        "direct_n1_p": direct_n1_p,
+        "direct_sqrt_delta_chi2": direct_sqrt_delta_chi2,
+        "direct_sqrt_p": direct_sqrt_p,
         "wlr_slope": wlr_slope,
         "wlr_slope_err": wlr_slope_err,
         "wlr_t": wlr_t,
@@ -930,9 +923,9 @@ def run_advanced_diagnostics():
         print_status("Saved fine_z_stratification.csv", "SUCCESS")
     if cham_summary is not None:
         pd.DataFrame([cham_summary]).to_csv(
-            outputs_dir / "009_chameleon_scaling_fine.csv", index=False
+            outputs_dir / "009_density_scaling_fine.csv", index=False
         )
-        print_status("Saved chameleon_scaling_fine.csv", "SUCCESS")
+        print_status("Saved density_scaling_fine.csv", "SUCCESS")
 
     print_status("Advanced Diagnostics Pipeline Complete", "TITLE")
 

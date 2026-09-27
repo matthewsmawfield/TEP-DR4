@@ -8,9 +8,9 @@ Modulation test.
 Scientific Rationale:
 TEP v0.7 predicts that the scalar field is screened not just by the binary's internal mass, but
 by the ambient gravitational potential of the environment. In the Temporal Topology framework,
-screening operates via the continuous spatial profile of the chameleon field: high ambient
-density in deep potential wells flattens the Temporal Topology, driving the Temporal Shear
-(∇φ) to zero and suppressing fifth forces. Therefore, binaries residing in dense environments
+screening operates via the continuous spatial profile of the conformal scalar field: high
+ambient density in deep potential wells flattens the Temporal Topology, driving the Temporal
+Shear (∇φ) to zero and suppressing fifth forces. Therefore, binaries residing in dense environments
 (the Galactic Disk) should be more heavily screened than binaries in sparse environments (the
 Galactic Halo). As a result, Halo binaries should transition to the anomalous (unscreened)
 state at smaller separations than Disk binaries.
@@ -801,9 +801,9 @@ def perform_environment_test():
     rho_ratio = rho_high_med / rho_low_med
     print_status(f"Density ratio (high/low): {rho_ratio:.3f}", "INFO")
 
-    # Chameleon scaling: R_s ∝ ρ_amb^(1/(n+1)) for V(φ) ∝ φ^{-n}
-    # Predicted ratio for canonical Ratra-Peebles n=1:
-    predicted_ratio_n1 = rho_ratio ** (1.0 / 2.0)  # 1/(n+1) = 1/2
+    # Empirical density scaling: R_s ∝ ρ_amb^p
+    # Predicted ratio for the square-root benchmark p = 1/2:
+    predicted_ratio_sqrt = rho_ratio ** (1.0 / 2.0)  # p = 1/2
 
     # Observed ratio from joint fit (shared α_sat)
     obs_ratio_joint = rs_high_joint / rs_low_joint if (rs_low_joint > 0) else np.nan
@@ -812,72 +812,73 @@ def perform_environment_test():
         boot_ratios = np.array(boot_rs_high_j) / np.array(boot_rs_low_j)
         obs_ratio_joint_err = float(np.std(boot_ratios))
 
-    # Predicted high-|Z| R_s from n=1 using midplane joint-fit as calibration
-    predicted_rs_high_n1 = rs_low_joint * predicted_ratio_n1
+    # Predicted high-|Z| R_s from p=1/2 using midplane joint-fit as calibration
+    predicted_rs_high_sqrt = rs_low_joint * predicted_ratio_sqrt
 
     print_status(
-        f"Chameleon n=1 prediction: R_s ratio = {predicted_ratio_n1:.3f}", "RESULT"
+        f"Density-scaling p=1/2 prediction: R_s ratio = {predicted_ratio_sqrt:.3f}", "RESULT"
     )
     print_status(
         f"Observed joint-fit ratio: {obs_ratio_joint:.3f} ± {obs_ratio_joint_err:.3f}",
         "RESULT",
     )
     print_status(
-        f"Predicted R_s(high-|Z|) = {predicted_rs_high_n1:.0f} AU (observed: {rs_high_joint:.0f} ± {rs_high_joint_err:.0f})",
+        f"Predicted R_s(high-|Z|) = {predicted_rs_high_sqrt:.0f} AU (observed: {rs_high_joint:.0f} ± {rs_high_joint_err:.0f})",
         "RESULT",
     )
 
-    # Tension with n=1
+    # Tension with p=1/2
     if np.isfinite(obs_ratio_joint_err) and obs_ratio_joint_err > 0:
-        tension_n1 = abs(obs_ratio_joint - predicted_ratio_n1) / obs_ratio_joint_err
-        print_status(f"Tension with n=1: {tension_n1:.1f}σ", "RESULT")
+        tension_sqrt = abs(obs_ratio_joint - predicted_ratio_sqrt) / obs_ratio_joint_err
+        print_status(f"Tension with p=1/2: {tension_sqrt:.1f}σ", "RESULT")
 
-    # Infer best-fit n from observed ratio
+    # Infer best-fit density-scaling exponent p from observed ratio
+    # p = ln(R_s,high/R_s,low) / ln(rho_high/rho_low)
     if np.isfinite(obs_ratio_joint) and rho_ratio > 0 and rho_ratio != 1.0:
         log_obs = np.log(obs_ratio_joint)
         log_rho = np.log(rho_ratio)
         if log_rho != 0 and log_obs != 0:
-            n_inferred = (log_rho / log_obs) - 1.0
-            print_status(f"Inferred chameleon index: n = {n_inferred:.2f}", "RESULT")
+            p_inferred = log_obs / log_rho
+            print_status(f"Inferred density-scaling exponent: p = {p_inferred:.2f}", "RESULT")
 
-            # Bootstrap uncertainty on n
+            # Bootstrap uncertainty on p
             if len(boot_rs_low_j) > 10:
-                n_boot = []
+                p_boot = []
                 for bl, bh in zip(boot_rs_low_j, boot_rs_high_j):
                     if bl > 0 and bh > 0:
                         br = bh / bl
                         if br > 0:
                             lb = np.log(br)
                             if lb != 0:
-                                n_boot.append(log_rho / lb - 1.0)
-                if len(n_boot) > 10:
-                    n_boot = np.array(n_boot)
+                                p_boot.append(lb / log_rho)
+                if len(p_boot) > 10:
+                    p_boot = np.array(p_boot)
                     # Clip extreme outliers for stable statistics
-                    n_boot = n_boot[(n_boot > -5) & (n_boot < 10)]
-                    n_inferred_err = float(np.std(n_boot))
-                    n_inferred_med = float(np.median(n_boot))
+                    p_boot = p_boot[(p_boot > -4) & (p_boot < 5)]
+                    p_inferred_err = float(np.std(p_boot))
+                    p_inferred_med = float(np.median(p_boot))
                     print_status(
-                        f"Bootstrap: n = {n_inferred_med:.2f} ± {n_inferred_err:.2f} (median ± std)",
+                        f"Bootstrap: p = {p_inferred_med:.2f} ± {p_inferred_err:.2f} (median ± std)",
                         "INFO",
                     )
                 else:
-                    n_inferred_err = np.nan
-                    n_inferred_med = n_inferred
+                    p_inferred_err = np.nan
+                    p_inferred_med = p_inferred
             else:
-                n_inferred_err = np.nan
-                n_inferred_med = n_inferred
+                p_inferred_err = np.nan
+                p_inferred_med = p_inferred
         else:
-            n_inferred = n_inferred_err = n_inferred_med = np.nan
+            p_inferred = p_inferred_err = p_inferred_med = np.nan
     else:
-        n_inferred = n_inferred_err = n_inferred_med = np.nan
+        p_inferred = p_inferred_err = p_inferred_med = np.nan
 
-    # Sweep n = 0.5, 1.0, 1.5, 2.0 and show predicted ratios
-    print_status("Chameleon index sweep:", "INFO")
-    for n_test in [0.5, 1.0, 1.5, 2.0]:
-        pred = rho_ratio ** (1.0 / (n_test + 1.0))
+    # Sweep density-scaling exponents p = 1/3, 0.4, 1/2, 2/3 and show predicted ratios
+    print_status("Density-scaling exponent sweep:", "INFO")
+    for p_test in [1.0 / 3.0, 0.4, 0.5, 2.0 / 3.0]:
+        pred = rho_ratio ** p_test
         pred_rs = rs_low_joint * pred
         print_status(
-            f"  n={n_test:.1f}: predicted ratio = {pred:.3f}, R_s(high) = {pred_rs:.0f} AU",
+            f"  p={p_test:.2f}: predicted ratio = {pred:.3f}, R_s(high) = {pred_rs:.0f} AU",
             "INFO",
         )
 
@@ -916,16 +917,16 @@ def perform_environment_test():
     # Predicted R_s profile vs |Z|
     Z_grid_kpc = np.linspace(0.01, 0.40, 40)
     rho_grid = np.array([galactic_baryonic_density(z) for z in Z_grid_kpc])
-    # Use n=1 and calibrate from joint-fit midplane value
-    rs_grid_n1 = rs_low_joint * (rho_grid / rho_low_med) ** 0.5
+    # Use p=1/2 and calibrate from joint-fit midplane value
+    rs_grid_sqrt = rs_low_joint * (rho_grid / rho_low_med) ** 0.5
 
-    # Save chameleon prediction profile
-    cham_profile = pd.DataFrame(
+    # Save density-scaling prediction profile
+    density_profile = pd.DataFrame(
         {
             "Z_kpc": Z_grid_kpc,
             "Z_pc": Z_grid_kpc * 1000,
             "rho_baryonic_Msun_pc3": rho_grid,
-            "predicted_Rs_n1_AU": rs_grid_n1,
+            "predicted_Rs_sqrt_AU": rs_grid_sqrt,
         }
     )
 
@@ -933,14 +934,14 @@ def perform_environment_test():
     figures_dir = PROJECT_ROOT / "results" / "figures"
     figures_dir.mkdir(parents=True, exist_ok=True)
 
-    # Chameleon prediction figure
+    # Density-scaling prediction figure
     fig_cham, ax_cham = plt.subplots(figsize=(8, 5))
     ax_cham.plot(
         Z_grid_kpc * 1000,
-        rs_grid_n1,
+        rs_grid_sqrt,
         "k-",
         linewidth=1.2,
-        label="Scaling benchmark ($n=1$)",
+        label="Scaling benchmark ($p=1/2$)",
     )
     # Data points from joint fit
     ax_cham.errorbar(
@@ -969,8 +970,8 @@ def perform_environment_test():
     ax_cham.legend()
     ax_cham.grid(True, alpha=0.3)
     fig_cham.tight_layout()
-    fig_cham.savefig(figures_dir / "005_chameleon_prediction.png", dpi=600)
-    print_status("Saved chameleon prediction figure", "SUCCESS")
+    fig_cham.savefig(figures_dir / "005_density_scaling_prediction.png", dpi=600)
+    print_status("Saved density-scaling prediction figure", "SUCCESS")
     plt.close(fig_cham)
 
     # =============================================================================
@@ -1638,23 +1639,23 @@ def perform_environment_test():
             "joint_delta_chi2": [delta_chi2_joint],
             "joint_lrt_p": [p_lrt],
             "joint_boot_ordering_frac": [boot_ordering_frac],
-            "chameleon_Z_low_med_pc": [Z_low_med * 1000],
-            "chameleon_Z_high_med_pc": [Z_high_med * 1000],
-            "chameleon_rho_low_Msun_pc3": [rho_low_med],
-            "chameleon_rho_high_Msun_pc3": [rho_high_med],
-            "chameleon_rho_ratio": [rho_ratio],
-            "chameleon_predicted_ratio_n1": [predicted_ratio_n1],
-            "chameleon_observed_ratio_joint": [obs_ratio_joint],
-            "chameleon_observed_ratio_joint_err": [obs_ratio_joint_err],
-            "chameleon_predicted_rs_high_n1": [predicted_rs_high_n1],
-            "chameleon_n_inferred": [n_inferred],
-            "chameleon_n_inferred_err": [n_inferred_err],
+            "density_Z_low_med_pc": [Z_low_med * 1000],
+            "density_Z_high_med_pc": [Z_high_med * 1000],
+            "density_rho_low_Msun_pc3": [rho_low_med],
+            "density_rho_high_Msun_pc3": [rho_high_med],
+            "density_rho_ratio": [rho_ratio],
+            "density_predicted_ratio_sqrt": [predicted_ratio_sqrt],
+            "density_observed_ratio_joint": [obs_ratio_joint],
+            "density_observed_ratio_joint_err": [obs_ratio_joint_err],
+            "density_predicted_rs_high_sqrt": [predicted_rs_high_sqrt],
+            "density_p_inferred": [p_inferred],
+            "density_p_inferred_err": [p_inferred_err],
             "epsilon_env": [epsilon_env],
             "rho_floor_cgs": [rho_floor_cgs],
         }
     ).to_csv(out_dir / "005_environment_results.csv", index=False)
 
-    cham_profile.to_csv(out_dir / "005_chameleon_rs_profile.csv", index=False)
+    density_profile.to_csv(out_dir / "005_density_rs_profile.csv", index=False)
 
     if mlr_sensitivity_results:
         pd.DataFrame(mlr_sensitivity_results).to_csv(

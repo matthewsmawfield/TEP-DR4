@@ -61,3 +61,5 @@ site/.nojekyll
 *.temp
 
 .devin/
+
+manuscripts/

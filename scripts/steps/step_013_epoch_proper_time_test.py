@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 """
-Step 013: Direct Proper-Time Signature Test
+Step 013: Temporal-Shear Signature Test (epoch astrometry)
 
 TEP predicts that the conformal scalar field A(phi) modulates matter
 proper-time: dtau_tilde / dtau_g = A(phi) ~ 1 + beta_A * phi / M_Pl.
+Because photon propagation is conformally invariant, a static A(phi)
+leaves no imprint on per-transit astrometry; the operative epoch
+observable is the Temporal Shear acting in the time domain.
 
 For Gaia epoch astrometry, this produces two observable signatures:
 

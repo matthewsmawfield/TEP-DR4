@@ -36,7 +36,7 @@ def load_citation_metadata():
     
     if not citation_file.exists():
         print("⚠️  CITATION.cff not found, using defaults")
-        return {'version': 'v0.1', 'codename': 'Kilifi', 'title': 'TEP-WB'}
+        return {'version': 'v0.1', 'codename': 'Delphi', 'title': 'TEP-DR4'}
     
     try:
         if yaml:
@@ -56,16 +56,16 @@ def load_citation_metadata():
         
         if match:
             version = match.group(1).lstrip('v')
-            codename = match.group(2) or 'Kilifi'
+            codename = match.group(2) or 'Delphi'
         else:
             version = version_str.lstrip('v')
-            codename = 'Kilifi'
+            codename = 'Delphi'
         
         return {'version': version, 'codename': codename}
         
     except Exception as e:
         print(f"⚠️  Error parsing CITATION.cff: {e}, using defaults")
-        return {'version': 'v0.1', 'codename': 'Kilifi', 'title': 'TEP-WB'}
+        return {'version': 'v0.1', 'codename': 'Delphi', 'title': 'TEP-DR4'}
 
 
 def build_static_site():
@@ -102,8 +102,8 @@ def copy_pdf_to_docs(source_pdf: Path, docs_dir: Path):
     metadata = load_citation_metadata()
     version_str = f"v{metadata['version']}-{metadata['codename']}"
 
-    # Primary PDF name (13-TEP-WB-v0.5-Kilifi.pdf format)
-    target_name = f"13-TEP-WB-{version_str}.pdf"
+    # Primary PDF name (35-TEP-DR4-v0.1-Delphi.pdf format)
+    target_name = f"35-TEP-DR4-{version_str}.pdf"
     target_path = docs_dir / target_name
     
     # Copy the file
@@ -122,8 +122,8 @@ def copy_pdf_to_root(source_pdf: Path, base_dir: Path):
     metadata = load_citation_metadata()
     version_str = f"v{metadata['version']}-{metadata['codename']}"
 
-    # Primary PDF name (13-TEP-WB-v0.5-Kilifi.pdf format)
-    target_name = f"13-TEP-WB-{version_str}.pdf"
+    # Primary PDF name (35-TEP-DR4-v0.1-Delphi.pdf format)
+    target_name = f"35-TEP-DR4-{version_str}.pdf"
     target_path = base_dir / target_name
     
     # Copy the file

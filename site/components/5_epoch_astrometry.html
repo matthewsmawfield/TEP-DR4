@@ -1,8 +1,8 @@
 <div id="epoch-astrometry">
 
-<h1>5. Epoch Astrometry: Temporal Shear Signatures</h1>
+<h2>5. Epoch Astrometry: Temporal Shear Signatures</h2>
 
-<p>Gaia DR4 releases, for the first time, the full astrometric time series for approximately 2.8 billion sources observed over 66 months. Each source has on the order of 70 transit observations, yielding per-epoch position measurements with individual uncertainty estimates. This epoch-level data opens a qualitatively new diagnostic channel for the Temporal Equivalence Principle: the conformal scalar field modulates matter proper time as $\mathrm{d}\tau/\mathrm{d}t \approx A(\phi)$, and the same Temporal Shear that produces the kinematic enhancement in wide binaries also rescales matter-frame clock rates. The astrometric time series provide a direct record of how source positions evolve over the observation baseline, enabling tests of whether the Temporal Shear signature is present in the epoch-level residuals.</p>
+<p>Gaia DR4 releases, for the first time, the full astrometric time series for approximately 2.8 billion sources observed over 66 months. Each source has on the order of 70 transit observations, yielding per-epoch position measurements with individual uncertainty estimates. This epoch-level data opens a qualitatively new diagnostic channel for the Temporal Equivalence Principle, but the observable must be stated precisely. Astrometric time series record photon arrival directions, not clocks: photon propagation is conformally invariant, so a static conformal factor $A(\phi)$ imprints nothing on per-transit positions, and a constant rescaling of a source's internal rates is absorbed into the fitted astrometric and orbital parameters. What can appear in epoch residuals is the Temporal Shear itself acting in the time domain: the anomalous acceleration $c^2\Sigma^{\rm obs}$ produces non-Keplerian orbital evolution and a secular drift in the per-transit residuals of astrometric binaries after the five-parameter fit&mdash;a measurement of the same $S_\Sigma$ (gradient) channel as the velocity-ratio test, now resolved temporally rather than only in projection. The astrometric time series provide a direct record of how source positions evolve over the observation baseline, enabling tests of whether this shear signature is present in the epoch-level residuals.</p>
 
 <h2>5.1 Epoch Data Ingestion and Quality Control</h2>
 
@@ -12,7 +12,7 @@
 
 <h2>5.2 Per-Epoch Residual Structure</h2>
 
-<p>For each source, the epoch-level residuals are computed as the difference between the per-transit position and the best-fit astrometric model derived from the integrated DR4 parameters. Under standard gravity, these residuals are expected to be consistent with the quoted per-epoch uncertainties, showing no coherent temporal structure beyond instrumental systematics. Under TEP, the Temporal Shear introduces a additional contribution to the apparent proper motion that varies with the local scalar field environment. The residual structure is analyzed for coherent temporal signatures that cannot be attributed to known instrumental effects.</p>
+<p>For each source, the epoch-level residuals are computed as the difference between the per-transit position and the best-fit astrometric model derived from the integrated DR4 parameters. Under standard gravity, these residuals are expected to be consistent with the quoted per-epoch uncertainties, showing no coherent temporal structure beyond instrumental systematics. Under TEP, the Temporal Shear introduces an additional contribution to the apparent proper motion that varies with the local scalar field environment. The residual structure is analyzed for coherent temporal signatures that cannot be attributed to known instrumental effects.</p>
 
 <p>[Pipeline output pending — step_011_epoch_residual_analysis]</p>
 
@@ -22,15 +22,15 @@
 
 <p>[Pipeline output pending — step_012_epoch_coherence_test]</p>
 
-<h2>5.4 Proper-Time Signature Test</h2>
+<h2>5.4 Amplitude&ndash;Gradient Consistency Test</h2>
 
-<p>The central prediction of TEP that is uniquely testable with epoch astrometry is the proper-time rescaling: the conformal factor $A(\phi)$ modulates the rate at which matter-frame clocks tick, and this modulation should manifest as a characteristic signature in the astrometric time series. Specifically, the Temporal Shear $\nabla \ln A$ produces a differential proper-time rate between sources in different gravitational environments. The epoch astrometry enables a direct test of whether the per-epoch residuals carry this proper-time signature, providing a discriminator that is inaccessible in the integrated DR3 parameters.</p>
+<p>The genuinely TEP-specific discriminator available to epoch astrometry is the cross-channel identity demanded by the two-metric structure. The residual acceleration extracted from per-transit residuals is the gradient response $c^2\nabla\ln A$, governed by the shear operator $S_\Sigma(\mathcal E)$; the clock-rate amplitude measured independently in the timing and spectroscopic channels of the wider corpus (the $\lambda_T$ correlation structure of Papers 1&ndash;2 and 14) is governed by the amplitude response $S_A(\mathcal E)$ of the same scalar configuration. TEP requires both responses to arise from a single field configuration and to satisfy the recovery constraints F1&ndash;F6, so the astrometric residual acceleration must equal $c^2\nabla\ln A$ of the same field whose amplitude generates the measured clock-rate covariance&mdash;an amplitude&ndash;gradient consistency condition that no generic screened scalar model is required to satisfy. The test proceeds by comparing the environment-resolved residual acceleration against the shear amplitude inferred from the clock channels, and by checking that the inferred $S_\Sigma(\mathcal E)$ and $S_A(\mathcal E)$ are compatible with one scalar field under the corpus's screening hierarchy.</p>
 
 <p>[Pipeline output pending — step_013_epoch_proper_time_test]</p>
 
 <h2>5.5 Epoch-Level Diagnostics</h2>
 
-<p>Validation plots and diagnostic statistics for the epoch astrometry analysis are generated, including per-source epoch residual time series, environment-stratified coherence maps, and proper-time signature significance tests.</p>
+<p>Validation plots and diagnostic statistics for the epoch astrometry analysis are generated, including per-source epoch residual time series, environment-stratified coherence maps, and amplitude&ndash;gradient consistency diagnostics.</p>
 
 <p>[Pipeline output pending — step_014_epoch_diagnostics]</p>
 

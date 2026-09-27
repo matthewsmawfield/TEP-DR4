@@ -12,7 +12,7 @@ class DevServer {
         this.buildQueue = false;
         this.liveServerProcess = null;
         this.watcherReady = false;
-        this.port = 51823; // Unique port for TEP-WB
+        this.port = 55535; // Unique port for TEP-DR4 (Paper 35)
     }
 
     async startLiveServer() {

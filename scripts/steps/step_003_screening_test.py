@@ -285,7 +285,8 @@ def perform_screening_test():
 
     # Model 4: Mass-convolved TEP (physically motivated broadening)
     # v(s) = 1 + alpha * <1 - exp(-s/R_s(M))>_M
-    # where R_s(M) = R_s_ref * (M/M_ref)^(1/3) as TEP predicts.
+    # where R_s(M) = R_s_ref * (M/M_ref)^(1/2) — the derived shell law
+    # R_s = sqrt(GM/g_t) (Paper 13, Paper 0 §7).
     # Same 2 free parameters (alpha, R_s_ref) as single-scale TEP.
     print_status("Fitting Mass-Convolved TEP Model...", "PROCESS")
 
@@ -308,7 +309,7 @@ def perform_screening_test():
                 if len(bm) == 0:
                     v[i] = 1.0 + alpha * (1.0 - np.exp(-s_arr[i] / r_s_ref))
                 else:
-                    r_s_vals = r_s_ref * (bm / M_ref) ** (1.0 / 3.0)
+                    r_s_vals = r_s_ref * (bm / M_ref) ** 0.5
                     v[i] = 1.0 + alpha * np.mean(1.0 - np.exp(-s_arr[i] / r_s_vals))
             return v
 

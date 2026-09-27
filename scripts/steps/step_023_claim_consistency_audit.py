@@ -72,7 +72,7 @@ def run_claim_consistency_audit():
     manuscript_source = "\n".join(
         read_text(path) for path in sorted(COMPONENTS.glob("*.html"))
     )
-    generated = read_text(PROJECT_ROOT / "13-TEP-WB-v0.5-Kilifi.md")
+    generated = read_text(PROJECT_ROOT / "35-TEP-DR4-v0.1-Delphi.md")
 
     # Release metadata sources
     version_txt = read_text(PROJECT_ROOT / "version.txt")

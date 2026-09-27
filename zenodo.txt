@@ -5,7 +5,7 @@ The conformal scalar field of TEP modulates matter proper time as dτ/dt ≈ A(�
 This repository contains the preparation pipeline, analysis scripts, and manuscript skeleton. All numerical results will be populated upon execution of the pipeline against the released DR4 data.
 
 Website: https://mlsmawfield.com/tep/dr4/
-Code Availability: https://github.com/matthewsmawfield/TEP-DR4
+Repository: https://github.com/matthewsmawfield/TEP-DR4
 
 DOI: TBD (assigned at first publication)
 
