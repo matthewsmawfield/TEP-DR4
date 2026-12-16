@@ -744,6 +744,169 @@ def run_step_036():
     )
 
     # =========================================================================
+    # 5b. ORTHOGONAL ASTROPHYSICAL & GEOMETRIC INVARIANCE CONTROLS (4CH-VETOED)
+    #     - North vs South Galactic hemisphere (b > 0 vs b < 0)
+    #     - Pure main-sequence evolutionary stage (evolstage_flame < 360)
+    #     - Spectroscopic metallicity split ([M/H] < -0.1 vs >= -0.1)
+    #     - Strict distance shells (d < 200 pc, 200-450 pc, d < 450 pc)
+    #     - Full 8-bin g_N acceleration curve & strictly disjoint 9-bin joint fit
+    # =========================================================================
+    b_mid_c4 = 0.5 * (c4["b1"].to_numpy(float) + c4["b2"].to_numpy(float))
+    ms_both = (c4["evolstage_flame1"].fillna(999.0) < 360.0) & (c4["evolstage_flame2"].fillna(999.0) < 360.0)
+    mh_pair = 0.5 * (c4["mh_gspspec_calib1"].to_numpy(float) + c4["mh_gspspec_calib2"].to_numpy(float))
+    mh_fin = np.isfinite(mh_pair)
+
+    invariance_controls = {}
+    for key, mask in [
+        ("north_galactic_hemisphere_b_gt_0", b_mid_c4 > 0.0),
+        ("south_galactic_hemisphere_b_lt_0", b_mid_c4 < 0.0),
+        ("pure_main_sequence_evolstage_lt_360", ms_both.to_numpy(bool)),
+        ("metal_poor_mh_lt_minus0p1", mh_fin & (mh_pair < -0.1)),
+        ("metal_rich_mh_ge_minus0p1", mh_fin & (mh_pair >= -0.1)),
+        ("dist_lt_200pc_4ch", (c4["dist_pc"] < 200.0).to_numpy(bool)),
+        ("dist_200_450pc_4ch", ((c4["dist_pc"] >= 200.0) & (c4["dist_pc"] < 450.0)).to_numpy(bool)),
+        ("dist_lt_450pc_4ch", (c4["dist_pc"] < 450.0).to_numpy(bool)),
+    ]:
+        sub = c4[mask]
+        s_in = sub[sub["sep_AU"] < 1000.0]
+        s_out = sub[sub["sep_AU"] >= 10000.0]
+        if len(s_in) >= 20 and len(s_out) >= 20:
+            res = boot_ratio(
+                s_in["vt_any"].to_numpy(float), s_in["sig_any"].to_numpy(float),
+                s_out["vt_any"].to_numpy(float), s_out["sig_any"].to_numpy(float),
+                rng,
+            )
+            invariance_controls[key] = res
+            print_status(
+                f"  Invariance [{key:35s}]: n={res['n_in']:4d}/{res['n_out']:3d}, "
+                f"ratio={res['ratio']:.3f} [{res['ci95'][0]:.3f}, {res['ci95'][1]:.3f}] (p={res['p_le_1']:.4g})",
+                "SUCCESS",
+            )
+
+    # Mass-split acceleration collapse & strictly source_id-disjoint 9-bin model comparison on 4ch-vetoed N=4,007 sample
+    print_status(f"Running full 8-bin g_N curve & strictly disjoint 9-bin joint comparison on 4ch-vetoed N={len(c4):,} sample...", "INFO")
+    c4_for_s35 = c4.copy()
+    c4_for_s35["vt_spec_pcorr"] = c4_for_s35["vt_any"]
+    c4_for_s35["sig_vt_spec"] = c4_for_s35["sig_any"]
+    c4_for_s35["g_N"] = c4_for_s35["g_N_any"]
+    obs_gn_4ch, err_gn_4ch, cov_gn_4ch, boot_gn_4ch, cnt_gn_4ch, med_gn_4ch = step035.compute_observed_binned_and_cov(
+        c4_for_s35, "g_N", step035.GN_EDGES, n_boot=3000, seed=RANDOM_SEED + 301
+    )
+
+    # Strictly disjoint environmental channel excluding ALL source_ids in c4
+    ids_c4 = set(c4["dr3_source_id1"].astype(np.int64)).union(set(c4["dr3_source_id2"].astype(np.int64)))
+    resp_all = step031.EmbeddedResponse()
+    tpl_all = step035.build_orbital_templates(250_000, alpha_e=1.0, circular=False, seed=RANDOM_SEED + 302)
+    env_disj_4ch = step035.compute_strictly_disjoint_env_channel(ids_c4, step031, step032, tpl_all, resp_all, n_boot=3000)
+
+    # Build carrier for all 4,007 4ch-vetoed binaries
+    dist_c4 = c4["dist_pc"].to_numpy(float)
+    sc_c4 = 4.740470463533349e-3 * dist_c4
+    dpm_vra4 = c4["pmra_error1"].to_numpy(float) ** 2 + c4["pmra_error2"].to_numpy(float) ** 2
+    dpm_vdec4 = c4["pmdec_error1"].to_numpy(float) ** 2 + c4["pmdec_error2"].to_numpy(float) ** 2
+    dpm_cov4 = (
+        c4["pmra_pmdec_corr1"].fillna(0.0).to_numpy(float) * c4["pmra_error1"].to_numpy(float) * c4["pmdec_error1"].to_numpy(float)
+        + c4["pmra_pmdec_corr2"].fillna(0.0).to_numpy(float) * c4["pmra_error2"].to_numpy(float) * c4["pmdec_error2"].to_numpy(float)
+    )
+    c11_4 = np.maximum(dpm_vra4 * sc_c4 * sc_c4, 1e-30)
+    c22_4 = np.maximum(dpm_vdec4 * sc_c4 * sc_c4, 1e-30)
+    maxc4 = 0.999 * np.sqrt(c11_4 * c22_4)
+    c12_4 = np.clip(dpm_cov4 * sc_c4 * sc_c4, -maxc4, maxc4)
+    l11_4 = np.sqrt(c11_4)
+    l21_4 = c12_4 / l11_4
+    l22_4 = np.sqrt(np.maximum(c22_4 - l21_4 * l21_4, 0.0))
+    z_c4 = c4["abs_z_pc"].to_numpy(float)
+    car_c4 = {
+        "sep": c4["sep_AU"].to_numpy(float),
+        "vcirc": c4["v_circ_any"].to_numpy(float),
+        "sig_vt": c4["sig_any"].to_numpy(float),
+        "l11": l11_4, "l21": l21_4, "l22": l22_4,
+        "drv_err": np.hypot(c4["radial_velocity_error1"].to_numpy(float), c4["radial_velocity_error2"].to_numpy(float)),
+        "m1": c4["mass1_flame_any"].to_numpy(float),
+        "m2": c4["mass2_flame_any"].to_numpy(float),
+        "mtot": c4["mass_total_flame_any"].to_numpy(float),
+        "z_pc": z_c4, "dist": dist_c4,
+        "g_N": c4["g_N_any"].to_numpy(float),
+        "g_ext": step035.mcmillan_g_ext_si(z_c4),
+    }
+    rstar_c4 = step031.rstar_au(car_c4["mtot"])
+    u0_c4_p50 = step032.u0_density_mapping(z_c4, 0.5, 0.35, 47.0)
+    u0_c4_p67 = step032.u0_density_mapping(z_c4, 2.0 / 3.0, 0.35, 47.0)
+    u0_c4_const = np.full_like(z_c4, 0.35)
+
+    deep_joint_9bin = {}
+
+    for idx_m, (mkey, mlabel, bfn, tf, npar, env_key) in enumerate([
+        ("newton_thermal", "Newtonian gravity (thermal)", lambda c, r3: np.ones_like(r3), 0.0, 0, "newton_thermal"),
+        ("newton_triples_20pct", "Newtonian + 20% filtered triples", lambda c, r3: np.ones_like(r3), 0.20, 1, "newton_triples_20pct"),
+        ("mond_efe_standard", "MOND + EFE (Standard nu)", lambda c, r3: step035.mond_efe_velocity_boost(G_SI * (c["mtot"] * M_SUN) / ((r3 * AU_M) ** 2), c["g_ext"], kind="standard", include_dilation=True), 0.0, 0, "mond_efe_standard"),
+        ("mond_efe_rar", "MOND + EFE (McGaugh RAR nu)", lambda c, r3: step035.mond_efe_velocity_boost(G_SI * (c["mtot"] * M_SUN) / ((r3 * AU_M) ** 2), c["g_ext"], kind="rar", include_dilation=True), 0.0, 0, "mond_efe_rar"),
+        ("tep_constant_u0_0p35", "Constant-u0 TEP PDE (u0=0.35)", lambda c, r3: np.sqrt(1.0 + 2.0 * step035.y_oriented_screened_vec(resp_all, np.maximum(r3 / rstar_c4, 1e-4), u0_c4_const)), 0.0, 1, "tep_constant_u0_0p35"),
+        ("tep_3d_galactic_p50", "3D-Galactic TEP PDE (u_mid=0.35, p=1/2)", lambda c, r3: np.sqrt(1.0 + 2.0 * step035.y_oriented_screened_vec(resp_all, np.maximum(r3 / rstar_c4, 1e-4), u0_c4_p50)), 0.0, 1, "tep_3d_galactic_p50"),
+        ("tep_3d_galactic_p67", "3D-Galactic TEP PDE (u_mid=0.35, p=2/3)", lambda c, r3: np.sqrt(1.0 + 2.0 * step035.y_oriented_screened_vec(resp_all, np.maximum(r3 / rstar_c4, 1e-4), u0_c4_p67)), 0.0, 2, "tep_3d_galactic_p67"),
+    ]):
+        sim = step035.simulate_full_model(
+            car_c4, tpl_all, bfn, step035.SEP_EDGES, step035.GN_EDGES, n_real=96, triple_frac=tf, seed=RANDOM_SEED + 400 + idx_m
+        )
+        sc_gn = step035.score_ratio_profile(sim["gn_rms"], obs_gn_4ch, boot_gn_4ch, n_params=npar, ref_bins=(6, 7))
+        c2_gn = float(sc_gn["chi2_shape_6dof"])
+        c2_env = float(env_disj_4ch["models"][env_key]["chi2_cov_3dof"])
+        c2_tot = c2_gn + c2_env
+        dof_tot = 9 - npar
+        p_tot = float(stats.chi2.sf(c2_tot, dof_tot))
+        aic = c2_tot + 2.0 * npar
+        deep_joint_9bin[mkey] = {
+            "label": mlabel,
+            "k": npar,
+            "pred_outer_inner_ratio": float(sim["outer_inner_ratio"]),
+            "chi2_gn_6bin": c2_gn,
+            "chi2_env_3bin_disjoint": c2_env,
+            "chi2_total_9bin": c2_tot,
+            "dof": dof_tot,
+            "p_value": p_tot,
+            "aic": aic,
+        }
+    best_aic = min(v["aic"] for v in deep_joint_9bin.values())
+    for mkey, v in deep_joint_9bin.items():
+        v["delta_aic"] = float(v["aic"] - best_aic)
+        print_status(
+            f"  Deep 9-bin (N={len(c4):,}+disj {env_disj_4ch['n_disjoint_env_systems']:,}) [{mkey:22s}]: "
+            f"gN={v['chi2_gn_6bin']:5.2f} + Env={v['chi2_env_3bin_disjoint']:4.2f} => "
+            f"TOTAL={v['chi2_total_9bin']:5.2f} (p={v['p_value']:.4g}, dAIC={v['delta_aic']:+5.1f})",
+            "SUCCESS" if v["delta_aic"] < 2.5 else "INFO",
+        )
+
+    # Mass-split g_N collapse on 4ch-vetoed deep FLAME sample (M < 2.0 vs M >= 2.0 M_sun)
+    ms_edges = np.array([1e-12, 1e-10, 1e-9, 1e-8, 1e-6])
+    lo_m = c4[c4["mass_total_flame_any"] < 2.0]
+    hi_m = c4[c4["mass_total_flame_any"] >= 2.0]
+    def _gn_norm_4(df_sub):
+        rs, es = [], []
+        for i in range(4):
+            b = df_sub[(df_sub["g_N_any"] >= ms_edges[i]) & (df_sub["g_N_any"] < ms_edges[i + 1])]
+            vv, ss = b["vt_any"].to_numpy(float), b["sig_any"].to_numpy(float)
+            rb = rng.integers(0, len(vv), (2000, len(vv)))
+            val = rms_noise_corr(vv, ss)
+            err = float(np.std(np.sqrt(np.maximum(np.mean(vv[rb] ** 2 - ss[rb] ** 2, axis=1), 1e-8)), ddof=1))
+            rs.append(val); es.append(err)
+        rs, es = np.array(rs), np.array(es)
+        return rs / rs[-1], np.sqrt((es / rs[-1]) ** 2 + (rs * es[-1] / (rs[-1] ** 2)) ** 2)
+    r_lm, e_lm = _gn_norm_4(lo_m)
+    r_hm, e_hm = _gn_norm_4(hi_m)
+    chi2_ms_collapse = float(np.sum(((r_lm[:3] - r_hm[:3]) ** 2) / (e_lm[:3] ** 2 + e_hm[:3] ** 2)))
+    p_ms_collapse = float(stats.chi2.sf(chi2_ms_collapse, 3))
+    mass_split_4ch = {
+        "n_low_mass_lt2": int(len(lo_m)),
+        "n_high_mass_ge2": int(len(hi_m)),
+        "chi2_3dof": chi2_ms_collapse,
+        "p_value": p_ms_collapse,
+    }
+    print_status(
+        f"  4ch-vetoed mass-split g_N collapse (n={len(lo_m):,}/{len(hi_m):,}): chi2_3={chi2_ms_collapse:.2f} (p={p_ms_collapse:.3f})",
+        "SUCCESS",
+    )
+
+    # =========================================================================
     # 6. SAVE SUMMARY & PUBLICATION FIGURE
     # =========================================================================
     summary = {
@@ -759,6 +922,10 @@ def run_step_036():
         "multiplicity_66m_4ch_census": mult_census,
         "accel_66m_sensitivity": accel_sensitivity,
         "purity_battery": purity_tests,
+        "invariance_controls_4ch": invariance_controls,
+        "mass_split_gn_collapse_4ch": mass_split_4ch,
+        "disjoint_env_channel_n_systems": int(env_disj_4ch["n_disjoint_env_systems"]),
+        "deep_joint_9bin_4ch": deep_joint_9bin,
         "radial_tangential_isotropy_4ch": isotropy,
         "vertical_z_discriminator": z_tests,
         "vertical_z_3bin_gradient_200_450pc": z_bins_3,

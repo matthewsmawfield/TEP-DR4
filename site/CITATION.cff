@@ -6,7 +6,7 @@ authors:
   orcid: https://orcid.org/0009-0003-8219-3159
 abstract: >-
   Gaia Data Release 4 (66 months of astrometry, expanded radial velocities, spectroscopic stellar masses, and non-single-star catalogs) enables direct tests of weak-field gravity (a <= 10^-10 m s^-2) free of the main selection and calibration ambiguities of Gaia DR3. We present a four-channel Gaia DR4 observational test of the Temporal Equivalence Principle (TEP), in which a universally coupled conformal scalar field rescales proper time and generates an environmentally screened Temporal Shear. Confirming wide binaries solely via scale-free DR4 radial velocities and parallaxes (>= 96.5%-99.1% purity from local sky-shuffle controls) removes proper-motion selection circularity. Across 2,798 RV-confirmed binaries with direct DR4 FLAME spectroscopic stellar masses (mass_flame_spec) and exact 3D spherical perspective subtraction, outer binaries (s >= 10 kAU) exceed inner binaries (s < 1 kAU) by a noise-corrected RMS ratio of 1.176 (p < 0.0003; 1.113 inside d < 450 pc). This excess survives vetoing all four Gaia DR4 non-single-star tables (1.176 overall; 1.118 for d < 450 pc), persists within the v_tilde < 1.5 bound core (1.119, p < 0.0003), is sky-plane isotropic (R_rad/R_tan = 1.003), persists at fixed angular separation (1.165, p = 0.0037), and collapses across mass bins onto a common curve in internal acceleration g_N (chi2_3 = 0.96, p = 0.811). Extending to 4,374 RV-confirmed binaries via billion-star gaiadr4.ap_xp FLAME masses confirms that 66-month four-channel multiplicity (including rvs_two_body_orbit and RVS SB2) is not elevated in wide binaries (9.66% inner vs 8.52% outer, p = 0.396), raising the vetoed boost to 1.204 (1.142 bound core) with a monotonic equal-distance vertical |Z| rise (0.657 to 0.725). In a strictly source_id-deduplicated 9-bin covariance comparison combining the 6-bin g_N curve with a disjoint 3-bin matched Galactic-|Z| differential (N_disjoint = 4,774), the 1-parameter 3D-Galactic TEP PDE (u_mid = 0.35, DR3 p = 1/2) achieves chi2 = 3.95 (8 dof, p = 0.862), favored over Newtonian gravity (chi2 = 35.64, Delta AIC = +29.7), Newtonian plus 20% filtered triples (chi2 = 18.76, Delta AIC = +14.8; 5-stat chi2 = 62.1), Standard-nu MOND+EFE (chi2 = 26.85, Delta AIC = +20.9), and RAR MOND+EFE (chi2 = 9.78, Delta AIC = +3.8). Orthogonal DR4 controls confirm high-acceleration screening and reference-frame stability: 1,884 bright quasars bound coherent sky acceleration to 3.30 uas yr^-2, 194,141 per-transit Solar System residuals out to Eris (96.2 AU) and Sedna (a = 488 AU) remain flat (0.96-1.03, |a_anom| <= 8.4e-12 m s^-2, excluding naive n = 2 inward extrapolation by >50x), and 4,177 astrometric exoplanet orbits show zero matched-|Z| excess (p = 0.297).
-title: 'Temporal Equivalence Principle: Gaia DR4 Epoch Astrometry and the Wide-Field Screening Transition'
+title: 'Temporal Equivalence Principle: Gaia DR4 Wide-Binary Screening, Environmental Modulation, and Cross-Scale Astrometric Tests'
 type: article
 version: v0.1 (Delphi)
 date-released: 2026-12-17
@@ -41,7 +41,7 @@ keywords:
 
 preferred-citation:
   type: article
-  title: 'Temporal Equivalence Principle: Gaia DR4 Epoch Astrometry and the Wide-Field Screening Transition'
+  title: 'Temporal Equivalence Principle: Gaia DR4 Wide-Binary Screening, Environmental Modulation, and Cross-Scale Astrometric Tests'
   authors:
   - family-names: Smawfield
     given-names: Matthew Lukin

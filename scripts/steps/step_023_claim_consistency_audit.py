@@ -264,13 +264,19 @@ def run_claim_consistency_audit():
         f"expected N={n_s35}, disjoint 9-bin chi2={c2_newt_9}/{c2_tep_9}, R_rad/R_tan={iso_rt}, NSS={nss_rat}, d<450={d450_rat}, no alpha_sat conflation",
     )
 
-    # 9g. Deep AP-XP FLAME expansion & 4-channel 66-month multiplicity census present (Step 036)
+    # 9g. Deep AP-XP FLAME expansion, 4-channel 66-month multiplicity census, invariance controls & 4,013-binary 9-bin fit (Step 036)
     n_s36 = f"{int(s036['sample']['n_total_confirmed_flame']):,}"
     r_4ch = f"{s036['purity_battery']['veto_all_4ch_66m_multiplicity']['ratio']:.3f}"
     r_11f = f"{s036['purity_battery']['eleven_fold_maximum_purity']['ratio']:.3f}"
     r_bc36 = f"{s036['purity_battery']['zero_outlier_bound_core_4ch_vetoed']['ratio']:.3f}"
     f_in4 = f"{100.0 * s036['multiplicity_66m_4ch_census']['union_all_4_channels']['inner_frac']:.2f}"
     f_out4 = f"{100.0 * s036['multiplicity_66m_4ch_census']['union_all_4_channels']['outer_frac']:.2f}"
+    r_north = f"{s036['invariance_controls_4ch']['north_galactic_hemisphere_b_gt_0']['ratio']:.3f}"
+    r_south = f"{s036['invariance_controls_4ch']['south_galactic_hemisphere_b_lt_0']['ratio']:.3f}"
+    r_ms = f"{s036['invariance_controls_4ch']['pure_main_sequence_evolstage_lt_360']['ratio']:.3f}"
+    c2_newt36 = f"{s036['deep_joint_9bin_4ch']['newton_thermal']['chi2_total_9bin']:.2f}"
+    c2_tep36 = f"{s036['deep_joint_9bin_4ch']['tep_3d_galactic_p50']['chi2_total_9bin']:.2f}"
+    c2_rar36 = f"{s036['deep_joint_9bin_4ch']['mond_efe_rar']['chi2_total_9bin']:.2f}"
     add_check(
         rows,
         "deep_apxp_multiplicity_and_z_present",
@@ -279,8 +285,14 @@ def run_claim_consistency_audit():
         and r_11f in manuscript_source
         and r_bc36 in manuscript_source
         and f_in4 in manuscript_source
-        and f_out4 in manuscript_source,
-        f"expected N={n_s36}, 4ch_veto={r_4ch}, 11-fold={r_11f}, bound_core={r_bc36}, mult={f_in4}%/{f_out4}%",
+        and f_out4 in manuscript_source
+        and r_north in manuscript_source
+        and r_south in manuscript_source
+        and r_ms in manuscript_source
+        and c2_newt36 in manuscript_source
+        and c2_tep36 in manuscript_source
+        and c2_rar36 in manuscript_source,
+        f"expected N={n_s36}, 4ch_veto={r_4ch}, 11-fold={r_11f}, bound_core={r_bc36}, mult={f_in4}%/{f_out4}%, N/S={r_north}/{r_south}, MS={r_ms}, 9-bin chi2={c2_newt36}/{c2_rar36}/{c2_tep36}",
     )
 
     # 9h. Cross-scale Solar System screening curve constraint & 5.37M qso_candidates check present
