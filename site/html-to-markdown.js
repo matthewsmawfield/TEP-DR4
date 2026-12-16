@@ -184,7 +184,7 @@ DOI: ${doi}
                 codenamePart = match[2] || 'Delphi';
             }
 
-            const markdownFilename = `35-TEP-DR4-${versionPart}-${codenamePart}.md`;
+            const markdownFilename = `G35-TEP-DR4-${versionPart}-${codenamePart}.md`;
             const outputPath = path.join(__dirname, '..', markdownFilename);
             
             fs.writeFileSync(outputPath, markdown, 'utf8');

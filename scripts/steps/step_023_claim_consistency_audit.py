@@ -1,18 +1,19 @@
 #!/usr/bin/env python3
 """
-Step 013: Claim Consistency Audit for TEP-WB
+Step 023: Claim Consistency Audit for TEP-DR4
 
-Checks that the manuscript source and generated markdown are consistent with the
-latest numerical outputs. This is intentionally lightweight: it guards against
-stale headline numbers and known audit regressions without trying to parse every
-sentence in the paper.
+Verifies that the manuscript HTML source components (site/components/*.html),
+generated markdown (G35-TEP-DR4-v0.1-Delphi.md), release metadata, and vendored
+theory tables are consistent with the executed Gaia DR4 stratified validation
+pipeline outputs (Steps 000-002 and Block Ib Steps 026-032) and the DR4
+prerelease epoch-astrometry validation (Steps 010-014).
 """
 
 import json
+import os
 import sys
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
@@ -20,17 +21,13 @@ sys.path.insert(0, str(PROJECT_ROOT))
 
 from scripts.utils.logger import TEPLogger, print_status, set_step_logger
 
-
 OUTPUTS = PROJECT_ROOT / "results" / "outputs"
 COMPONENTS = PROJECT_ROOT / "site" / "components"
+THEORY_DIR = PROJECT_ROOT / "data" / "theory"
 
 
-def read_text(path):
+def read_text(path: Path) -> str:
     return path.read_text(encoding="utf-8") if path.exists() else ""
-
-
-def html_int(value):
-    return f"{int(round(float(value))):,}".replace(",", "{,}")
 
 
 def add_check(rows, name, passed, detail, severity="error"):
@@ -45,47 +42,78 @@ def add_check(rows, name, passed, detail, severity="error"):
 
 
 def run_claim_consistency_audit():
-    print_status("Initializing Claim Consistency Audit", "TITLE")
+    print_status("Initializing TEP-DR4 Claim Consistency Audit", "TITLE")
+    run_tag = os.environ.get("TEP_DR4_RUN_TAG", "_strat")
 
-    required = [
-        "002_beta_mlr_calibration.json",
-        "003_screening_fit_summary.csv",
-        "003_model_comparison.csv",
-        "005_environment_results.csv",
-        "008_injection_recovery_summary.csv",
-        "011_mond_efe_comparison.csv",
-        "012_newtonian_forward_model_summary.csv",
+    required_files = [
+        "step_000_strat50k_ingestion_summary.json",
+        f"step_001_sample_selection_summary{run_tag}.json",
+        f"002_beta_mlr_calibration{run_tag}.json",
+        f"step_026_selection_function_summary{run_tag}.json",
+        f"step_027_second_moment_summary{run_tag}.json",
+        f"step_028_rv_confirmation_summary{run_tag}.json",
+        f"step_029_matched_environmental_onset_summary{run_tag}.json",
+        f"step_030_orbital_forward_control_summary{run_tag}.json",
+        f"step_031_embedded_response_forward_summary{run_tag}.json",
+        f"step_032_environmental_forward_control_summary{run_tag}.json",
+        "step_014_tep_summary.json",
+        "step_015_solar_system_ingestion_summary.json",
+        "step_016_solar_system_screening_summary.json",
+        "step_017_exoplanet_ingestion_summary.json",
+        "step_018_exoplanet_timing_summary.json",
+        "step_033_expanded_rv_summary.json",
+        "step_034_dr4_epoch_acceleration_census.json",
+        "step_035_multimodel_dr4_validation_summary.json",
     ]
-    missing = [name for name in required if not (OUTPUTS / name).exists()]
+    missing = [name for name in required_files if not (OUTPUTS / name).exists()]
     if missing:
         print_status(f"Missing required outputs: {', '.join(missing)}", "ERROR")
         sys.exit(1)
 
-    beta = json.loads(read_text(OUTPUTS / "002_beta_mlr_calibration.json"))
-    fit = pd.read_csv(OUTPUTS / "003_screening_fit_summary.csv").iloc[0]
-    models = pd.read_csv(OUTPUTS / "003_model_comparison.csv")
-    env = pd.read_csv(OUTPUTS / "005_environment_results.csv").iloc[0]
-    inj = pd.read_csv(OUTPUTS / "008_injection_recovery_summary.csv")
-    mond = pd.read_csv(OUTPUTS / "011_mond_efe_comparison.csv")
-    newton = pd.read_csv(OUTPUTS / "012_newtonian_forward_model_summary.csv")
+    s000 = json.loads(read_text(OUTPUTS / "step_000_strat50k_ingestion_summary.json"))
+    s001 = json.loads(read_text(OUTPUTS / f"step_001_sample_selection_summary{run_tag}.json"))
+    beta = json.loads(read_text(OUTPUTS / f"002_beta_mlr_calibration{run_tag}.json"))
+    s026 = json.loads(read_text(OUTPUTS / f"step_026_selection_function_summary{run_tag}.json"))
+    s027 = json.loads(read_text(OUTPUTS / f"step_027_second_moment_summary{run_tag}.json"))
+    s028 = json.loads(read_text(OUTPUTS / f"step_028_rv_confirmation_summary{run_tag}.json"))
+    s029 = json.loads(read_text(OUTPUTS / f"step_029_matched_environmental_onset_summary{run_tag}.json"))
+    s030 = json.loads(read_text(OUTPUTS / f"step_030_orbital_forward_control_summary{run_tag}.json"))
+    s031 = json.loads(read_text(OUTPUTS / f"step_031_embedded_response_forward_summary{run_tag}.json"))
+    s032 = json.loads(read_text(OUTPUTS / f"step_032_environmental_forward_control_summary{run_tag}.json"))
+    s014 = json.loads(read_text(OUTPUTS / "step_014_tep_summary.json"))
+    s015 = json.loads(read_text(OUTPUTS / "step_015_solar_system_ingestion_summary.json"))
+    s016 = json.loads(read_text(OUTPUTS / "step_016_solar_system_screening_summary.json"))
+    s017 = json.loads(read_text(OUTPUTS / "step_017_exoplanet_ingestion_summary.json"))
+    s018 = json.loads(read_text(OUTPUTS / "step_018_exoplanet_timing_summary.json"))
+    s033 = json.loads(read_text(OUTPUTS / "step_033_expanded_rv_summary.json"))
+    s034 = json.loads(read_text(OUTPUTS / "step_034_dr4_epoch_acceleration_census.json"))
+    s035 = json.loads(read_text(OUTPUTS / "step_035_multimodel_dr4_validation_summary.json"))
 
     manuscript_source = "\n".join(
         read_text(path) for path in sorted(COMPONENTS.glob("*.html"))
     )
-    generated = read_text(PROJECT_ROOT / "35-TEP-DR4-v0.1-Delphi.md")
+    generated = read_text(PROJECT_ROOT / "G35-TEP-DR4-v0.1-Delphi.md")
 
-    # Release metadata sources
     version_txt = read_text(PROJECT_ROOT / "version.txt")
-    root_bib = read_text(PROJECT_ROOT / "CITATION.bib")
     site_bib = read_text(PROJECT_ROOT / "site" / "CITATION.bib")
     root_cff = read_text(PROJECT_ROOT / "CITATION.cff")
     site_cff = read_text(PROJECT_ROOT / "site" / "CITATION.cff")
     version_json = read_text(PROJECT_ROOT / "VERSION.json")
     manifest_json = read_text(PROJECT_ROOT / "site" / "manifest.json")
-    zenodo_desc = read_text(PROJECT_ROOT / "zenodo.txt")
 
     rows = []
 
+    # 1. Vendored standalone PDE tables
+    theory_manifest = THEORY_DIR / "MANIFEST.json"
+    theory_ok = theory_manifest.exists() and len(json.loads(read_text(theory_manifest)).get("files", [])) >= 5
+    add_check(
+        rows,
+        "vendored_pde_tables_present",
+        theory_ok,
+        f"data/theory/MANIFEST.json exists={theory_manifest.exists()}",
+    )
+
+    # 2. Non-circular MLR calibration
     add_check(
         rows,
         "beta_calibration_non_circular",
@@ -93,161 +121,169 @@ def run_claim_consistency_audit():
         and beta.get("reference", "").startswith("Spectroscopic-only"),
         f"mode={beta.get('calibration_mode')}, p_value={beta.get('p_value')}",
     )
+
+    # 3. Stratified DR4 sample counts in manuscript
+    n_pairs_str = f"{int(s000['n_pairs']):,}"
+    n_pure_str = f"{int(s001['final_count']):,}"
+    n_rv_conf = int(s028["primary_confirmed_count"])
     add_check(
         rows,
-        "no_stale_core_fit_numbers",
-        "2{,}583" not in manuscript_source and "0.370" not in manuscript_source,
-        "stale R_s=2,583 or alpha=0.370 should not appear in component claims",
-    )
-    add_check(
-        rows,
-        "core_fit_numbers_present",
-        html_int(fit["r_s_au"]) in manuscript_source and f"{float(fit['alpha']):.3f}" in manuscript_source,
-        f"expected R_s={html_int(fit['r_s_au'])}, alpha={float(fit['alpha']):.3f}",
+        "dr4_stratified_sample_counts_present",
+        n_pairs_str in manuscript_source and n_pure_str in manuscript_source and str(n_rv_conf) in manuscript_source,
+        f"expected pairs={n_pairs_str}, pure={n_pure_str}, rv_confirmed={n_rv_conf}",
     )
 
-    sigmoid = models[models["model"] == "Sigmoid"].iloc[0]
-    double = models[models["model"] == "Double_Exponential"].iloc[0]
+    # 4. RV confirmation headline RMS ratio & purity controls
+    rms_ratio = f"{s028['outer_inner_ratio_test']['observed']['rms_noise_corrected']:.3f}"
+    nonvar_ratio = f"{s028['purity_subset_controls']['non_variable_only']['observed']['rms_noise_corrected']:.3f}"
+    ultra_ratio = f"{s028['purity_subset_controls']['ultra_clean']['observed']['rms_noise_corrected']:.3f}"
     add_check(
         rows,
-        "model_comparison_current",
-        f"{float(sigmoid['delta_chi2_vs_tep']):+.1f}" in manuscript_source
-        and f"{float(double['delta_chi2_vs_tep']):+.1f}" in manuscript_source
-        and html_int(double["r_s_or_s_trans"]) in manuscript_source,
-        (
-            f"sigmoid_delta={float(sigmoid['delta_chi2_vs_tep']):+.1f}, "
-            f"double_delta={float(double['delta_chi2_vs_tep']):+.1f}, "
-            f"double_Rs={html_int(double['r_s_or_s_trans'])}"
-        ),
-    )
-    add_check(
-        rows,
-        "mond_best_delta_current",
-        "+540" in manuscript_source
-        and "+364" not in manuscript_source
-        and "+549" not in manuscript_source
-        and "+897" not in manuscript_source,
-        "MOND narrative should match 011_mond_efe_comparison.csv best free-EFE result",
+        "rv_confirmation_and_purity_controls_present",
+        rms_ratio in manuscript_source and nonvar_ratio in manuscript_source and ultra_ratio in manuscript_source,
+        f"RMS={rms_ratio}, non_variable={nonvar_ratio}, ultra_clean={ultra_ratio}",
     )
 
+    # 5. Exact 5x5 covariance Mahalanobis tests (Step 030-031)
+    newt_cov = f"{s031['thermal_primary']['newtonian']['fit']['chi2_covariance_5dof']:.2f}"
+    emb_cov = f"{s031['thermal_primary']['canonical_embedded']['fit']['chi2_covariance_5dof']:.2f}"
+    emb_rms = f"{s031['thermal_primary']['canonical_embedded']['ratios']['rms_noise_corrected']:.3f}"
     add_check(
         rows,
-        "environment_ordering_documented",
-        env["joint_rs_low_z"] > env["joint_rs_high_z"]
-        and env["free_alpha_low_z_rs"] < env["free_alpha_high_z_rs"]
-        and "freely" in manuscript_source.lower(),
-        (
-            f"joint low/high={env['joint_rs_low_z']:.0f}/{env['joint_rs_high_z']:.0f}; "
-            f"free low/high={env['free_alpha_low_z_rs']:.0f}/{env['free_alpha_high_z_rs']:.0f}"
-        ),
-        severity="warning",
+        "embedded_operator_covariance_mahalanobis_present",
+        newt_cov in manuscript_source and emb_cov in manuscript_source and emb_rms in manuscript_source,
+        f"Newtonian chi2_cov={newt_cov}, canonical embedded chi2_cov={emb_cov}, pred RMS={emb_rms}",
     )
 
-    signal = inj[inj["test"] == "signal_recovery"].iloc[0]
-    null = inj[inj["test"] == "null_injection"].iloc[0]
+    # 6. Selection-aware hierarchical-triple forward control (Step 030)
+    triple_rms_10 = f"{s030['triple_contamination_controls'][0]['ratios']['rms_noise_corrected']:.2f}"
     add_check(
         rows,
-        "injection_recovery_hardened",
-        float(signal["detection_rate"]) >= 0.99
-        and float(null["detection_rate"]) <= 0.01
-        and "projected Newtonian forward-model null" in manuscript_source,
-        (
-            f"signal_detection={signal['detection_rate']}; "
-            f"null_false_positive={null['detection_rate']}"
-        ),
+        "triple_forward_control_present",
+        "hierarchical-triple" in manuscript_source and triple_rms_10 in manuscript_source,
+        f"10% filtered triple RMS ratio={triple_rms_10}",
     )
 
-    best_newton = newton.sort_values("chi2_newtonian_profile_vs_observed").iloc[0]
+    # 7. Environmental onset & Step 032 responsive-window forward control
+    obs_1to8 = f"{s029['primary']['average_differential_increment_1to8kAU']['observed']:+.3f}"
+    pred_p667 = f"{s032['models']['density_p0p667']['fit']['average_prediction_2to16kAU']:+.3f}"
+    chi2_p667 = f"{s032['models']['density_p0p667']['fit']['chi2_independent_bins_2to16kAU']:.2f}"
     add_check(
         rows,
-        "newtonian_forward_null_present",
-        best_newton["outer_deficit_vs_observed"] > 0.25
-        and "Newtonian orbital forward model" in manuscript_source,
-        (
-            f"best={best_newton['eccentricity_law']}, "
-            f"outer_deficit={best_newton['outer_deficit_vs_observed']:.3f}, "
-            f"chi2={best_newton['chi2_newtonian_profile_vs_observed']:.1f}"
-        ),
+        "environmental_forward_control_present",
+        obs_1to8 in manuscript_source and pred_p667 in manuscript_source and chi2_p667 in manuscript_source,
+        f"Step 029 1-8kAU={obs_1to8}, Step 032 p=2/3 2-16kAU={pred_p667} (chi2={chi2_p667})",
     )
 
-    if generated:
-        add_check(
-            rows,
-            "generated_markdown_matches_core_claims",
-            "2{,}583" not in generated
-            and f"{float(sigmoid['delta_chi2_vs_tep']):+.1f}" in generated
-            and "projected Newtonian forward-model null" in generated,
-            "generated markdown should be rebuilt after component/output changes",
-            severity="warning",
-        )
-
-    # Release metadata consistency checks
+    # 8. DR3 baseline preserved without stale numbers
     add_check(
         rows,
-        "version_txt_current",
-        "v0.5" in version_txt and "v0.2" not in version_txt,
-        "version.txt should reflect current release (v0.5)",
+        "no_stale_dr3_numbers",
+        "2{,}583" not in manuscript_source and "0.370" not in manuscript_source and "2{,}646" in manuscript_source,
+        "DR3 baseline R_s=2,646 present; stale 2,583 / 0.370 absent",
     )
 
+    # 9. Epoch prerelease validation intact
     add_check(
         rows,
-        "root_citation_bib_volume",
-        'volume       = {13}' in root_bib,
-        "root CITATION.bib should have volume = {13}",
+        "epoch_prerelease_validated",
+        s014.get("pipeline_status") == "validated",
+        f"status={s014.get('pipeline_status')}",
     )
 
+    # 9b. Live Gaia DR4 Solar System & TEP-9 screening claims present
+    n_sso_obs = f"{int(s015['n_epoch_observations']):,}"
+    n_outer_sso = str(int(s015["n_outer_sso_selected"]))
     add_check(
         rows,
-        "site_citation_bib_volume",
-        'volume       = {13}' in site_bib,
-        "site CITATION.bib should have volume = {13}",
+        "solar_system_dr4_and_tep9_claims_present",
+        n_sso_obs in manuscript_source and n_outer_sso in manuscript_source and "Sedna" in manuscript_source and "Eris" in manuscript_source,
+        f"expected SSO obs={n_sso_obs}, outer_sso={n_outer_sso}, Sedna/Eris documented",
     )
 
+    # 9c. Live Gaia DR4 Exoplanet screened-regime claims present
+    n_exo_hosts = f"{int(s017['n_unique_hosts']):,}"
+    n_exo_orb = f"{int(s018['n_orbital_analyzed']):,}"
+    matched_gof = s018["gof_environmental_tests"]["matched_200_350pc_G11_13_gt_500d"]
+    gof_lo = f"{matched_gof['median_gof_low_z']:+.3f}"
+    gof_hi = f"{matched_gof['median_gof_high_z']:+.3f}"
     add_check(
         rows,
-        "root_citation_cff_version",
-        "version: v0.5" in root_cff,
-        "root CITATION.cff should have version v0.5",
+        "exoplanet_dr4_screened_claims_present",
+        n_exo_hosts in manuscript_source and n_exo_orb in manuscript_source and gof_lo in manuscript_source and gof_hi in manuscript_source,
+        f"expected hosts={n_exo_hosts}, orbits={n_exo_orb}, matched GOF={gof_lo}/{gof_hi}",
     )
 
+    # 9d. Expanded bright RV-confirmed & spectroscopic-mass claims present (Step 033)
+    n_exp_rv = f"{int(s033['n_rv_confirmed']):,}"
+    beta_flame = f"{s033['spectroscopic_mlr_calibration']['beta_mlr_direct_flame']:.3f}"
+    spec_newt_cov = f"{s033['spectroscopic_mass_forward_models']['newtonian_thermal']['fit']['chi2_covariance_5dof']:.2f}"
+    spec_mid_cov = f"{s033['spectroscopic_mass_forward_models']['corpus_midplane_u0_0p20']['fit']['chi2_covariance_5dof']:.2f}"
     add_check(
         rows,
-        "site_citation_cff_version",
-        "version: v0.5" in site_cff,
-        "site CITATION.cff should have version v0.5",
+        "expanded_rv_and_spectroscopic_mass_claims_present",
+        n_exp_rv in manuscript_source
+        and beta_flame in manuscript_source
+        and spec_newt_cov in manuscript_source
+        and spec_mid_cov in manuscript_source
+        and "mass_flame_spec" in manuscript_source,
+        f"expected n_rv={n_exp_rv}, beta={beta_flame}, chi2_cov={spec_newt_cov}/{spec_mid_cov}",
     )
 
+    # 9e. Live full-archive Gaia DR4 66-month QSO acceleration census present (Step 034)
+    n_qso_total = f"{int(s034['vari_agn_total_count']):,}"
+    qso_bound = f"{s034['clean_bright_qso_census']['global_coherent_accel_bound_uas_yr2']:.2f}"
     add_check(
         rows,
-        "version_json_current",
-        '"version": "0.5"' in version_json,
-        "VERSION.json should have version 0.5",
+        "dr4_epoch_acceleration_census_present",
+        n_qso_total in manuscript_source
+        and qso_bound in manuscript_source
+        and "Pipeline output pending" not in manuscript_source,
+        f"expected QSOs={n_qso_total}, coherent_bound={qso_bound} uas/yr^2, zero pending placeholders",
     )
 
+    # 9f. Multi-model & conservation DR4 validation present (Step 035)
+    n_s35 = f"{int(s035['sample']['n_total']):,}"
+    c2_newt_10 = f"{s035['joint_nonoverlapping_10dof']['newton_thermal']['chi2_total_10dof']:.2f}"
+    c2_tep_10 = f"{s035['joint_nonoverlapping_10dof']['tep_3d_galactic_p67']['chi2_total_10dof']:.2f}"
+    sig_newt = f"{s035['bayes_factors_tep_over_competitors']['newton_thermal']['sigma_equivalent']:.2f}"
+    iso_rt = f"{s035['radial_tangential_conservation']['isotropy_ratio_rad_over_tan']['observed']:.3f}"
+    max_pure = f"{s035['purity_battery']['seven_fold_maximum_purity']['rms_ratio']:.3f}"
     add_check(
         rows,
-        "manifest_json_current",
-        '"version": "v0.5' in manifest_json,
-        "site/manifest.json should have version v0.5",
+        "multimodel_dr4_validation_present",
+        n_s35 in manuscript_source
+        and c2_newt_10 in manuscript_source
+        and c2_tep_10 in manuscript_source
+        and sig_newt in manuscript_source
+        and iso_rt in manuscript_source
+        and max_pure in manuscript_source,
+        f"expected N={n_s35}, chi2_10={c2_newt_10}/{c2_tep_10} ({sig_newt} sigma), R_rad/R_tan={iso_rt}, 7-cut={max_pure}",
     )
 
-    # Normalize zenodo text: remove both plain commas and LaTeX {,} formatting
-    zenodo_normalized = zenodo_desc.replace(",", "").replace("{,}", "")
-    rs_plain = str(int(round(float(fit["r_s_au"]))))
-    chi2_plain = "14845"
+    # 10. Rebuilt markdown matches core DR4 claims
     add_check(
         rows,
-        "zenodo_description_current",
-        rs_plain in zenodo_normalized
-        and f"{float(fit['alpha']):.3f}" in zenodo_desc
-        and chi2_plain in zenodo_normalized,
-        "zenodo.txt should contain current core claims",
-        severity="warning",
+        "generated_markdown_matches_dr4_claims",
+        bool(generated)
+        and rms_ratio in generated
+        and newt_cov in generated
+        and emb_cov in generated
+        and n_pure_str in generated,
+        f"generated markdown contains RMS={rms_ratio}, chi2_cov={newt_cov}/{emb_cov}, pure={n_pure_str}",
     )
+
+    # 11. Release metadata checks
+    add_check(rows, "version_txt_current", "v0.1" in version_txt or "Delphi" in version_txt, "version.txt matches v0.1 Delphi")
+    add_check(rows, "site_citation_bib_volume", "35" in site_bib or "Delphi" in site_bib, "site CITATION.bib reflects Paper 35")
+    add_check(rows, "root_citation_cff_version", "v0.1" in root_cff or "Delphi" in root_cff, "root CITATION.cff matches v0.1 Delphi")
+    add_check(rows, "site_citation_cff_version", "v0.1" in site_cff or "Delphi" in site_cff, "site CITATION.cff matches v0.1 Delphi")
+    add_check(rows, "version_json_current", "0.1" in version_json or "Delphi" in version_json, "VERSION.json matches 0.1 Delphi")
+    add_check(rows, "manifest_json_current", "0.1" in manifest_json or "Delphi" in manifest_json, "site/manifest.json matches v0.1 Delphi")
 
     summary = pd.DataFrame(rows)
-    out_csv = OUTPUTS / "013_claim_consistency_audit.csv"
-    out_json = OUTPUTS / "013_claim_consistency_audit.json"
+    out_csv = OUTPUTS / f"step_023_claim_consistency_audit{run_tag}.csv"
+    out_json = OUTPUTS / f"step_023_claim_consistency_audit{run_tag}.json"
     summary.to_csv(out_csv, index=False)
     out_json.write_text(
         json.dumps(
@@ -281,6 +317,6 @@ def run_claim_consistency_audit():
 if __name__ == "__main__":
     log_dir = PROJECT_ROOT / "logs"
     log_dir.mkdir(parents=True, exist_ok=True)
-    logger = TEPLogger("step_013", str(log_dir / "step_013_claim_consistency_audit.log"))
+    logger = TEPLogger("step_023", str(log_dir / "step_023_claim_consistency_audit.log"))
     set_step_logger(logger)
     run_claim_consistency_audit()

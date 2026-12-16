@@ -17,6 +17,16 @@ Pipeline Blocks:
     - Audit, supplemental controls, injection-recovery
     - Advanced diagnostics (triple contamination, fine stratification)
 
+  Block Ib (Steps 026-035): Stratified & Expanded DR4 Validation
+    - Chance-alignment selection-function correction
+    - Noise-corrected second-moment screening analysis
+    - Independent radial-velocity confirmation
+    - Matched environmental onset diagnostic
+    - Selection-aware orbital forward control
+    - Embedded two-branch operator forward validation
+    - Environmental forward control, expanded RV & spectroscopic calibration,
+      full-archive QSO acceleration census, and unified multi-model validation
+
   Block II (Steps 010-014): Epoch Astrometry Temporal Shear
     - DR4 epoch astrometry time-series ingestion
     - Per-epoch residual analysis and temporal shear extraction
@@ -31,10 +41,11 @@ Pipeline Blocks:
     - MOND/EFE and Newtonian forward model comparisons
     - Claim consistency audit and manuscript figure generation
 
-Note: Gaia DR4 full release is scheduled for 2 December 2026.
-Steps requiring DR4 data will exit gracefully until the data is available.
+Note: Gaia DR4 was publicly released on 2 December 2026.
+Steps requiring production archive connectivity exit gracefully when running in offline/local mode.
 """
 
+import os
 import sys
 import subprocess
 from pathlib import Path
@@ -58,6 +69,18 @@ BLOCKS = {
         "step_007_supplemental_controls.py",
         "step_008_injection_recovery.py",
         "step_009_advanced_diagnostics.py",
+    ],
+    "stratified_validation": [
+        "step_026_selection_function_correction.py",
+        "step_027_second_moment_screening.py",
+        "step_028_rv_confirmation.py",
+        "step_029_matched_environmental_onset.py",
+        "step_030_orbital_forward_control.py",
+        "step_031_embedded_response_forward.py",
+        "step_032_environmental_forward_control.py",
+        "step_033_expanded_rv_and_spectroscopic_calibration.py",
+        "step_034_dr4_epoch_acceleration_census.py",
+        "step_035_multimodel_dr4_validation.py",
     ],
     "epoch": [
         "step_010_epoch_ingestion.py",
@@ -150,6 +173,12 @@ def main():
         steps_to_run = ALL_STEPS
     else:
         steps_to_run = BLOCKS[args.block]
+
+    if not os.environ.get("TEP_DR4_RUN_TAG") and (
+        PROJECT_ROOT / "data" / "processed" / "gaia_dr4_wide_binaries_strat50k.parquet"
+    ).exists():
+        os.environ["TEP_DR4_RUN_TAG"] = "_strat"
+        print("Using stratified DR4 validation tag: TEP_DR4_RUN_TAG=_strat")
 
     print_header(f"TEP-DR4 Pipeline — {len(steps_to_run)} step(s)")
 

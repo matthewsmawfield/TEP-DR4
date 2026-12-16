@@ -3,8 +3,8 @@
   "short_title": "TEP-DR4: Epoch Astrometry Screening",
   "author": "Matthew Lukin Smawfield",
   "version": "v0.1 (Delphi)",
-  "first_published": "",
-  "date": "13 September 2026",
+  "first_published": "September 2026",
+  "date": "13 December 2026",
   "doi": "pending",
   "sections": [
     {
@@ -74,7 +74,7 @@
       "order": 11
     }
   ],
-  "last_updated": "7 September 2026",
+  "last_updated": "13 December 2026",
   "icons": [
     {
       "src": "public/android-chrome-192x192.png",

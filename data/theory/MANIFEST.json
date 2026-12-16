@@ -1,0 +1,40 @@
+{
+  "description": "Vendored frozen two-branch PDE response tables for standalone TEP-DR4 reproducibility",
+  "files": [
+    {
+      "filename": "020b_pair_profile_derived_u0.json",
+      "source_repo_relpath": "TEP-WB/results/outputs/020b_pair_profile_derived_u0.json",
+      "bytes": 2881,
+      "sha256": "32109b277bcdab0deea286f100edcbca8198dc8bcd45b60616be117b107dcdb9",
+      "description": "TEP-WB (Paper 13) derived Solar-circle u0 two-centre pair profile"
+    },
+    {
+      "filename": "020e_pair_profile_strata.json",
+      "source_repo_relpath": "TEP-WB/results/outputs/020e_pair_profile_strata.json",
+      "bytes": 2444,
+      "sha256": "5c77a0a1296fa5ffa8df65b7a801908673bbba270075a08d38eaf95b63144392",
+      "description": "TEP-WB (Paper 13) stratified two-centre pair profiles"
+    },
+    {
+      "filename": "020f_pair_profile_grid.json",
+      "source_repo_relpath": "TEP-WB/results/outputs/020f_pair_profile_grid.json",
+      "bytes": 3634,
+      "sha256": "07cc5b69695f40a7622c135f4166f94f5b9de73d9fbc52847efdfab32c473045",
+      "description": "TEP-WB (Paper 13) two-centre pair profile u0 grid"
+    },
+    {
+      "filename": "step_59_two_center.json",
+      "source_repo_relpath": "TEP/results/step_59_two_center.json",
+      "bytes": 39692,
+      "sha256": "1b9a6fd42e19a01ddca548696cae4803897e2aff98491a2b765f0ee1197e42af",
+      "description": "TEP (Paper 0) step 59 two-centre PDE solution"
+    },
+    {
+      "filename": "step_56_embedded_two_branch.json",
+      "source_repo_relpath": "TEP/results/step_56_embedded_two_branch.json",
+      "bytes": 329202,
+      "sha256": "e5f0961aff8ce6b1c69a4b3a83367bf77bec341fa8fd67dfa954a1edc948524d",
+      "description": "TEP (Paper 0) step 56 embedded perpendicular two-branch PDE solution"
+    }
+  ]
+}

@@ -8,9 +8,18 @@
             Python scripts processing real observational data from the Gaia DR4 archive, with manuscript claims injected directly from pipeline outputs.
         </p>
         <p>
-            <em>Note:</em> Gaia DR4 full release is scheduled for 2 December 2026. The pipeline and manuscript skeleton
-            are prepared in advance; numerical results will be populated upon execution against the released DR4 data.
-            No data is fabricated or synthesised.
+            <em>Note:</em> Gaia DR4 was publicly released on 2 December 2026. The stratified Gaia DR4 wide-binary
+            validation pipeline (Steps 000–002 and Block Ib Steps 026–032), the expanded bright RV-confirmed and
+            spectroscopic-mass validation (Step 033, 21,924 pairs joined with <code>gaiadr4.ap_rvs</code> and
+            <code>gaiadr4.nss_acceleration_astro</code>), the multi-model acceleration-domain and conservation validation (Step 035,
+            2,798 RV-confirmed <code>mass_flame_spec</code> binaries with exact 3D perspective subtraction), the live
+            full-archive 66-month QSO acceleration census
+            (Step 034, 1,966,371 <code>vari_agn</code> quasars), and the live Solar System and exoplanet screening
+            pipelines (Block III Steps 015–019, covering 276,921 fitted SSOs, 194,141 per-transit residuals, and
+            9,581 DR4 exoplanet candidate hosts) have been executed end-to-end on real 66-month Gaia DR4 archive
+            data using vendored frozen PDE response tables (<code>data/theory/</code>), while the per-transit
+            stellar epoch-astrometry code path (Steps 010–014) is validated on the 12-source June 2026 prerelease
+            fixture pending ESA DataLink stability. No data is fabricated or synthesised.
         </p>
     </div>
 
@@ -27,16 +36,17 @@
     <div class="code-block">
 <pre>
 TEP-DR4/
-├── data/                          # Gaia DR4 catalogs and processed samples
+├── data/                          # Gaia DR4 catalogs, processed samples, and vendored PDE tables
 │   ├── raw/                       # Original Gaia data (auto-downloaded via ADQL)
 │   ├── interim/                   # Intermediate processing outputs
-│   └── processed/                 # Cleaned binary samples and epoch time series
+│   ├── processed/                 # Cleaned binary samples and epoch time series
+│   └── theory/                    # Vendored frozen two-branch PDE response tables + SHA256 MANIFEST
 ├── logs/                          # Execution logs
 ├── results/
 │   ├── outputs/                   # JSON/CSV analytical outputs
 │   └── figures/                   # PNG figures
 ├── scripts/
-│   ├── steps/                     # Sequential analysis pipeline (26 steps)
+│   ├── steps/                     # Sequential analysis pipeline (36 steps)
 │   │   ├── step_000_catalog_ingestion.py
 │   │   ├── step_001_sample_selection.py
 │   │   ├── step_002_kinematic_analysis.py
@@ -62,6 +72,17 @@ TEP-DR4/
 │   │   ├── step_022_newtonian_forward_model.py
 │   │   ├── step_023_claim_consistency_audit.py
 │   │   ├── step_024_manuscript_figures.py
+│   │   ├── step_025_mixture_bias_simulation.py
+│   │   ├── step_026_selection_function_correction.py
+│   │   ├── step_027_second_moment_screening.py
+│   │   ├── step_028_rv_confirmation.py
+│   │   ├── step_029_matched_environmental_onset.py
+│   │   ├── step_030_orbital_forward_control.py
+│   │   ├── step_031_embedded_response_forward.py
+│   │   ├── step_032_environmental_forward_control.py
+│   │   ├── step_033_expanded_rv_and_spectroscopic_calibration.py
+│   │   ├── step_034_dr4_epoch_acceleration_census.py
+│   │   ├── step_035_multimodel_dr4_validation.py
 │   │   └── run_all_steps.py       # Master pipeline runner
 │   └── utils/                     # Shared analysis utilities
 ├── site/
@@ -111,17 +132,16 @@ TEP-DR4/
                 <td><a href="https://www.cosmos.esa.int/web/gaia/dr4-prerelease">DR4 prerelease</a></td>
             </tr>
             <tr>
-                <td>Spectroscopic metallicities</td>
-                <td>LAMOST / GALAH / APOGEE</td>
-                <td>Cross-match</td>
-                <td>Available</td>
-                <td>Survey archives</td>
+                <td>Spectroscopic metallicities &amp; masses</td>
+                <td>ESA/Gaia/DPAC (<code>gaiadr4.ap_rvs</code>)</td>
+                <td>Gaia Archive ADQL (Step 033)</td>
+                <td>2 December 2026</td>
+                <td><a href="https://www.cosmos.esa.int/web/gaia/dr4">DR4 RVS APs</a></td>
             </tr>
         </tbody>
     </table>
     <p>
-        <strong>Note:</strong> The analysis downloads data automatically via <code>astroquery</code> Gaia archive queries during Step 000 execution.
-        Steps requiring DR4 data exit gracefully until the full release is available.
+        <strong>Note:</strong> The pipeline downloads real Gaia DR4 archive tables automatically via IVOA TAP/ADQL queries during Steps 000, 015, 017, 033, and 034, caching parquet files locally under <code>data/raw/</code> and <code>data/processed/</code> for deterministic offline reruns.
     </p>
 
     <h4>DR4 Prerelease Validation</h4>
@@ -141,8 +161,8 @@ TEP-DR4/
     <p>
         The 12-source sample is a pipeline validation fixture, not a scientifically representative
         sample. Fitted parallaxes match ESA catalog values to within 6%, confirming the model
-        implementation is correct. The full DR4 release on 2 December 2026 will provide
-        approximately 10^6 QSOs and 2 x 10^9 sources for statistically powerful TEP tests.
+        implementation is correct. The full DR4 release provides approximately 10^6 QSOs and
+        2 x 10^9 sources for statistically powerful TEP tests.
     </p>
 
     <h3>Reproduction Instructions</h3>
@@ -169,13 +189,14 @@ npm run build:markdown --prefix site
     <h4>Running Individual Blocks</h4>
     <div class="code-block">
 <pre>
-python scripts/steps/run_all_steps.py --block ingestion     # Block 0: Data ingestion
-python scripts/steps/run_all_steps.py --block widebinary    # Block I: Wide-binary screening
-python scripts/steps/run_all_steps.py --block epoch         # Block II: Epoch astrometry
-python scripts/steps/run_all_steps.py --block solarsystem   # Block III: Solar-system + exoplanet
-python scripts/steps/run_all_steps.py --block hardening     # Block IV: Hardening + synthesis
-python scripts/steps/run_all_steps.py --step 003            # Single step
-python scripts/steps/run_all_steps.py --continue-on-error   # Don't stop on failures
+python scripts/steps/run_all_steps.py --block ingestion              # Block 0: Data ingestion
+python scripts/steps/run_all_steps.py --block widebinary             # Block I: Wide-binary screening
+python scripts/steps/run_all_steps.py --block stratified_validation  # Block Ib: Stratified & expanded DR4 validation (Steps 026-035)
+python scripts/steps/run_all_steps.py --block epoch                  # Block II: Epoch astrometry & QSO census (Steps 010-014, 034)
+python scripts/steps/run_all_steps.py --block solarsystem            # Block III: Solar-system + exoplanet
+python scripts/steps/run_all_steps.py --block hardening              # Block IV: Hardening + synthesis
+python scripts/steps/run_all_steps.py --step 031                     # Single step
+python scripts/steps/run_all_steps.py --continue-on-error            # Don't stop on failures
 </pre>
     </div>
 
@@ -203,7 +224,7 @@ python scripts/steps/run_all_steps.py --continue-on-error   # Don't stop on fail
         </tr>
         <tr>
             <td>Runtime</td>
-            <td colspan="2">TBD (dependent on DR4 data volume)</td>
+            <td colspan="2">~15–45 minutes end-to-end (live Gaia DR4 TAP ingestion + Monte Carlo forward controls; &lt;3 minutes from cached parquet tables)</td>
         </tr>
     </table>
 

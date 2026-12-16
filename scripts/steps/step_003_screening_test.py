@@ -183,34 +183,71 @@ def perform_screening_test():
     bins = GLOBAL_BINS
     df["bin"] = pd.cut(df["sep_AU"], bins=bins)
 
-    grouped = df.groupby("bin", observed=True)["v_tilde"]
+    grouped = df.groupby("bin", observed=False)["v_tilde"]
     bin_centers = 10 ** (0.5 * (np.log10(bins[:-1]) + np.log10(bins[1:])))
 
     results = pd.DataFrame(
         {
             "sep_AU": bin_centers,
-            "v_tilde_median": grouped.median(),
-            "v_tilde_mean": grouped.mean(),
-            "v_tilde_std": grouped.std(),
-            "count": grouped.count(),
+            "v_tilde_median": grouped.median().to_numpy(),
+            "v_tilde_mean": grouped.mean().to_numpy(),
+            "v_tilde_std": grouped.std().to_numpy(),
+            "count": grouped.count().to_numpy(),
         }
     ).dropna()
+
+    # Noise diagnostics retained alongside the primary de-biased profile. The
+    # uncorrected median shows the magnitude of positive-definite rectification,
+    # while the noise-to-orbital ratio records the selection-matched measurement
+    # budget in each separation bin.
+    if "v_tilde_uncorrected" in df.columns:
+        grouped_uncorrected = df.groupby("bin", observed=False)["v_tilde_uncorrected"]
+        results["v_tilde_uncorrected_median"] = grouped_uncorrected.median().to_numpy()[results.index]
+    if "noise_to_vcirc" in df.columns:
+        grouped_noise = df.groupby("bin", observed=False)["noise_to_vcirc"]
+        results["noise_to_vcirc_median"] = grouped_noise.median().to_numpy()[results.index]
+        results["noise_to_vcirc_p90"] = grouped_noise.quantile(0.9).to_numpy()[results.index]
+    if "v_debiased_negative_flag" in df.columns:
+        grouped_neg = df.groupby("bin", observed=False)["v_debiased_negative_flag"]
+        results["negative_debiased_fraction"] = grouped_neg.mean().to_numpy()[results.index]
+    if "v_tilde_sq_debiased" in df.columns:
+        grouped_sq = df.groupby("bin", observed=False)["v_tilde_sq_debiased"]
+        mean_sq = grouped_sq.mean().to_numpy()[results.index]
+        trim_sq = []
+        for idx in results.index:
+            z = df.loc[df["bin"].cat.codes == idx, "v_tilde_sq_debiased"].dropna() if hasattr(df["bin"], "cat") else pd.Series(dtype=float)
+            if len(z) > 10:
+                qlo, qhi = z.quantile([0.1, 0.9])
+                trim_sq.append(z[(z >= qlo) & (z <= qhi)].mean())
+            else:
+                trim_sq.append(np.nan)
+        results["v_tilde_sq_debiased_mean"] = mean_sq
+        results["v_tilde_second_moment"] = np.sqrt(np.clip(mean_sq, 0.0, None))
+        results["v_tilde_sq_debiased_trimmean"] = np.asarray(trim_sq)
+        results["v_tilde_second_moment_trim"] = np.sqrt(np.clip(np.asarray(trim_sq), 0.0, None))
 
     # Standard Error of the Median
     results["sem"] = 1.253 * results["v_tilde_std"] / np.sqrt(results["count"])
 
     # 3. Normalization
-    # Baseline uses the first 5 bins (separations ~50–500 AU) where the TEP screening
-    # model predicts v_tilde ≈ 1 (fully screened Newtonian regime). This captures the
-    # innermost ~25% of the separation range, balancing: (1) sufficient statistics
-    # (typically 3-5 bins with >100 systems each), (2) physical motivation from the
-    # exponential model's s << R_s limit, and (3) stability across jackknife tests.
-    # Sensitivity to baseline window is tested in step_010 (normalization sensitivity matrix).
-    baseline = results["v_tilde_median"].iloc[0:5].mean()
+    # Use a fixed physical screened-core window rather than the first five
+    # non-empty bins. In validation-sized samples the innermost bins can be sparse
+    # or empty, so an ordinal-bin rule would silently move the normalization into
+    # the transition region. The s < 500 AU window remains well inside the
+    # screening radius inferred below and matches the environmental-test convention.
+    inner_baseline_mask = (df["sep_AU"] >= GLOBAL_BINS[0]) & (df["sep_AU"] < 500.0)
+    baseline_values = df.loc[inner_baseline_mask, "v_tilde"].dropna()
+    if len(baseline_values) < 30:
+        raise RuntimeError(
+            f"Insufficient screened-core baseline systems (N={len(baseline_values)}); "
+            "refusing to normalize against sparse or transition-region bins"
+        )
+    baseline = float(baseline_values.median())
+    baseline_n = int(len(baseline_values))
     results["v_tilde_norm"] = results["v_tilde_median"] / baseline
     results["sem_norm"] = results["sem"] / baseline
 
-    print_status(f"Baseline normalization: {baseline:.4f}", "INFO")
+    print_status(f"Baseline normalization: {baseline:.4f} (N={baseline_n:,}, s<500 AU)", "INFO")
     print_status(f"Analyzing {len(results)} separation bins...", "PROCESS")
 
     # Prepare data
@@ -922,6 +959,8 @@ def perform_screening_test():
             "alpha": [alpha_tep],
             "alpha_err_stat": [alpha_err_tep],
             "baseline_v_tilde": [baseline],
+            "baseline_n": [baseline_n],
+            "baseline_window": ["50-500 AU individual-system median"],
             "chi2": [tep_result["chi2"]],
             "dof": [tep_result["dof"]],
             "reduced_chi2": [tep_result["reduced_chi2"]],

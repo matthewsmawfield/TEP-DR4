@@ -6,7 +6,7 @@
 
 **Author:** Matthew Lukin Smawfield  
 **Version:** v0.1 (Delphi)  
-**Date:** Preparation stage — September 2026  
+**Date:** Preparation stage — Last updated: 13 December 2026  
 **Status:** Pre-release (Pipeline and manuscript preparation)  
 **DOI:** TBD (assigned at first publication)  
 **Website:** [https://mlsmawfield.com/tep/dr4/](https://mlsmawfield.com/tep/dr4/)  
@@ -14,13 +14,25 @@
 
 ## Abstract
 
-Gaia Data Release 4, scheduled for 2 December 2026, will provide epoch astrometry for approximately 2.8 billion sources observed over 66 months — a nearly twofold increase in the observation baseline relative to DR3, together with publicly available astrometric time series for the first time. This paper extends the Temporal Equivalence Principle (TEP) wide-binary screening analysis established in Paper 13 (TEP-WB, Kilifi) to the full DR4 epoch catalogue, and broadens the test programme to encompass all TEP-relevant channels accessible to Gaia DR4: the wide-binary screening transition with three-dimensional deprojection enabled by DR4 radial velocities, epoch-level temporal shear signatures in astrometric time series, solar-system probes, and exoplanet timing channels.
+<!-- Generated from site/components/1_abstract.html; update the manuscript source, then run tools/sync_current_corpus_readmes.py. -->
 
-The conformal scalar field of TEP modulates matter proper time as $\mathrm{d}\tau/\mathrm{d}t \approx A(\phi)$ with $A(\phi)=\exp(\beta_A\phi/M_{\rm Pl})$. In the weak-field regime probed by wide binaries ($a \lesssim 10^{-10}\,\mathrm{m\,s^{-2}}$), the DR3 analysis identified a screening transition at $R_s = 2{,}646 \pm 182$ AU with saturation amplitude $\alpha_{\rm sat} = 0.366 \pm 0.012$, together with an environmental ordering in which lower-density populations transition at smaller radius. DR4 epoch astrometry enables direct tests of the proper-time signature predicted by TEP — the same Temporal Shear that produces the kinematic enhancement also rescales matter-frame clock rates — through astrometric time-series structure that was inaccessible in the integrated DR3 parameters.
+Gaia Data Release 4, based on 66 months of observations and providing epoch astrometry for approximately 2.8 billion sources, opens a qualitatively new window onto gravity in the weak-field regime ($a \lesssim 10^{-10}\,\mathrm{m\,s^{-2}}$). The nearly twofold increase in observation baseline relative to DR3, together with publicly available astrometric time series and radial velocities, enables tests of the Temporal Equivalence Principle (TEP) that were inaccessible to the integrated DR3 parameters.
 
-This repository contains the preparation pipeline, analysis scripts, and manuscript skeleton. All numerical results will be populated upon execution of the pipeline against the released DR4 data. No data is fabricated or synthesised; all analysis is based on real catalogue outputs.
+In the Temporal Equivalence Principle, a conformal scalar field modulates matter proper time as
 
-*Keywords:* Temporal Equivalence Principle — Gaia DR4 — epoch astrometry — wide binaries — Temporal Shear recovery — weak-field gravity — environmental screening — astrometric time series — solar-system tests — exoplanet timing
+\begin{equation} \label{eq:conformal_relation} \mathrm{d}\tau/\mathrm{d}t \approx A(\phi), \qquad A(\phi)=\exp(\beta_A\phi/M_{\rm Pl}). \end{equation}
+
+The Cepheid-calibrated response scale is denoted $\kappa_{\rm Cep}$, while the wide-binary transition is parameterized independently by the velocity-profile saturation amplitude $\alpha_{\rm sat}$, not by a bare scalar coupling. The DR3 analysis (Paper 13, TEP-WB) identified a screening transition at $R_s = 2{,}646 \pm 182$ AU with saturation amplitude $\alpha_{\rm sat} = 0.366 \pm 0.012$ and an environmental ordering in which lower-density populations transition at smaller radius.
+
+The planned DR4 study extends that analysis to the full epoch catalogue and broadens the test programme to encompass all TEP-relevant channels accessible to Gaia DR4: the wide-binary screening transition with three-dimensional deprojection enabled by DR4 radial velocities, epoch-level temporal shear signatures in astrometric time series, solar-system probes, and exoplanet timing channels.
+
+The numerical baseline comes from DR3. The epoch-analysis chain was exercised on the 12-source June 2026 prerelease fixture (Section 10). Analysis of the full public DR4 sample awaits production ingestion and validation.
+
+The DR4 epoch astrometry opens the Temporal Shear to measurement in the time domain: the anomalous acceleration $c²\Sigma^{\rm obs}$ produces secular drift in per-transit residuals of astrometric binaries, and the extracted residual acceleration can be tested against the amplitude response $S_A(\mathcal E)$ measured independently in the clock channels — an amplitude–gradient consistency condition specific to the single-field structure of TEP, and inaccessible in the integrated DR3 parameters. The expanded DR4 volume enables finer $|Z|$ stratification to distinguish TEP screening from stand-alone chameleon models, and DR4 radial velocities enable three-dimensional deprojection of the wide-binary velocity-anisotropy pattern. The solar-system and exoplanet channels provide cross-scale consistency tests at acceleration scales and environmental densities that differ from the wide-binary regime.
+
+Keywords: Temporal Equivalence Principle – Gaia DR4 – epoch astrometry – wide binaries – Temporal Shear recovery – weak-field gravity – environmental screening – astrometric time series – solar-system tests – exoplanet timing – modified gravity – MOND
+
+Current manuscript source: [1_abstract.html](site/components/1_abstract.html).
 
 ## Scope
 
@@ -96,7 +108,7 @@ npm install
 npm run build
 ```
 
-The built site will be in `site/dist/`. The build also regenerates `35-TEP-DR4-v0.1-Delphi.md` at the repository root.
+The built site will be in `site/dist/`. The build also regenerates `G35-TEP-DR4-v0.1-Delphi.md` at the repository root.
 
 ## Manuscript Editing
 

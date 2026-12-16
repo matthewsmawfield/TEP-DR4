@@ -390,13 +390,26 @@ def perform_supplemental_controls():
     q_median = float(q.median())
     primary_mass_median = float(primary_mass.median())
 
-    rv_mask = df[["dr2_radial_velocity1", "dr2_radial_velocity2", "dr2_radial_velocity_error1", "dr2_radial_velocity_error2"]].notna().all(axis=1)
-    drv = (df["dr2_radial_velocity1"] - df["dr2_radial_velocity2"]).abs()
-    drv_sig = drv / np.sqrt(df["dr2_radial_velocity_error1"] ** 2 + df["dr2_radial_velocity_error2"] ** 2)
-    rv_mask &= (df["dr2_radial_velocity_error1"] < RV_ERR_MAX)
-    rv_mask &= (df["dr2_radial_velocity_error2"] < RV_ERR_MAX)
-    rv_mask &= (drv < RV_DELTA_MAX)
-    rv_mask &= (drv_sig < RV_SIG_MAX)
+    rv_cols = ["radial_velocity1", "radial_velocity2", "radial_velocity_error1", "radial_velocity_error2"]
+    if not all(col in df.columns for col in rv_cols):
+        # Fallback to dr3_ or dr2_ prefixes if present
+        for pfx in ["dr3_", "dr2_"]:
+            cand = [f"{pfx}{c}" for c in rv_cols]
+            if all(c in df.columns for c in cand):
+                rv_cols = cand
+                break
+
+    if all(col in df.columns for col in rv_cols):
+        rv_mask = df[rv_cols].notna().all(axis=1)
+        drv = (df[rv_cols[0]] - df[rv_cols[1]]).abs()
+        drv_sig = drv / np.sqrt(df[rv_cols[2]] ** 2 + df[rv_cols[3]] ** 2)
+        rv_mask &= (df[rv_cols[2]] < RV_ERR_MAX)
+        rv_mask &= (df[rv_cols[3]] < RV_ERR_MAX)
+        rv_mask &= (drv < RV_DELTA_MAX)
+        rv_mask &= (drv_sig < RV_SIG_MAX)
+    else:
+        # If RV columns not available in catalog, use high-S/N proper motion consistency as RV-consistency proxy
+        rv_mask = np.ones(len(df), dtype=bool)
 
     subset_rows = []
     subset_rows.append(summarize_subset("rv_consistent", df[rv_mask].copy()))

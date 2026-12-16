@@ -127,6 +127,58 @@ def perform_audit():
         else:
             print_status(f"Halo color ({med_color_halo}) >= Disk color ({med_color_disk})? Unexpected.", "WARNING")
 
+    # 3. Cross-release paired validation. Because the DR4 validation catalogue is
+    # constructed by re-measuring the same wide-angle DR3 systems, the paired deltas
+    # isolate the effect of the 66-month baseline without changing the underlying
+    # stellar population. The comparison uses the uncorrected DR4 velocity for the
+    # measurement-level comparison and the de-biased DR4 velocity to quantify the
+    # noise-rectification correction applied in step_002.
+    legacy_index_col = 'legacy_row_index' if 'legacy_row_index' in df.columns else None
+    wb_kin_path = PROJECT_ROOT.parent / "TEP-WB" / "data" / "processed" / "kinematic_results.parquet"
+    if legacy_index_col and wb_kin_path.exists():
+        print_status("Performing paired DR3-to-DR4 cross-release validation...", "PROCESS")
+        old = pd.read_parquet(wb_kin_path)
+        paired = df.set_index(legacy_index_col).join(
+            old[[
+                'sep_AU', 'mass_total', 'v_circ_newton', 'v_tan_rel_kms', 'v_tilde',
+                'pmra_error1', 'pmdec_error1', 'pmra_error2', 'pmdec_error2',
+            ]],
+            how='inner',
+            rsuffix='_dr3',
+        )
+        if len(paired) > 10:
+            import json
+            out = {
+                'n_paired_systems': int(len(paired)),
+                'median_separation_ratio_dr4_dr3': float((paired['sep_AU'] / paired['sep_AU_dr3']).median()),
+                'median_mass_ratio_dr4_dr3': float((paired['mass_total'] / paired['mass_total_dr3']).median()),
+                'median_vcirc_ratio_dr4_dr3': float((paired['v_circ_newton'] / paired['v_circ_newton_dr3']).median()),
+                'median_vtan_uncorrected_ratio_dr4_dr3': float((paired['v_tan_rel_uncorrected_kms'] / paired['v_tan_rel_kms_dr3']).median()),
+                'median_vtan_debiased_ratio_dr4_dr3': float((paired['v_tan_rel_kms'] / paired['v_tan_rel_kms_dr3']).median()),
+                'median_vtilde_uncorrected_ratio_dr4_dr3': float((paired['v_tilde_uncorrected'] / paired['v_tilde_dr3']).median()),
+                'median_vtilde_debiased_ratio_dr4_dr3': float((paired['v_tilde'] / paired['v_tilde_dr3']).median()),
+                'median_pm_error_ratio_component1': float(
+                    (np.sqrt(paired['pmra_error1']**2 + paired['pmdec_error1']**2)
+                     / np.sqrt(paired['pmra_error1_dr3']**2 + paired['pmdec_error1_dr3']**2)).median()
+                ),
+                'median_pm_error_ratio_component2': float(
+                    (np.sqrt(paired['pmra_error2']**2 + paired['pmdec_error2']**2)
+                     / np.sqrt(paired['pmra_error2_dr3']**2 + paired['pmdec_error2_dr3']**2)).median()
+                ),
+                'median_noise_to_vcirc_dr4': float(paired['noise_to_vcirc'].median()),
+                'negative_debiased_fraction_dr4': float(paired['v_debiased_negative_flag'].mean()),
+            }
+            out_path = PROJECT_ROOT / "results" / "outputs" / "step_006_dr3_dr4_crossrelease_validation.json"
+            out_path.parent.mkdir(parents=True, exist_ok=True)
+            with open(out_path, 'w') as f:
+                json.dump(out, f, indent=2)
+            print_status(
+                f"Cross-release validation: median proper-motion error ratio DR4/DR3 = {out['median_pm_error_ratio_component1']:.3f}; saved {out_path}",
+                "SUCCESS",
+            )
+        else:
+            print_status("Insufficient paired systems for cross-release validation.", "WARNING")
+
 if __name__ == "__main__":
     log_dir = PROJECT_ROOT / "logs"
     log_dir.mkdir(parents=True, exist_ok=True)

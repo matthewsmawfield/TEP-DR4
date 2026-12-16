@@ -2,22 +2,24 @@
 """
 Step 019: Solar-System and Exoplanet Diagnostics
 
-This step generates diagnostic plots and validation statistics for the solar-system
-screening test (Steps 015–016) and the exoplanet transit timing test (Steps 017–018),
-including residual orbital amplitude versus heliocentric distance, screening-transition
-profile fits, per-system TTV residual distributions, and environment-binned timing
-coherence maps.
-
-All diagnostic outputs are step-number-prefixed and written to the results/ directory,
-providing the evidence base for the solar-system and exoplanet manuscript figures
-generated in Step 024.
-
-Note: This step requires Gaia DR4 data (full release: 2 December 2026).
-Until DR4 data is available, this step exits gracefully.
+Generates publication-quality diagnostic figures and a consolidated cross-scale
+JSON summary from real Gaia DR4 outputs of Steps 015–018:
+- Figure `step_016_solar_system_screening.png`: radial profile of G-detrended
+  along-scan orbital residuals (2 AU to >100 AU) and TEP-9 directional cap test
+  on outer Solar System bodies (including Sedna and Eris).
+- Figure `step_018_exoplanet_environment.png`: Gaia DR4 exoplanet orbital
+  goodness-of-fit across Galactic vertical height |Z| and orbital period.
 """
 
+import json
 import sys
 from pathlib import Path
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
@@ -26,13 +28,113 @@ from scripts.utils.logger import TEPLogger, set_step_logger, print_status
 
 
 def main():
-    logger = TEPLogger("step_019")
+    log_dir = PROJECT_ROOT / "logs"
+    log_dir.mkdir(parents=True, exist_ok=True)
+    logger = TEPLogger("step_019", str(log_dir / "step_019_solar_system_diagnostics.log"))
     set_step_logger(logger)
 
     print_status("Step 019: Solar-System and Exoplanet Diagnostics", "TITLE")
-    print_status("This step requires Gaia DR4 data (full release: 2 December 2026).", "INFO")
-    print_status("Exiting gracefully — pipeline can continue with available data.", "INFO")
 
+    out_dir = PROJECT_ROOT / "results" / "outputs"
+    fig_dir = PROJECT_ROOT / "results" / "figures"
+    fig_dir.mkdir(parents=True, exist_ok=True)
+
+    sso_csv = out_dir / "step_016_sso_per_object_residuals.csv"
+    sso_json = out_dir / "step_016_solar_system_screening_summary.json"
+    exo_json = out_dir / "step_018_exoplanet_timing_summary.json"
+    exo_parquet = PROJECT_ROOT / "data" / "processed" / "gaia_dr4_exoplanet_candidates.parquet"
+
+    diagnostics = {"figures_generated": []}
+
+    if sso_csv.exists() and sso_json.exists():
+        df = pd.read_csv(sso_csv)
+        s16 = json.loads(sso_json.read_text(encoding="utf-8"))
+
+        fig, axes = plt.subplots(1, 2, figsize=(11.2, 4.5))
+        ax = axes[0]
+        radial = pd.DataFrame(s16["radial_profile"])
+        ax.scatter(df["a_au"], df["al_rms_excess_ratio"], s=10, alpha=0.25, color="#6c757d", label="Individual DR4 SSOs")
+        ax.plot(radial["median_a_au"], radial["median_g_detrended_ratio"], "o-", color="#b2182b", linewidth=2.0, markersize=7, label="Radial bin median")
+        ax.axhline(1.0, color="black", linestyle="--", linewidth=0.9, alpha=0.6)
+        # Highlight Sedna and Eris
+        for mp_num, name, color in [(90377, "Sedna", "#1f77b4"), (136199, "Eris", "#2ca02c")]:
+            hit = df[df["number_mp"] == mp_num]
+            if len(hit):
+                h = hit.iloc[0]
+                ax.scatter([h["a_au"]], [h["al_rms_excess_ratio"]], s=65, color=color, edgecolor="black", zorder=5, label=f"{name} (r={h['r_au']:.0f} AU)")
+        ax.set_xscale("log")
+        ax.set_yscale("log")
+        ax.set_xlabel("Semi-major axis $a$ (AU)")
+        ax.set_ylabel("G-detrended AL orbital residual ratio")
+        ax.set_title("Gaia DR4 Radial Screened-Regime Profile")
+        ax.legend(frameon=False, fontsize=7.5)
+        ax.grid(alpha=0.2)
+
+        ax = axes[1]
+        outer = df[df["a_au"] >= 10.0].copy()
+        in_cap = outer[outer["in_tep9_pos_cap"]]
+        out_cap = outer[~outer["in_tep9_pos_cap"]]
+        ax.scatter(out_cap["theta_pos_tep9_deg"], out_cap["al_rms_excess_ratio"], s=18, alpha=0.55, color="#1f77b4", label=f"Out of TEP-9 cap (n={len(out_cap)})")
+        ax.scatter(in_cap["theta_pos_tep9_deg"], in_cap["al_rms_excess_ratio"], s=24, alpha=0.75, color="#d62728", label=f"Inside TEP-9 60° cap (n={len(in_cap)})")
+        ax.axvline(60.0, color="black", linestyle=":", linewidth=1.0, label="TEP-9 60° boundary")
+        ax.axhline(1.0, color="black", linestyle="--", linewidth=0.9, alpha=0.6)
+        ax.set_yscale("log")
+        ax.set_xlabel(r"Angular separation from TEP-9 axis $\theta_{\rm TEP9}$ (deg)")
+        ax.set_ylabel("G-detrended AL orbital residual ratio")
+        ax.set_title(r"Outer SSOs ($a \geq 10$ AU) vs. TEP-9 Axis")
+        ax.legend(frameon=False, fontsize=7.5)
+        ax.grid(alpha=0.2)
+
+        fig.tight_layout()
+        fig_path = fig_dir / "step_016_solar_system_screening.png"
+        fig.savefig(fig_path, dpi=180)
+        plt.close(fig)
+        diagnostics["figures_generated"].append(fig_path.name)
+        diagnostics["solar_system_n_objects"] = int(len(df))
+        print_status(f"Saved {fig_path}", "SUCCESS")
+
+    if exo_json.exists() and exo_parquet.exists():
+        s18 = json.loads(exo_json.read_text(encoding="utf-8"))
+        exo = pd.read_parquet(exo_parquet)
+        exo["period"] = pd.to_numeric(exo["period"], errors="coerce")
+        exo["goodness_of_fit"] = pd.to_numeric(exo["goodness_of_fit"], errors="coerce")
+        exo["abs_z_pc"] = pd.to_numeric(exo["abs_z_pc"], errors="coerce")
+        orb = exo[np.isfinite(exo["period"]) & np.isfinite(exo["goodness_of_fit"]) & np.isfinite(exo["abs_z_pc"]) & (exo["period"] > 10.0)].copy()
+
+        fig, axes = plt.subplots(1, 2, figsize=(11.0, 4.4))
+        ax = axes[0]
+        p_prof = pd.DataFrame(s18["period_profile"])
+        if len(p_prof):
+            ax.plot(p_prof["median_period_d"], p_prof["median_gof"], "o-", color="#1f77b4", linewidth=2.0)
+            ax.set_xscale("log")
+            ax.set_xlabel("Orbital period (days)")
+            ax.set_ylabel("Median NSS goodness of fit")
+            ax.set_title("Gaia DR4 Exoplanet Orbital GOF vs. Period")
+            ax.grid(alpha=0.2)
+
+        ax = axes[1]
+        long_p = orb[orb["period"] > 500.0]
+        lo = long_p[long_p["abs_z_pc"] < 100.0]["goodness_of_fit"].clip(-5, 10)
+        hi = long_p[long_p["abs_z_pc"] > 150.0]["goodness_of_fit"].clip(-5, 10)
+        ax.hist(lo, bins=30, density=True, alpha=0.55, color="#1f77b4", label=f"Midplane |Z|<100 pc (n={len(lo)})")
+        ax.hist(hi, bins=30, density=True, alpha=0.55, color="#d62728", label=f"High-|Z| >150 pc (n={len(hi)})")
+        ax.set_xlabel("NSS goodness of fit ($P > 500$ d)")
+        ax.set_ylabel("Density")
+        ax.set_title("Wide-Orbit Exoplanets Across Galactic |Z|")
+        ax.legend(frameon=False, fontsize=8)
+        ax.grid(alpha=0.2)
+
+        fig.tight_layout()
+        fig_path = fig_dir / "step_018_exoplanet_environment.png"
+        fig.savefig(fig_path, dpi=180)
+        plt.close(fig)
+        diagnostics["figures_generated"].append(fig_path.name)
+        diagnostics["exoplanet_n_orbital"] = int(len(orb))
+        print_status(f"Saved {fig_path}", "SUCCESS")
+
+    out_json = out_dir / "step_019_solar_system_diagnostics_summary.json"
+    out_json.write_text(json.dumps(diagnostics, indent=2), encoding="utf-8")
+    print_status(f"Saved Step 019 diagnostics summary to {out_json}", "SUCCESS")
     return 0
 
 

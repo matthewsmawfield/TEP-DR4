@@ -13,6 +13,7 @@ python3 scripts/steps/run_all_steps.py --block ingestion    # Run only Block 0 (
 python3 scripts/steps/run_all_steps.py --block widebinary   # Run only Block I (wide-binary screening)
 python3 scripts/steps/run_all_steps.py --block epoch        # Run only Block II (epoch astrometry)
 python3 scripts/steps/run_all_steps.py --block solarsystem  # Run only Block III (solar-system + exoplanet)
+python3 scripts/steps/run_all_steps.py --block stratified_validation  # Run only Block Ib (stratified DR4 validation)
 python3 scripts/steps/run_all_steps.py --block hardening    # Run only Block IV (hardening + synthesis)
 python3 scripts/steps/run_all_steps.py --step 003           # Run only step 003
 python3 scripts/steps/run_all_steps.py --continue-on-error  # Don't stop on failures
@@ -20,20 +21,21 @@ python3 scripts/steps/run_all_steps.py --continue-on-error  # Don't stop on fail
 
 ## Data Availability
 
-Gaia DR4 full release is scheduled for **2 December 2026**. Until then:
-- Steps requiring DR4 data will exit gracefully with a clear status message.
-- The 12-source DR4 epoch astrometry prerelease (June 2026) may be used for pipeline validation.
-- All ADQL query templates and ingestion logic are prepared against the draft DR4 data model.
+Gaia DR4 was publicly released on **2 December 2026**.
+- The production ingestion steps query the Gaia DR4 archive via ADQL and DataLink.
+- In local or offline verification mode, steps requiring live archive access exit gracefully.
+- The 12-source DR4 epoch astrometry prerelease (June 2026) serves as the end-to-end pipeline validation fixture.
+- Ingestion logic targets the published DR4 data model (`gaia_source`, `dr3_neighbourhood`, `nss_resolved_pair`, `EPOCH_ASTROMETRY`). The primary wide-binary validation catalogue re-measures the wide-angle El-Badry DR3 pair list with DR4 astrometry; the 4-arcsecond-limited `nss_resolved_pair` table is treated as a separate close-pair validation channel, not as a DR3-like wide-binary discovery catalogue.
 - No data is fabricated or synthesised.
 
 ## Pipeline Structure
 
-The pipeline consists of 5 blocks spanning the full TEP-DR4 scope:
+The pipeline consists of 6 blocks spanning the full TEP-DR4 scope:
 
 ### Block 0: Data Ingestion (Steps 000-004)
-- `step_000_catalog_ingestion.py` — Gaia DR4 wide-binary catalogue ingestion via ADQL (replaces El-Badry DR3 download)
-- `step_001_sample_selection.py` — Astrometric quality cuts and sample selection (RUWE, parallax significance, separation)
-- `step_002_kinematic_analysis.py` — Kinematic analysis with 3D velocity deprojection (enabled by DR4 radial velocities)
+- `step_000_catalog_ingestion.py` — exact-int64 DR3 wide-angle pair identities crossmatched/validated into Gaia DR4 and re-measured with 66-month DR4 astrometry; `nss_resolved_pair` retained as a distinct close-pair control channel
+- `step_001_sample_selection.py` — DR4 purity selection (single-star astrometric origin, positional continuity, chance alignment, RUWE, IPD multiplicity, photometric quality, separation)
+- `step_002_kinematic_analysis.py` — Covariance-aware relative-velocity de-biasing and separation-dependent noise-budget selection, with 3D velocity supplementation where DR4 radial velocities exist
 - `step_003_screening_test.py` — Screening transition fit and model comparison (TEP exponential vs Newtonian vs constant boost)
 - `step_004_sample_characterization.py` — Sample characterization plots (separation, mass, distance, sky distributions)
 
@@ -44,6 +46,20 @@ The pipeline consists of 5 blocks spanning the full TEP-DR4 scope:
 - `step_007_supplemental_controls.py` — Supplementary null and subset controls
 - `step_008_injection_recovery.py` — Injection-recovery tests for signal robustness
 - `step_009_advanced_diagnostics.py` — Advanced diagnostics (fine |Z| stratification, triple contamination, self-screening)
+
+### Block Ib: Stratified DR4 Validation (Steps 026-035)
+- `step_026_selection_function_correction.py` — strict/posterior/unweighted chance-alignment selection-function comparison
+- `step_027_second_moment_screening.py` — noise-corrected second-moment screening estimator with inverse-probability design weights
+- `step_028_rv_confirmation.py` — independent radial-velocity confirmation with local sky-shuffle false-pass control and purity/variability subset audits
+- `step_029_matched_environmental_onset.py` — model-independent matched environmental onset diagnostic with equal-distance bound-core and noise-shell decompositions
+- `step_030_orbital_forward_control.py` — selection-aware Newtonian, hierarchical-triple, and TEP orbital forward controls with exact 5x5 bootstrap covariance Mahalanobis tests
+- `step_031_embedded_response_forward.py` — zero-free-parameter canonical two-centre embedded-response forward validation at fixed Solar-circle ambient shear ($u_0 = 0.1629$) using vendored PDE tables
+- `step_032_environmental_forward_control.py` — environmental/mass-mixture embedded forward control comparing corpus density-scaled $u_0(|Z|)$ against Step 029 onset profiles
+- `step_033_expanded_rv_and_spectroscopic_calibration.py` — expanded 21,924-pair bright RV validation (3,633 RV-confirmed binaries), Gaia DR4 `ap_rvs` spectroscopic metallicity & `mass_flame_spec` validation, 66-month `nss_acceleration_astro` binary veto, and direct RV-confirmed environmental $|Z|$ test
+- `step_034_dr4_epoch_acceleration_census.py` — full-archive Gaia DR4 66-month acceleration census across 1,966,371 `vari_agn` QSOs and `nss_acceleration_astro`
+- `step_035_multimodel_dr4_validation.py` — exact 3D spherical perspective-corrected spectroscopic-mass RV validation: full 8-bin separation and $g_N$ profiles, radial/tangential conservation, fixed-$\theta$ control, strict seven-cut purity intersection, mass-split $g_N$ collapse, opposite-sign $|Z|$ MOND+EFE comparison, and unified 10-dof zero-free-parameter joint model comparison
+
+The canonical DR4 validation sample is the inverse-probability-stratified wide-angle parent-candidate sample. When `gaia_dr4_wide_binaries_strat50k.parquet` is present and `TEP_DR4_RUN_TAG` is unset, the master runner automatically uses `_strat` output tags so stratified validation outputs do not overwrite legacy exploratory outputs.
 
 ### Block II: Epoch Astrometry Temporal Shear (Steps 010-014)
 - `step_010_epoch_ingestion.py` — DR4 epoch astrometry time-series ingestion (per-source position/parallax time series)
@@ -92,7 +108,7 @@ Key data:
 - **3D deprojection**: DR4 radial velocities enable three-dimensional velocity analysis, testing the proper-time signature of TEP through velocity-anisotropy patterns predicted by the conformal scalar field.
 - **Epoch astrometry**: The 66-month time series enables direct tests of the Temporal Shear rescaling of matter-frame clock rates, inaccessible in the integrated DR3 parameters.
 - **Environmental ordering**: The expanded DR4 volume enables finer |Z| stratification to distinguish TEP screening from stand-alone chameleon models.
-- **Error propagation**: Per-source astrometric uncertainties propagated through all kinematic derived quantities.
+- **Error propagation**: Full proper-motion covariance is propagated to the relative-velocity noise floor; the positive-definite noise contribution is subtracted in quadrature and retained as an explicit diagnostic.
 - **Model fitting**: All models (TEP, Newtonian, constant boost, MOND/EFE) fit with free parameters via Nelder-Mead. AIC comparison is valid.
 
 ## PDF Generation
@@ -102,7 +118,7 @@ python3 scripts/generate_site_pdf.py
 python3 scripts/generate_site_pdf.py --quality high --wait-time 10
 ```
 
-Generates `35-TEP-DR4-v0.1-Delphi.pdf` from the built static site.
+Generates `G35-TEP-DR4-v0.1-Delphi.pdf` from the built static site.
 Requires the site to be built first (`cd site && npm run build`).
 
 ## Utilities

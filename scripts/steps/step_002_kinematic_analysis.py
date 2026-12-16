@@ -24,6 +24,8 @@ to the velocity expected from purely Newtonian/Keplerian physics given the masse
      using the color residual Delta_C.
 """
 
+import json
+import os
 import sys
 from pathlib import Path
 import numpy as np
@@ -43,8 +45,11 @@ from scripts.utils.tep_model import G_AU, MLR_BETA_PRIOR
 def analyze_kinematics():
     print_status("Initializing Kinematic Analysis Pipeline", "TITLE")
     
-    input_path = PROJECT_ROOT / "data" / "processed" / "clean_binary_sample.parquet"
-    output_path = PROJECT_ROOT / "data" / "processed" / "kinematic_results.parquet"
+    run_tag = os.environ.get("TEP_DR4_RUN_TAG", "")
+    input_catalog = os.environ.get("TEP_DR4_CLEAN_INPUT", "clean_binary_sample.parquet")
+    output_catalog = os.environ.get("TEP_DR4_KINEMATIC_OUTPUT", "kinematic_results.parquet")
+    input_path = PROJECT_ROOT / "data" / "processed" / input_catalog
+    output_path = PROJECT_ROOT / "data" / "processed" / output_catalog
     mamajek_path = PROJECT_ROOT / "data" / "processed" / "mamajek_clean.csv"
     mamajek_raw_path = PROJECT_ROOT / "data" / "raw" / "EEM_dwarf_UBVIJHK_colors_Teff.txt"
 
@@ -229,7 +234,7 @@ def analyze_kinematics():
             'reference': 'Spectroscopic-only calibration when available; otherwise conservative Covey/Ivezic color-MLR prior with explicit sensitivity tests'
         }
 
-        calib_path = PROJECT_ROOT / "results" / "outputs" / "002_beta_mlr_calibration.json"
+        calib_path = PROJECT_ROOT / "results" / "outputs" / f"002_beta_mlr_calibration{run_tag}.json"
         calib_path.parent.mkdir(parents=True, exist_ok=True)
         import json
         with open(calib_path, 'w') as f:
@@ -247,30 +252,93 @@ def analyze_kinematics():
     
     df['mass_total'] = df['mass1_corr'] + df['mass2_corr']
     
-    print_status("Calculating exact 1D transverse velocities (km/s) and Newtonian expected circular velocities...", "PROCESS")
-    # Proper motion difference in mas/yr
+    print_status("Calculating noise-debiased transverse velocities and Newtonian circular velocities...", "PROCESS")
+    # Proper-motion difference in mas/yr. The measured vector is the sum of the
+    # physical relative motion and a two-dimensional Gaussian measurement error.
     d_pmra = df['pmra1'] - df['pmra2']
     d_pmdec = df['pmdec1'] - df['pmdec2']
     mu_rel = np.sqrt(d_pmra**2 + d_pmdec**2)
-    
-    # Convert to km/s. The 1e-3 factor accounts for the milli-arcsecond unit.
-    df['v_tan_rel_kms'] = 4.74047 * 1e-3 * mu_rel * df['dist_pc']
-    
+
+    # Convert mas/yr at distance d(pc) to km/s. The 1e-3 factor accounts for mas.
+    velocity_scale = 4.74047e-3 * df['dist_pc']
+    df['v_tan_rel_uncorrected_kms'] = velocity_scale * mu_rel
+
+    # Covariance of the proper-motion difference. Because velocity magnitude is
+    # positive definite, the noise contribution rectifies in quadrature:
+    # E[v_obs^2] = v_true^2 + k^2 Tr(Cov(dmu)). Subtracting this term is the
+    # correct leading-order noise de-biasing; the residual negative tail is
+    # retained as a diagnostic before clipping the physical speed at zero.
+    var_dra = df['pmra_error1']**2 + df['pmra_error2']**2
+    var_ddec = df['pmdec_error1']**2 + df['pmdec_error2']**2
+    if {'pmra_pmdec_corr1', 'pmra_pmdec_corr2'}.issubset(df.columns):
+        cov_d = (
+            df['pmra_pmdec_corr1'] * df['pmra_error1'] * df['pmdec_error1']
+            + df['pmra_pmdec_corr2'] * df['pmra_error2'] * df['pmdec_error2']
+        )
+    else:
+        cov_d = pd.Series(0.0, index=df.index)
+    df['dpm_var_ra'] = var_dra
+    df['dpm_var_dec'] = var_ddec
+    df['dpm_cov_ra_dec'] = cov_d
+    df['dpm_trace_var'] = var_dra + var_ddec
+    df['v_noise_variance_kms2'] = np.square(velocity_scale) * df['dpm_trace_var']
+    df['v_noise_rms_kms'] = np.sqrt(df['v_noise_variance_kms2'])
+    df['v_tan_rel_sq_debiased'] = np.square(df['v_tan_rel_uncorrected_kms']) - df['v_noise_variance_kms2']
+    df['v_debiased_negative_flag'] = df['v_tan_rel_sq_debiased'] < 0
+    df['v_tan_rel_kms'] = np.sqrt(np.clip(df['v_tan_rel_sq_debiased'], 0.0, None))
+
     # Keplerian circular velocity expectation
     s_au = df['sep_AU']
     df['v_circ_newton'] = np.sqrt(G_AU * df['mass_total'] / s_au)
-    
-    # The key observable: Dimensionless velocity ratio
+
+    # Separation-dependent noise budget. A fixed distance cut is degenerate with
+    # physical separation in angularly selected catalogues; the physically relevant
+    # quantity is instead the noise floor relative to the orbital velocity scale.
+    # At the canonical threshold 0.5, the noise variance is at most 25% of v_circ^2
+    # and is then subtracted in quadrature as a leading-order correction.
+    df['noise_to_vcirc'] = df['v_noise_rms_kms'] / df['v_circ_newton']
+    noise_to_vcirc_max = float(os.environ.get('TEP_DR4_NOISE_TO_VCIRC_MAX', '0.5'))
+    n_before_noise = len(df)
+    df = df[np.isfinite(df['noise_to_vcirc']) & (df['noise_to_vcirc'] < noise_to_vcirc_max)].copy()
+    print_status(
+        f"Applied separation-dependent noise budget sqrt(Tr Cov_v)/v_circ < {noise_to_vcirc_max:.2f}: "
+        f"{len(df):,}/{n_before_noise:,} systems retained",
+        "INFO",
+    )
+
+    # The key observable: dimensionless velocity ratio. The uncorrected quantity is
+    # retained for diagnostics so that the magnitude of noise rectification remains
+    # explicitly visible rather than hidden by sample selection.
+    df['v_tilde_uncorrected'] = df['v_tan_rel_uncorrected_kms'] / df['v_circ_newton']
+    df['v_tilde_sq_debiased'] = df['v_tan_rel_sq_debiased'] / np.square(df['v_circ_newton'])
     df['v_tilde'] = df['v_tan_rel_kms'] / df['v_circ_newton']
-    
+
     df = df.replace([np.inf, -np.inf], np.nan).dropna(subset=['v_tilde', 'sep_AU'])
-    
+
+    noise_summary = {
+        'noise_to_vcirc_max': noise_to_vcirc_max,
+        'n_before_noise_budget': int(n_before_noise),
+        'n_after_noise_budget': int(len(df)),
+        'negative_debiased_fraction': float(df['v_debiased_negative_flag'].mean()) if len(df) else np.nan,
+        'median_noise_to_vcirc': float(df['noise_to_vcirc'].median()) if len(df) else np.nan,
+        'p90_noise_to_vcirc': float(df['noise_to_vcirc'].quantile(0.9)) if len(df) else np.nan,
+        'median_v_noise_rms_kms': float(df['v_noise_rms_kms'].median()) if len(df) else np.nan,
+        'median_v_tilde_uncorrected': float(df['v_tilde_uncorrected'].median()) if len(df) else np.nan,
+        'median_v_tilde_debiased': float(df['v_tilde'].median()) if len(df) else np.nan,
+    }
+
     try:
-        df.to_parquet(output_path)
+        df.to_parquet(output_path, index=False)
         print_status(f"Saved kinematic results to {output_path}", "SUCCESS")
     except Exception as e:
         print_status(f"Failed to save output: {e}", "ERROR")
         sys.exit(1)
+
+    noise_path = PROJECT_ROOT / "results" / "outputs" / f"step_002_noise_debiasing_summary{run_tag}.json"
+    noise_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(noise_path, 'w') as f:
+        json.dump(noise_summary, f, indent=2)
+    print_status(f"Noise-debiasing audit saved to {noise_path}", "SUCCESS")
 
 if __name__ == "__main__":
     log_dir = PROJECT_ROOT / "logs"

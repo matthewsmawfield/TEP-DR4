@@ -13,13 +13,10 @@ residual structure in per-epoch astrometric residuals after the standard five-pa
 solution is subtracted. Epoch-level ingestion is therefore the essential prerequisite for
 directly testing the proper-time modulation predicted by TEP.
 
-This step supports two data sources:
-  1. The Gaia DR4 prerelease (12 sources, June 2026) — used for pipeline validation
-     and exploratory analysis. NOT scientifically representative.
-  2. The full Gaia DR4 release (2 December 2026) — via Gaia Archive ADQL queries.
-
-The prerelease data is in VOTable BINARY2 format, downloaded from the ESA FTP server.
-The full release will be queried via ADQL against gaiadr4.astrometry_epoch.
+This step ingests the 12-source June 2026 Gaia DR4 prerelease VOTable
+fixture. The public release serves epoch astrometry through the Gaia Archive
+DataLink product EPOCH_ASTROMETRY. Production ingestion is separate from
+this fixture reader.
 """
 
 import sys
@@ -184,22 +181,6 @@ def main():
         df = pd.read_parquet(processed_path)
         print_status(f"Loaded {len(df)} CCD observations across {df['source_id'].nunique()} sources", "INFO")
     else:
-        # Try full DR4 first
-        dr4_available = False
-        try:
-            from astroquery.gaia import Gaia
-            job = Gaia.launch_job("SELECT COUNT(*) AS n FROM gaiadr4.astrometry_epoch LIMIT 1")
-            result = job.get_results()
-            dr4_available = True
-            print_status("Full Gaia DR4 archive accessible", "SUCCESS")
-        except Exception:
-            print_status("Full Gaia DR4 archive not yet accessible", "INFO")
-
-        if dr4_available:
-            # TODO: Full DR4 ingestion via ADQL (implemented when DR4 is released)
-            print_status("Full DR4 ingestion not yet implemented — using prerelease for validation", "INFO")
-
-        # Ingest prerelease data
         print_status("", "INFO")
         print_status("Ingesting DR4 prerelease (12 sources, June 2026)...", "PROCESS")
         print_status("NOTE: This is a pipeline validation fixture, NOT a scientifically representative sample.", "INFO")
