@@ -34,11 +34,21 @@ from scripts.utils.logger import TEPLogger, set_step_logger, print_status
 TAP_SYNC = "https://gea.esac.esa.int/tap-server/tap/sync"
 
 
-def tap_csv(query, timeout=180):
+import time
+
+
+def tap_csv(query, timeout=180, retries=3):
     data = urllib.parse.urlencode({"REQUEST": "doQuery", "LANG": "ADQL", "FORMAT": "csv", "QUERY": query}).encode("utf-8")
-    req = urllib.request.Request(TAP_SYNC, data=data, headers={"User-Agent": "TEP-DR4/1.0"})
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return pd.read_csv(io.StringIO(resp.read().decode("utf-8")))
+    last_err = None
+    for attempt in range(1, retries + 1):
+        try:
+            req = urllib.request.Request(TAP_SYNC, data=data, headers={"User-Agent": "TEP-DR4/1.0"})
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                return pd.read_csv(io.StringIO(resp.read().decode("utf-8")))
+        except Exception as exc:
+            last_err = exc
+            time.sleep(3 * attempt)
+    raise last_err
 
 
 def main():
@@ -69,6 +79,21 @@ def main():
     frac_agn_acc = float(n_agn_acc / max(n_agn_total, 1))
     print_status(
         f"Gaia DR4 vari_agn total={n_agn_total:,}; with 66-month nss_acceleration_astro={n_agn_acc:,} ({100*frac_agn_acc:.3f}%)",
+        "RESULT",
+    )
+
+    # 1b. Full 5.37M gaiadr4.qso_candidates x nss_acceleration_astro census
+    print_status("Querying full Gaia DR4 qso_candidates (5.37M) x nss_acceleration_astro census...", "PROCESS")
+    n_qso_cand_total = int(tap_csv("SELECT COUNT(*) AS n FROM gaiadr4.qso_candidates")["n"].iloc[0])
+    q_qso_cand_acc = """
+    SELECT COUNT(*) AS n
+    FROM gaiadr4.qso_candidates AS q
+    JOIN gaiadr4.nss_acceleration_astro AS n ON q.source_id = n.source_id
+    """
+    n_qso_cand_acc = int(tap_csv(q_qso_cand_acc, timeout=180)["n"].iloc[0])
+    frac_qso_cand_acc = float(n_qso_cand_acc / max(n_qso_cand_total, 1))
+    print_status(
+        f"Gaia DR4 qso_candidates total={n_qso_cand_total:,}; with 66-month nss_acceleration_astro={n_qso_cand_acc:,} ({100*frac_qso_cand_acc:.4f}%)",
         "RESULT",
     )
 
@@ -136,6 +161,11 @@ def main():
         "observation_baseline_years": T_yr,
         "vari_agn_total_count": n_agn_total,
         "vari_agn_nss_acceleration": agn_acc_summary,
+        "qso_candidates_total_count": n_qso_cand_total,
+        "qso_candidates_nss_acceleration": {
+            "n_qso_candidates_with_nss_accel": n_qso_cand_acc,
+            "fraction_of_qso_candidates": frac_qso_cand_acc,
+        },
         "clean_bright_qso_census": {
             "n_qsos": int(len(agn_clean)),
             "selection": "vari_agn, G < 19.0, RUWE < 1.2",

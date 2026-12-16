@@ -6,7 +6,7 @@
 
 **Author:** Matthew Lukin Smawfield  
 **Version:** v0.1 (Delphi)  
-**Date:** Preparation stage — Last updated: 13 December 2026  
+**Date:** First published: 17 December 2026 · Last modified: 17 December 2026  
 **Status:** Pre-release (Pipeline and manuscript preparation)  
 **DOI:** TBD (assigned at first publication)  
 **Website:** [https://mlsmawfield.com/tep/dr4/](https://mlsmawfield.com/tep/dr4/)  

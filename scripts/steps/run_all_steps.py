@@ -81,6 +81,7 @@ BLOCKS = {
         "step_033_expanded_rv_and_spectroscopic_calibration.py",
         "step_034_dr4_epoch_acceleration_census.py",
         "step_035_multimodel_dr4_validation.py",
+        "step_036_deep_dr4_apxp_multiplicity_and_z_test.py",
     ],
     "epoch": [
         "step_010_epoch_ingestion.py",

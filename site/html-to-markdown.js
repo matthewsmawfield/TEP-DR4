@@ -155,14 +155,14 @@ class HTMLToMarkdownConverter {
             const title = manifest.title || 'Temporal Equivalence Principle: Gaia DR4 Epoch Astrometry and the Wide-Field Screening Transition';
             const author = manifest.author || 'Matthew Lukin Smawfield';
             const version = manifest.version || 'v0.1';
-            const firstPublished = manifest.first_published || 'September 2026';
-            const lastUpdated = manifest.date || '7 September 2026';
+            const firstPublished = manifest.first_published || '17 December 2026';
+            const lastUpdated = manifest.date || '17 December 2026';
             const doi = manifest.doi || '';
             
             const header = `# ${title}
 **${author}**
 Version: ${version}
-First published: ${firstPublished} · Last updated: ${lastUpdated}
+First published: ${firstPublished} · Last modified: ${lastUpdated}
 DOI: ${doi}
 
 ---

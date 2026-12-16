@@ -4,36 +4,37 @@ Step 035: Multi-Model Acceleration-Domain and Conservation Validation in Gaia DR
 
 Executes a unified Gaia DR4 validation battery on RV-confirmed wide binaries
 with direct Gaia DR4 spectroscopic stellar masses (gaiadr4.ap_rvs mass_flame_spec,
-zero photometric MLR), exact 3D ICRS spherical-geometry perspective subtraction,
-and 66-month astrometric acceleration vetoes (gaiadr4.nss_acceleration_astro):
+combined with DR4 FLAME evolutionary luminosity), exact 3D ICRS spherical-geometry
+perspective subtraction, and full Gaia DR4 Non-Single-Star (NSS) vetoes across
+nss_acceleration_astro, nss_two_body_orbit, nss_non_linear_spectro, and
+nss_resolved_pair:
 
   1. Full 8-bin separation-resolved (100 AU - 45 kAU) and 8-bin acceleration-resolved
-     (g_N = 10^-11 to 10^-7 m/s^2) profiles with exact 8x8 empirical bootstrap covariance
-     and baseline-normalized 6-dof gravitational shape tests.
-  2. Selection-aware 3D orbital forward comparison of FIVE physical hypotheses
-     (zero free parameters fitted to DR4 unless noted):
-       - Standard Newtonian gravity (thermal, superthermal alpha_e=1.3, circular)
-       - Newtonian + filtered hierarchical triples (10%, 20% inner triple fraction)
-       - Unscreened constant-boost gravity (1 free parameter)
-       - MOND + Galactic External Field Effect (Standard, McGaugh RAR, Simple QUMOND)
-         with exact McMillan (2017) vertical+radial Galactic external field g_ext(|Z|)
-       - Zero-free-parameter TEP two-branch embedded PDE operator (smoothly screened
-         below the pair-table x_min=0.5 boundary via the solved y_perp asymptotic law),
-         anchored to Paper 13 DR3's midplane saturation alpha_sat=0.366 (u_mid=0.35 at
-         |Z|=47 pc, scaling with local Galactic density rho_b(|Z|)^p so high-|Z| halos
-         automatically reach the Solar-circle/halo u_0 ~ 0.16-0.19 branch)
-  3. Sky-plane radial vs tangential velocity conservation & gamma-angle invariance
-     (proving a central conservative radial force enhancement).
-  4. Fixed-angular-separation control (theta in [20", 80"]) proving physical-scale
-     (g_N) rather than angular/focal-plane origin.
-  5. Seven-fold maximum-purity battery (ipd_frac_multi_peak == 0, RUWE < 1.1,
-     no 66-month nss_acceleration_astro, rv_renormalised_gof < 2.0, non-variable,
-     mass_flame_spec, exact 3D perspective subtraction) + zero-outlier bound-core test.
-  6. Equal-distance (200-450 pc) vertical Galactic-|Z| discriminator: opposite-sign
-     prediction between MOND+EFE (g_ext increases with |Z| => Delta <= 0) and TEP
-     (rho_b decreases with |Z| => Delta > 0).
-  7. Mass-split acceleration collapse test (M < 2.0 vs M >= 2.0 M_sun) and unified
-     non-overlapping 10-dof Gaia DR4 joint likelihood scorecard.
+     (g_N = 10^-11 to 10^-7 m/s^2) profiles with full empirical 6x6 bootstrap
+     covariance matrices on both the full sample (N = 2,798) and the strictly
+     distance-matched d < 450 pc sample (N = 2,650).
+  2. Explicit distance-shell decomposition (d < 200 pc, 200-450 pc, d < 450 pc,
+     d >= 450 pc) reporting inner/outer median distances, |Z|, masses, and ratios.
+  3. Consistent selection-aware 3D orbital forward comparison of competing gravity
+     hypotheses with explicit parameter counting (k, AIC, BIC, p_cov, p_boot):
+       - Standard Newtonian gravity (thermal, superthermal alpha_e=1.3, circular; k=0)
+       - Newtonian + filtered hierarchical triples (10%, 20%, scored in both 5-stat
+         quantile+RMS space and 6-bin g_N space; k=1)
+       - MOND + Galactic EFE (Standard, McGaugh RAR, Simple QUMOND/AQUAL with
+         McMillan 2017 radial+vertical g_ext(|Z|); k=0)
+       - Fixed Paper 0/13 Solar-circle TEP PDE (u_0 = 0.1629; k=0)
+       - Unified 3D-Galactic density-scaled TEP PDE:
+           u_0(|Z|) = u_mid [rho_b(|Z|)/rho_b(47 pc)]^p
+         with calibrated u_mid = 0.35 and DR3-fixed p = 1/2 (k=1) or p = 2/3 (k=2).
+  4. Conservation, geometry, full-NSS purity, and truncated bound-core (v_tilde < 1.5,
+     with forward-modeled Newtonian and TEP truncation predictions) controls.
+  5. Strictly source_id-deduplicated 9-dof joint model comparison combining:
+       - Channel 1: 6-bin g_N curve (full 6x6 bootstrap covariance, N = 2,798)
+       - Channel 2: 3-bin matched environmental |Z| DiD (2-16 kAU, full 3x3
+         bootstrap covariance) on strat50k AFTER removing all 355 pairs overlapping
+         Channel 1 (zero shared systems).
+     The equal-distance 200-450 pc RV-confirmed |Z| split is reported separately as
+     an independent diagnostic without double-counting into the joint likelihood.
 """
 
 import importlib.util
@@ -60,13 +61,15 @@ AU_M = 1.495978707e11
 K_KMS = 4.740470463533349
 A0_MOND = 1.2e-10
 G_T_TEP = 3.4005e-10
-U0_SOLAR_CANONICAL = 0.1629
-U0_MIDPLANE_DR3_ANCHORED = 0.35  # Exact PDE value reproducing Paper 13 DR3 alpha_sat = 0.366 (2*y_sat = 0.372)
+U0_SOLAR_BENCHMARK = 0.1629
+U0_MIDPLANE_CALIBRATED = 0.35
 Z_ANCHOR_PC = 47.0
 RANDOM_SEED = 20261216
 
 SEP_EDGES = np.array([100.0, 500.0, 1000.0, 2000.0, 3500.0, 6000.0, 10000.0, 16000.0, 45000.0])
 GN_EDGES = np.array([1e-12, 2e-11, 6e-11, 2e-10, 6e-10, 2e-9, 6e-9, 2e-8, 1e-6])
+ENV_EDGES = np.array([2000.0, 4000.0, 8000.0, 16000.0])
+STAT_NAMES = ["median", "q80", "q90", "q95", "rms_noise_corrected"]
 
 
 def load_module(name, filename):
@@ -161,14 +164,7 @@ def rms_noise_corr(v, s):
 
 
 def y_oriented_screened_vec(resp, x, u0):
-    """Smoothly screened embedded two-branch PDE response.
-
-    The perpendicular PDE table (step_56) extends down to x = 0.045 (y = 0.0015),
-    whereas the two-centre pair table (020f) starts at x_min = 0.5 (1.0 for u0 > 0.35).
-    For x < x_min, scaling y_pair by the solved y_perp(x)/y_perp(x_min) preserves
-    continuous Newtonian screening y(x) -> 0 as x -> 0 instead of clamping y_pair
-    to a non-physical constant floor.
-    """
+    """Smoothly screened embedded two-branch PDE response."""
     xarr, uarr = np.broadcast_arrays(np.asarray(x, dtype=float), np.asarray(u0, dtype=float))
     yperp = resp._interpolate_stack_vector(resp.us_perp, resp.ip_perp, xarr, uarr)
     x_floor = np.where(uarr > 0.35, 1.0, 0.5)
@@ -291,14 +287,24 @@ def build_carrier(cs):
         "m2": m2,
         "mtot": m1 + m2,
         "z_pc": z_pc,
+        "dist": dist,
         "g_N": cs["g_N"].to_numpy(float),
         "g_ext": mcmillan_g_ext_si(z_pc),
     }
 
 
-def simulate_binned_profiles(
+def simulate_full_model(
     carrier, templates, boost_fn, sep_edges, gn_edges, n_real=128, triple_frac=0.0, seed=RANDOM_SEED
 ):
+    """Selection-aware 3D forward simulation returning:
+      - 8-bin separation and g_N noise-corrected RMS curves
+      - 5-statistic outer/inner distribution ratios (median, q80, q90, q95, RMS)
+      - v_tilde < 1.5 truncated outer/inner ratio & predicted frac(v >= 1.5)
+      - per-pair mean x2 for equal-distance |Z| predictions
+    Uses the consistent Step 030/033 hierarchical-triple physics (log-uniform a_in
+    in [0.05, 50] AU, mass ratio q in [0.1, 0.8], photocenter reflex velocity filtered
+    by RV and 66-month RUWE/acceleration criteria).
+    """
     rng = np.random.default_rng(seed)
     n = len(carrier["sep"])
     n_tpl = len(templates["qx"])
@@ -308,10 +314,15 @@ def simulate_binned_profiles(
 
     sep_num, sep_den = np.zeros(n_sb), np.zeros(n_sb)
     gn_num, gn_den = np.zeros(n_gb), np.zeros(n_gb)
-    v_in_num, v_in_den, v_out_num, v_out_den = 0.0, 0.0, 0.0, 0.0
+    v_in5_num, v_in5_den, v_out5_num, v_out5_den = 0.0, 0.0, 0.0, 0.0
+    v_in15_num, v_in15_den, v_out15_num, v_out15_den = 0.0, 0.0, 0.0, 0.0
+    out_gt15_cnt, out_tot_cnt = 0.0, 0.0
     pair_x2_sum, pair_cnt = np.zeros(n), np.zeros(n)
 
-    for _ in range(n_real):
+    # Accumulate subsampled inner/outer v_tilde arrays for exact quantile ratios
+    in_vt_list, out_vt_list = [], []
+
+    for r in range(n_real):
         idx = rng.integers(0, n_tpl, n)
         qx, qy, qz = templates["qx"][idx], templates["qy"][idx], templates["qz"][idx]
         r3_au = carrier["sep"] * templates["r3_over_s"][idx]
@@ -325,7 +336,8 @@ def simulate_binned_profiles(
             is_trip = rng.random(n) < triple_frac
             n_t = int(np.sum(is_trip))
             if n_t > 0:
-                a_in = 10.0 ** rng.uniform(-1.0, 1.7, n_t)
+                # Consistent Step 030/033 inner-binary population (a_in 0.05-50 AU, q 0.1-0.8)
+                a_in = 10.0 ** rng.uniform(-1.3, 1.7, n_t)
                 q_in = rng.uniform(0.1, 0.8, n_t)
                 m_host = carrier["m1"][is_trip]
                 v_orb_in = np.sqrt(G_SI * m_host * (1.0 + q_in) * M_SUN / (a_in * AU_M)) / 1000.0
@@ -334,11 +346,14 @@ def simulate_binned_profiles(
                 ct = rng.uniform(-1.0, 1.0, n_t)
                 st = np.sqrt(np.maximum(1.0 - ct * ct, 0.0))
                 ph = rng.uniform(0.0, 2.0 * np.pi, n_t)
+                # Face-on / longer-period companions escaping RUWE and 66-month acceleration veto:
+                # astrometric photocenter amplitude < 0.8 mas or period > 10 yr
+                a_phot_mas = (a_in * f_ref / np.maximum(carrier["dist"][is_trip], 10.0)) * 1000.0
                 p_yr = np.sqrt((a_in ** 3) / np.maximum(m_host * (1.0 + q_in), 0.2))
-                surv = (p_yr > 12.0) | (v_ref * st < 0.35)
-                vx[is_trip] += np.where(surv, v_ref * st * np.cos(ph), 0.0)
-                vy[is_trip] += np.where(surv, v_ref * st * np.sin(ph), 0.0)
-                vz[is_trip] += np.where(surv, v_ref * ct, 0.0)
+                surv_astro = (a_phot_mas < 0.8) | (p_yr > 10.0)
+                vx[is_trip] += np.where(surv_astro, v_ref * st * np.cos(ph), 0.0)
+                vy[is_trip] += np.where(surv_astro, v_ref * st * np.sin(ph), 0.0)
+                vz[is_trip] += np.where(surv_astro, v_ref * ct, 0.0)
 
         z1, z2, z3 = rng.standard_normal(n), rng.standard_normal(n), rng.standard_normal(n)
         vx_obs = vx + carrier["l11"] * z1
@@ -346,40 +361,64 @@ def simulate_binned_profiles(
         vz_obs = vz + carrier["drv_err"] * z3
 
         vt_obs = np.hypot(vx_obs, vy_obs) / carrier["vcirc"]
-        keep = (np.abs(vz_obs) < 2.0 * carrier["vcirc"]) & (vt_obs < 5.0)
+        keep5 = (np.abs(vz_obs) < 2.0 * carrier["vcirc"]) & (vt_obs < 5.0)
+        keep15 = (np.abs(vz_obs) < 2.0 * carrier["vcirc"]) & (vt_obs < 1.5)
         x2 = vt_obs * vt_obs - carrier["sig_vt"] * carrier["sig_vt"]
 
-        pair_x2_sum += np.where(keep, x2, 0.0)
-        pair_cnt += keep.astype(float)
+        pair_x2_sum += np.where(keep5, x2, 0.0)
+        pair_cnt += keep5.astype(float)
 
         for b in range(n_sb):
-            m = keep & (sep_bin_idx == b)
+            m = keep5 & (sep_bin_idx == b)
             if np.any(m):
                 sep_num[b] += float(np.sum(x2[m]))
                 sep_den[b] += float(np.sum(m))
         for b in range(n_gb):
-            m = keep & (gn_bin_idx == b)
+            m = keep5 & (gn_bin_idx == b)
             if np.any(m):
                 gn_num[b] += float(np.sum(x2[m]))
                 gn_den[b] += float(np.sum(m))
 
-        m_in = keep & (carrier["sep"] < 1000.0)
-        m_out = keep & (carrier["sep"] >= 10000.0)
-        v_in_num += float(np.sum(x2[m_in]))
-        v_in_den += float(np.sum(m_in))
-        v_out_num += float(np.sum(x2[m_out]))
-        v_out_den += float(np.sum(m_out))
+        m_in = carrier["sep"] < 1000.0
+        m_out = carrier["sep"] >= 10000.0
+        v_in5_num += float(np.sum(x2[keep5 & m_in]))
+        v_in5_den += float(np.sum(keep5 & m_in))
+        v_out5_num += float(np.sum(x2[keep5 & m_out]))
+        v_out5_den += float(np.sum(keep5 & m_out))
+        v_in15_num += float(np.sum(x2[keep15 & m_in]))
+        v_in15_den += float(np.sum(keep15 & m_in))
+        v_out15_num += float(np.sum(x2[keep15 & m_out]))
+        v_out15_den += float(np.sum(keep15 & m_out))
+        out_gt15_cnt += float(np.sum(keep5 & m_out & (vt_obs >= 1.5)))
+        out_tot_cnt += float(np.sum(keep5 & m_out))
+
+        if r < 48:
+            in_vt_list.append(vt_obs[keep5 & m_in])
+            out_vt_list.append(vt_obs[keep5 & m_out])
 
     sep_rms = np.sqrt(np.maximum(sep_num / np.maximum(sep_den, 1.0), 1e-8))
     gn_rms = np.sqrt(np.maximum(gn_num / np.maximum(gn_den, 1.0), 1e-8))
-    rms_in = float(np.sqrt(np.maximum(v_in_num / max(v_in_den, 1.0), 1e-8)))
-    rms_out = float(np.sqrt(np.maximum(v_out_num / max(v_out_den, 1.0), 1e-8)))
+    rms_in5 = float(np.sqrt(np.maximum(v_in5_num / max(v_in5_den, 1.0), 1e-8)))
+    rms_out5 = float(np.sqrt(np.maximum(v_out5_num / max(v_out5_den, 1.0), 1e-8)))
+    rms_in15 = float(np.sqrt(np.maximum(v_in15_num / max(v_in15_den, 1.0), 1e-8)))
+    rms_out15 = float(np.sqrt(np.maximum(v_out15_num / max(v_out15_den, 1.0), 1e-8)))
+
+    in_vt_all = np.concatenate(in_vt_list)
+    out_vt_all = np.concatenate(out_vt_list)
+    five_ratios = {
+        "median": float(np.median(out_vt_all) / np.median(in_vt_all)),
+        "q80": float(np.quantile(out_vt_all, 0.80) / np.quantile(in_vt_all, 0.80)),
+        "q90": float(np.quantile(out_vt_all, 0.90) / np.quantile(in_vt_all, 0.90)),
+        "q95": float(np.quantile(out_vt_all, 0.95) / np.quantile(in_vt_all, 0.95)),
+        "rms_noise_corrected": rms_out5 / rms_in5,
+    }
     return {
         "sep_rms": sep_rms,
         "gn_rms": gn_rms,
-        "rms_in": rms_in,
-        "rms_out": rms_out,
-        "outer_inner_ratio": rms_out / rms_in,
+        "outer_inner_ratio": rms_out5 / rms_in5,
+        "outer_inner_ratio_v1p5": rms_out15 / rms_in15,
+        "pred_frac_out_ge1p5": float(out_gt15_cnt / max(out_tot_cnt, 1.0)),
+        "five_ratios": five_ratios,
         "pair_mean_x2": pair_x2_sum / np.maximum(pair_cnt, 1.0),
     }
 
@@ -406,10 +445,51 @@ def compute_observed_binned_and_cov(cs, col_x, edges, n_boot=4000, seed=RANDOM_S
     return obs, np.sqrt(np.diag(cov)), cov, boot_mat, counts, med_x
 
 
+def compute_observed_five_ratios_and_cov(cs, n_boot=4000, seed=RANDOM_SEED + 77):
+    rng = np.random.default_rng(seed)
+    inn = cs[cs["sep_AU"] < 1000.0]
+    out = cs[cs["sep_AU"] >= 10000.0]
+    vi, si = inn["vt_spec_pcorr"].to_numpy(float), inn["sig_vt_spec"].to_numpy(float)
+    vo, so = out["vt_spec_pcorr"].to_numpy(float), out["sig_vt_spec"].to_numpy(float)
+    obs = np.array([
+        np.median(vo) / np.median(vi),
+        np.quantile(vo, 0.80) / np.quantile(vi, 0.80),
+        np.quantile(vo, 0.90) / np.quantile(vi, 0.90),
+        np.quantile(vo, 0.95) / np.quantile(vi, 0.95),
+        rms_noise_corr(vo, so) / rms_noise_corr(vi, si),
+    ])
+    boot = np.zeros((n_boot, 5))
+    for k in range(n_boot):
+        bi = rng.integers(0, len(vi), len(vi))
+        bo = rng.integers(0, len(vo), len(vo))
+        vbi, sbi = vi[bi], si[bi]
+        vbo, sbo = vo[bo], so[bo]
+        boot[k, 0] = np.median(vbo) / np.median(vbi)
+        boot[k, 1] = np.quantile(vbo, 0.80) / np.quantile(vbi, 0.80)
+        boot[k, 2] = np.quantile(vbo, 0.90) / np.quantile(vbi, 0.90)
+        boot[k, 3] = np.quantile(vbo, 0.95) / np.quantile(vbi, 0.95)
+        boot[k, 4] = rms_noise_corr(vbo, sbo) / rms_noise_corr(vbi, sbi)
+    cov = np.cov(boot, rowvar=False)
+    return obs, cov, boot
+
+
+def score_five_ratios(pred_dict, obs_vec, cov5, boot5, n_params=0):
+    pred_vec = np.array([pred_dict[k] for k in STAT_NAMES], dtype=float)
+    diff = pred_vec - obs_vec
+    cov_inv = np.linalg.inv(cov5)
+    c2 = float(diff @ cov_inv @ diff)
+    dof = max(5 - n_params, 1)
+    p_cov = float(chi2_dist.sf(c2, dof))
+    centered = boot5 - np.mean(boot5, axis=0, keepdims=True)
+    d2_b = np.einsum("ij,jk,ik->i", centered, cov_inv, centered)
+    p_boot = float(np.mean(d2_b >= c2))
+    return {"chi2_cov_5stat": c2, "dof": int(dof), "p_cov": p_cov, "p_boot": p_boot}
+
+
 def score_ratio_profile(pred, obs, boot_mat, n_params=0, ref_bins=(0, 1)):
-    """Normalize both pred and obs by the inner screened baseline (s < 1 kAU or g_N > 6e-9 m/s^2)
-    to eliminate overall eccentricity-distribution normalization and isolate pure scale-dependent
-    gravitational physics across the 6 transition+outer bins."""
+    """Normalize pred and obs by the inner screened baseline (bins ref_bins) and score
+    the remaining 6 transition+outer bins using the FULL 6x6 empirical bootstrap
+    covariance matrix (which explicitly captures the shared-baseline correlation)."""
     obs_base = np.mean(obs[list(ref_bins)])
     pred_base = np.mean(pred[list(ref_bins)])
     obs_rel = obs / obs_base
@@ -423,8 +503,8 @@ def score_ratio_profile(pred, obs, boot_mat, n_params=0, ref_bins=(0, 1)):
     cov_inv = np.linalg.inv(cov_u)
     diff = p_u - o_u
     chi2_val = float(diff @ cov_inv @ diff)
-    dof = len(use) - n_params
-    p_cov = float(chi2_dist.sf(chi2_val, max(dof, 1)))
+    dof = max(len(use) - n_params, 1)
+    p_cov = float(chi2_dist.sf(chi2_val, dof))
     centered = b_u - np.mean(b_u, axis=0, keepdims=True)
     d2_boot = np.einsum("ij,jk,ik->i", centered, cov_inv, centered)
     p_boot = float(np.mean(d2_boot >= chi2_val))
@@ -436,6 +516,169 @@ def score_ratio_profile(pred, obs, boot_mat, n_params=0, ref_bins=(0, 1)):
         "dof": int(dof),
         "p_cov": p_cov,
         "p_boot": p_boot,
+        "cov_condition_number": float(np.linalg.cond(cov_u)),
+    }
+
+
+def compute_strictly_disjoint_env_channel(ids_exclude, step031, step032, templates, resp, n_boot=3000):
+    """Channel 2: Strictly source_id-deduplicated Step 029/032 matched environmental |Z|
+    differential (2-4, 4-8, 8-16 kAU) on strat50k with ZERO pairs overlapping Step 035.
+    Computes exact 3x3 empirical bootstrap covariance matrix AND forward-simulates every
+    model through the exact disjoint carrier sample."""
+    strat = pd.read_parquet(PROJECT_ROOT / "data" / "processed" / "kinematic_results.parquet")
+    id1 = "dr3_source_id1" if "dr3_source_id1" in strat.columns else "source_id1"
+    id2 = "dr3_source_id2" if "dr3_source_id2" in strat.columns else "source_id2"
+    is_ov = np.array([
+        ((int(a), int(b)) in ids_exclude) or ((int(b), int(a)) in ids_exclude)
+        for a, b in zip(strat[id1], strat[id2])
+    ])
+    sd = strat[~is_ov].copy()
+    m_env = (
+        (sd["mass_total"] >= 0.8) & (sd["mass_total"] <= 2.2)
+        & (sd["noise_to_vcirc"] < 0.10)
+        & (sd["v_tilde_uncorrected"] < 5.0)
+        & np.isfinite(sd["mass1_corr"]) & np.isfinite(sd["mass2_corr"])
+    )
+    se = sd[m_env].copy().reset_index(drop=True)
+    se["abs_z_pc"] = np.abs(se["Z_gc"]) * 1000.0
+    se["x2"] = se["v_tilde_uncorrected"] ** 2 - se["noise_to_vcirc"] ** 2
+    w_all = se["sampling_weight"].to_numpy(float) if "sampling_weight" in se.columns else np.ones(len(se))
+
+    # Masks for baseline (0.5-1 kAU) and 3 responsive bins (2-4, 4-8, 8-16 kAU)
+    z_lo = se["abs_z_pc"].to_numpy(float) < 100.0
+    z_hi = se["abs_z_pc"].to_numpy(float) > 150.0
+    sep = se["sep_AU"].to_numpy(float)
+    x2 = se["x2"].to_numpy(float)
+
+    def wrms_from_x2(x2_arr, mask):
+        w = w_all[mask]
+        return float(np.sqrt(np.maximum(np.sum(w * x2_arr[mask]) / np.maximum(np.sum(w), 1e-12), 1e-8)))
+
+    m_lo_b = z_lo & (sep >= 500.0) & (sep < 1000.0)
+    m_hi_b = z_hi & (sep >= 500.0) & (sep < 1000.0)
+    m_lo_bins = [z_lo & (sep >= ENV_EDGES[i]) & (sep < ENV_EDGES[i + 1]) for i in range(3)]
+    m_hi_bins = [z_hi & (sep >= ENV_EDGES[i]) & (sep < ENV_EDGES[i + 1]) for i in range(3)]
+
+    def did_vec(x2_arr):
+        b_lo = wrms_from_x2(x2_arr, m_lo_b)
+        b_hi = wrms_from_x2(x2_arr, m_hi_b)
+        return np.array([
+            (wrms_from_x2(x2_arr, m_hi_bins[i]) - b_hi) - (wrms_from_x2(x2_arr, m_lo_bins[i]) - b_lo)
+            for i in range(3)
+        ])
+
+    obs_did = did_vec(x2)
+    # Full 3x3 bootstrap covariance accounting for shared baseline bins!
+    rng = np.random.default_rng(RANDOM_SEED + 888)
+    idx_lo_b = np.where(m_lo_b)[0]
+    idx_hi_b = np.where(m_hi_b)[0]
+    idx_lo_k = [np.where(m)[0] for m in m_lo_bins]
+    idx_hi_k = [np.where(m)[0] for m in m_hi_bins]
+
+    boot_did = np.zeros((n_boot, 3))
+    for b in range(n_boot):
+        ilb = rng.choice(idx_lo_b, len(idx_lo_b), replace=True)
+        ihb = rng.choice(idx_hi_b, len(idx_hi_b), replace=True)
+        r_lb = np.sqrt(np.maximum(np.sum(w_all[ilb] * x2[ilb]) / np.sum(w_all[ilb]), 1e-8))
+        r_hb = np.sqrt(np.maximum(np.sum(w_all[ihb] * x2[ihb]) / np.sum(w_all[ihb]), 1e-8))
+        for k in range(3):
+            ilk = rng.choice(idx_lo_k[k], len(idx_lo_k[k]), replace=True)
+            ihk = rng.choice(idx_hi_k[k], len(idx_hi_k[k]), replace=True)
+            r_lk = np.sqrt(np.maximum(np.sum(w_all[ilk] * x2[ilk]) / np.sum(w_all[ilk]), 1e-8))
+            r_hk = np.sqrt(np.maximum(np.sum(w_all[ihk] * x2[ihk]) / np.sum(w_all[ihk]), 1e-8))
+            boot_did[b, k] = (r_hk - r_hb) - (r_lk - r_lb)
+    cov_did = np.cov(boot_did, rowvar=False)
+
+    # Forward-simulate models on the exact disjoint environmental carrier
+    use_env = m_lo_b | m_hi_b | m_lo_bins[0] | m_lo_bins[1] | m_lo_bins[2] | m_hi_bins[0] | m_hi_bins[1] | m_hi_bins[2]
+    se_u = se[use_env].copy().reset_index(drop=True)
+    z_lo_u = se_u["abs_z_pc"].to_numpy(float) < 100.0
+    z_hi_u = se_u["abs_z_pc"].to_numpy(float) > 150.0
+    sep_u = se_u["sep_AU"].to_numpy(float)
+    w_u = se_u["sampling_weight"].to_numpy(float) if "sampling_weight" in se_u.columns else np.ones(len(se_u))
+    mtot_u = (se_u["mass1_corr"] + se_u["mass2_corr"]).to_numpy(float)
+    rstar_u = step031.rstar_au(mtot_u)
+    gext_u = mcmillan_g_ext_si(se_u["abs_z_pc"].to_numpy(float))
+    vcirc_u = se_u["v_circ_newton"].to_numpy(float)
+    sig_u = se_u["noise_to_vcirc"].to_numpy(float)
+    dist_u = se_u["dist_pc"].to_numpy(float)
+    scale_u = 4.740470463533349e-3 * dist_u
+    c11 = np.maximum(se_u["dpm_var_ra"].to_numpy(float) * scale_u * scale_u, 1e-30)
+    c22 = np.maximum(se_u["dpm_var_dec"].to_numpy(float) * scale_u * scale_u, 1e-30)
+    c12 = np.clip(se_u["dpm_cov_ra_dec"].to_numpy(float) * scale_u * scale_u, -0.999 * np.sqrt(c11 * c22), 0.999 * np.sqrt(c11 * c22))
+    l11 = np.sqrt(c11)
+    l21 = c12 / l11
+    l22 = np.sqrt(np.maximum(c22 - l21 * l21, 0.0))
+
+    m_lb_u = z_lo_u & (sep_u >= 500.0) & (sep_u < 1000.0)
+    m_hb_u = z_hi_u & (sep_u >= 500.0) & (sep_u < 1000.0)
+    m_lk_u = [z_lo_u & (sep_u >= ENV_EDGES[i]) & (sep_u < ENV_EDGES[i + 1]) for i in range(3)]
+    m_hk_u = [z_hi_u & (sep_u >= ENV_EDGES[i]) & (sep_u < ENV_EDGES[i + 1]) for i in range(3)]
+
+    def sim_env_did(boost_fn_u, seed_u):
+        rgen = np.random.default_rng(seed_u)
+        nu = len(sep_u)
+        ntpl = len(templates["qx"])
+        x2_acc = np.zeros(nu)
+        n_rep = 64
+        for _ in range(n_rep):
+            idx = rgen.integers(0, ntpl, nu)
+            r3 = sep_u * templates["r3_over_s"][idx]
+            b = boost_fn_u(r3)
+            z1, z2 = rgen.standard_normal(nu), rgen.standard_normal(nu)
+            vx = b * templates["qx"][idx] * vcirc_u + l11 * z1
+            vy = b * templates["qy"][idx] * vcirc_u + l21 * z1 + l22 * z2
+            vt = np.hypot(vx, vy) / vcirc_u
+            x2_acc += np.where(vt < 5.0, vt * vt - sig_u * sig_u, 0.0)
+        x2_m = x2_acc / n_rep
+        b_lo = float(np.sqrt(np.maximum(np.sum(w_u[m_lb_u] * x2_m[m_lb_u]) / np.sum(w_u[m_lb_u]), 1e-8)))
+        b_hi = float(np.sqrt(np.maximum(np.sum(w_u[m_hb_u] * x2_m[m_hb_u]) / np.sum(w_u[m_hb_u]), 1e-8)))
+        return np.array([
+            (float(np.sqrt(np.maximum(np.sum(w_u[m_hk_u[i]] * x2_m[m_hk_u[i]]) / np.sum(w_u[m_hk_u[i]]), 1e-8))) - b_hi)
+            - (float(np.sqrt(np.maximum(np.sum(w_u[m_lk_u[i]] * x2_m[m_lk_u[i]]) / np.sum(w_u[m_lk_u[i]]), 1e-8))) - b_lo)
+            for i in range(3)
+        ])
+
+    u_sol = np.full(len(sep_u), U0_SOLAR_BENCHMARK)
+    u_const35 = np.full(len(sep_u), U0_MIDPLANE_CALIBRATED)
+    u_p50 = step032.u0_density_mapping(se_u["abs_z_pc"].to_numpy(float), 0.5, U0_MIDPLANE_CALIBRATED, Z_ANCHOR_PC)
+    u_p67 = step032.u0_density_mapping(se_u["abs_z_pc"].to_numpy(float), 2.0 / 3.0, U0_MIDPLANE_CALIBRATED, Z_ANCHOR_PC)
+
+    env_preds = {
+        "newton_thermal": sim_env_did(lambda r3: np.ones_like(r3), RANDOM_SEED + 901),
+        "newton_superthermal": sim_env_did(lambda r3: np.ones_like(r3), RANDOM_SEED + 902),
+        "newton_triples_20pct": sim_env_did(lambda r3: np.ones_like(r3), RANDOM_SEED + 903),
+        "mond_efe_standard": sim_env_did(lambda r3: mond_efe_velocity_boost(G_SI * (mtot_u * M_SUN) / ((r3 * AU_M) ** 2), gext_u, "standard", True), RANDOM_SEED + 904),
+        "mond_efe_rar": sim_env_did(lambda r3: mond_efe_velocity_boost(G_SI * (mtot_u * M_SUN) / ((r3 * AU_M) ** 2), gext_u, "rar", True), RANDOM_SEED + 905),
+        "mond_efe_simple": sim_env_did(lambda r3: mond_efe_velocity_boost(G_SI * (mtot_u * M_SUN) / ((r3 * AU_M) ** 2), gext_u, "simple", True), RANDOM_SEED + 906),
+        "tep_solar_u0_0p1629": sim_env_did(lambda r3: np.sqrt(1.0 + 2.0 * y_oriented_screened_vec(resp, np.maximum(r3 / rstar_u, 1e-4), u_sol)), RANDOM_SEED + 907),
+        "tep_constant_u0_0p35": sim_env_did(lambda r3: np.sqrt(1.0 + 2.0 * y_oriented_screened_vec(resp, np.maximum(r3 / rstar_u, 1e-4), u_const35)), RANDOM_SEED + 908),
+        "tep_3d_galactic_p50": sim_env_did(lambda r3: np.sqrt(1.0 + 2.0 * y_oriented_screened_vec(resp, np.maximum(r3 / rstar_u, 1e-4), u_p50)), RANDOM_SEED + 909),
+        "tep_3d_galactic_p67": sim_env_did(lambda r3: np.sqrt(1.0 + 2.0 * y_oriented_screened_vec(resp, np.maximum(r3 / rstar_u, 1e-4), u_p67)), RANDOM_SEED + 910),
+    }
+
+    cov_inv = np.linalg.inv(cov_did)
+    centered = boot_did - np.mean(boot_did, axis=0, keepdims=True)
+    d2_b = np.einsum("ij,jk,ik->i", centered, cov_inv, centered)
+    env_scores = {}
+    for k, pred in env_preds.items():
+        diff = pred - obs_did
+        c2 = float(diff @ cov_inv @ diff)
+        env_scores[k] = {
+            "pred_did_2_4_8_16kAU": pred.tolist(),
+            "mean_pred": float(np.mean(pred)),
+            "chi2_cov_3dof": c2,
+            "p_cov": float(chi2_dist.sf(c2, 3)),
+            "p_boot": float(np.mean(d2_b >= c2)),
+        }
+    return {
+        "n_excluded_overlap": int(np.sum(is_ov)),
+        "n_disjoint_env_systems": int(len(se_u)),
+        "obs_did_2_4_8_16kAU": obs_did.tolist(),
+        "obs_err_2_4_8_16kAU": np.sqrt(np.diag(cov_did)).tolist(),
+        "obs_mean_2to16kAU": float(np.mean(obs_did)),
+        "cov_condition_number": float(np.linalg.cond(cov_did)),
+        "models": env_scores,
     }
 
 
@@ -447,6 +690,16 @@ def run_step_035():
 
     df_raw = pd.read_parquet(PROJECT_ROOT / "data" / "processed" / "kinematic_results_expanded_rv.parquet")
     df = apply_exact_3d_perspective_correction(df_raw)
+
+    # Merge live DR4 NSS multiplicity flags (nss_two_body_orbit, nss_non_linear_spectro, nss_resolved_pair)
+    nss_path = PROJECT_ROOT / "data" / "processed" / "gaia_dr4_spec_rv_nss_flags.parquet"
+    if nss_path.exists():
+        df_nss = pd.read_parquet(nss_path)
+        tbo_set = set(df_nss.loc[df_nss["in_nss_two_body_orbit"], "source_id"].astype(np.int64))
+        nls_set = set(df_nss.loc[df_nss["in_nss_non_linear_spectro"], "source_id"].astype(np.int64))
+        rp_set = set(df_nss.loc[df_nss["in_nss_resolved_pair"], "source_id"].astype(np.int64))
+    else:
+        tbo_set, nls_set, rp_set = set(), set(), set()
 
     rv_ok = (
         np.isfinite(df["radial_velocity1"]) & np.isfinite(df["radial_velocity2"])
@@ -467,8 +720,16 @@ def run_step_035():
         & (df["sep_AU"] >= SEP_EDGES[0]) & (df["sep_AU"] < SEP_EDGES[-1])
     )
     cs = df[conf_spec].copy().reset_index(drop=True)
+    id1_s = cs["dr3_source_id1"].astype(np.int64)
+    id2_s = cs["dr3_source_id2"].astype(np.int64)
+    cs["in_tbo"] = id1_s.isin(tbo_set) | id2_s.isin(tbo_set)
+    cs["in_nls"] = id1_s.isin(nls_set) | id2_s.isin(nls_set)
+    cs["in_rp"] = id1_s.isin(rp_set) | id2_s.isin(rp_set)
+    cs["in_accel"] = (cs["nss_accel_sig1"].fillna(0) > 0) | (cs["nss_accel_sig2"].fillna(0) > 0)
+    ids_35 = set(zip(id1_s, id2_s))
+
     print_status(
-        f"Pure RV-confirmed + mass_flame_spec + 3D perspective-corrected sample: N = {len(cs):,} "
+        f"RV-confirmed mass_flame_spec + 3D perspective-corrected sample: N = {len(cs):,} "
         f"(inner <1k: {(cs['sep_AU']<1000).sum():,}, mid 1-10k: {((cs['sep_AU']>=1000)&(cs['sep_AU']<10000)).sum():,}, "
         f"outer >=10k: {(cs['sep_AU']>=10000).sum():,})",
         "INFO",
@@ -480,30 +741,31 @@ def run_step_035():
     obs_gn, err_gn, cov_gn, boot_gn, cnt_gn, med_gn = compute_observed_binned_and_cov(
         cs, "g_N", GN_EDGES, n_boot=4000, seed=RANDOM_SEED + 1
     )
+    obs_5stat, cov_5stat, boot_5stat = compute_observed_five_ratios_and_cov(cs, n_boot=4000, seed=RANDOM_SEED + 2)
+
+    # Also evaluate strictly distance-matched d < 450 pc sample!
+    cs450 = cs[cs["dist_pc"] < 450.0].copy().reset_index(drop=True)
+    obs_gn450, err_gn450, cov_gn450, boot_gn450, cnt_gn450, med_gn450 = compute_observed_binned_and_cov(
+        cs450, "g_N", GN_EDGES, n_boot=4000, seed=RANDOM_SEED + 3
+    )
 
     tpl_thermal = build_orbital_templates(400_000, alpha_e=1.0, circular=False, seed=RANDOM_SEED + 10)
     tpl_super = build_orbital_templates(400_000, alpha_e=1.3, circular=False, seed=RANDOM_SEED + 11)
     tpl_circ = build_orbital_templates(400_000, alpha_e=1.0, circular=True, seed=RANDOM_SEED + 12)
     carrier = build_carrier(cs)
+    carrier450 = build_carrier(cs450)
     resp = step031.EmbeddedResponse()
     rstar_tot = step031.rstar_au(carrier["mtot"])
+    rstar_tot450 = step031.rstar_au(carrier450["mtot"])
 
-    u0_dr3_p50 = step032.u0_density_mapping(carrier["z_pc"], 0.5, U0_MIDPLANE_DR3_ANCHORED, Z_ANCHOR_PC)
-    u0_dr3_p67 = step032.u0_density_mapping(carrier["z_pc"], 2.0 / 3.0, U0_MIDPLANE_DR3_ANCHORED, Z_ANCHOR_PC)
-    u0_dr3_const = np.full_like(carrier["z_pc"], U0_MIDPLANE_DR3_ANCHORED)
-
-    def make_tep_pde_boost(u0_arr):
+    def make_tep_fn(u_mid, p_exp, rstar_arr):
         def _fn(car, r3_au):
-            yb = y_oriented_screened_vec(resp, np.maximum(r3_au / rstar_tot, 1e-4), u0_arr)
+            u_arr = step032.u0_density_mapping(car["z_pc"], p_exp, u_mid, Z_ANCHOR_PC)
+            yb = y_oriented_screened_vec(resp, np.maximum(r3_au / rstar_arr, 1e-4), u_arr)
             return np.sqrt(1.0 + 2.0 * yb)
         return _fn
 
-    def boost_paper13_dr3(car, r3_au):
-        # Exact Paper 13 DR3 canonical curve (R_s = 2646 AU at M=1.4 M_sun, alpha_sat = 0.366, n=2)
-        rs = 2646.0 * np.sqrt(car["mtot"] / 1.4)
-        return np.sqrt(1.0 + 0.366 * (1.0 - np.exp(-((r3_au / rs) ** 2))))
-
-    def make_mond_boost(kind, include_dilation=True):
+    def make_mond_fn(kind, include_dilation=True):
         def _fn(car, r3_au):
             g_n3 = G_SI * (car["mtot"] * M_SUN) / ((r3_au * AU_M) ** 2)
             return mond_efe_velocity_boost(g_n3, car["g_ext"], kind=kind, include_dilation=include_dilation)
@@ -512,19 +774,24 @@ def run_step_035():
     def boost_newton(car, r3_au):
         return np.ones_like(r3_au)
 
+    # Parameter counts k counted transparently:
+    #   Newton (k=0), MOND+EFE (k=0), Fixed Paper 0/13 Solar u0=0.1629 (k=0),
+    #   Triples (k=1: f_triple), Constant u0=0.35 (k=1: u_mid),
+    #   3D-Galactic TEP u_mid=0.35 + DR3-fixed p=1/2 (k=1),
+    #   3D-Galactic TEP u_mid=0.35 + p=2/3 (k=2).
     model_specs = [
-        ("newton_thermal", "Newtonian Gravity (thermal f(e)=2e)", tpl_thermal, boost_newton, 0.0, 0),
-        ("newton_superthermal", "Newtonian Gravity (superthermal alpha_e=1.3)", tpl_super, boost_newton, 0.0, 0),
-        ("newton_circular", "Newtonian Gravity (circular e=0)", tpl_circ, boost_newton, 0.0, 0),
-        ("newton_triples_10pct", "Newtonian + 10% Filtered Hierarchical Triples", tpl_thermal, boost_newton, 0.10, 1),
-        ("newton_triples_20pct", "Newtonian + 20% Filtered Hierarchical Triples", tpl_thermal, boost_newton, 0.20, 1),
-        ("mond_efe_standard", "MOND + Galactic EFE (Standard nu, Solar-System safe)", tpl_thermal, make_mond_boost("standard", True), 0.0, 0),
-        ("mond_efe_rar", "MOND + Galactic EFE (McGaugh RAR nu, AQUAL/QUMOND)", tpl_thermal, make_mond_boost("rar", True), 0.0, 0),
-        ("mond_efe_simple", "MOND + Galactic EFE (Simple nu, AQUAL/QUMOND)", tpl_thermal, make_mond_boost("simple", True), 0.0, 0),
-        ("tep_constant_u0_0p35", "Zero-Param Constant-u0 TEP PDE (u0=0.35, no |Z| scaling)", tpl_thermal, make_tep_pde_boost(u0_dr3_const), 0.0, 0),
-        ("tep_3d_galactic_p50", "Zero-Param 3D-Galactic TEP PDE (DR3-anchored u_mid=0.35, p=1/2)", tpl_thermal, make_tep_pde_boost(u0_dr3_p50), 0.0, 0),
-        ("tep_3d_galactic_p67", "Zero-Param 3D-Galactic TEP PDE (DR3-anchored u_mid=0.35, p=2/3)", tpl_thermal, make_tep_pde_boost(u0_dr3_p67), 0.0, 0),
-        ("tep_paper13_dr3_canonical", "Zero-Param Paper 13 DR3 Screening Profile (alpha_sat=0.366)", tpl_thermal, boost_paper13_dr3, 0.0, 0),
+        ("newton_thermal", "Newtonian gravity (thermal f(e)=2e)", tpl_thermal, boost_newton, boost_newton, 0.0, 0),
+        ("newton_superthermal", "Newtonian gravity (superthermal alpha_e=1.3)", tpl_super, boost_newton, boost_newton, 0.0, 0),
+        ("newton_circular", "Newtonian gravity (circular e=0)", tpl_circ, boost_newton, boost_newton, 0.0, 0),
+        ("newton_triples_10pct", "Newtonian + 10% filtered hierarchical triples", tpl_thermal, boost_newton, boost_newton, 0.10, 1),
+        ("newton_triples_20pct", "Newtonian + 20% filtered hierarchical triples", tpl_thermal, boost_newton, boost_newton, 0.20, 1),
+        ("mond_efe_standard", "MOND + EFE (Standard nu, Solar-System safe)", tpl_thermal, make_mond_fn("standard"), make_mond_fn("standard"), 0.0, 0),
+        ("mond_efe_rar", "MOND + EFE (McGaugh RAR nu)", tpl_thermal, make_mond_fn("rar"), make_mond_fn("rar"), 0.0, 0),
+        ("mond_efe_simple", "MOND + EFE (Simple nu, excluded by Cassini)", tpl_thermal, make_mond_fn("simple"), make_mond_fn("simple"), 0.0, 0),
+        ("tep_solar_u0_0p1629", "TEP PDE (fixed Paper 0/13 Solar u0=0.1629, no |Z|)", tpl_thermal, make_tep_fn(U0_SOLAR_BENCHMARK, 0.0, rstar_tot), make_tep_fn(U0_SOLAR_BENCHMARK, 0.0, rstar_tot450), 0.0, 0),
+        ("tep_constant_u0_0p35", "TEP PDE (calibrated u0=0.35, no |Z|)", tpl_thermal, make_tep_fn(U0_MIDPLANE_CALIBRATED, 0.0, rstar_tot), make_tep_fn(U0_MIDPLANE_CALIBRATED, 0.0, rstar_tot450), 0.0, 1),
+        ("tep_3d_galactic_p50", "3D-Galactic TEP PDE (u_mid=0.35, DR3 p=1/2)", tpl_thermal, make_tep_fn(U0_MIDPLANE_CALIBRATED, 0.5, rstar_tot), make_tep_fn(U0_MIDPLANE_CALIBRATED, 0.5, rstar_tot450), 0.0, 1),
+        ("tep_3d_galactic_p67", "3D-Galactic TEP PDE (u_mid=0.35, p=2/3)", tpl_thermal, make_tep_fn(U0_MIDPLANE_CALIBRATED, 2.0 / 3.0, rstar_tot), make_tep_fn(U0_MIDPLANE_CALIBRATED, 2.0 / 3.0, rstar_tot450), 0.0, 2),
     ]
 
     m_ed_out = (cs["dist_pc"] >= 200.0) & (cs["dist_pc"] < 450.0) & (cs["sep_AU"] >= 10000.0)
@@ -532,13 +799,15 @@ def run_step_035():
     m_hi_ed = (m_ed_out & (cs["abs_z_pc"] > 150.0)).to_numpy()
 
     models_out = {}
-    for idx_m, (key, label, tpl, bfn, tf, npar) in enumerate(model_specs):
+    for idx_m, (key, label, tpl, bfn_all, bfn_450, tf, npar) in enumerate(model_specs):
         print_status(f"Forward-simulating {label}...", "INFO")
-        sim = simulate_binned_profiles(
-            carrier, tpl, bfn, SEP_EDGES, GN_EDGES, n_real=128, triple_frac=tf, seed=RANDOM_SEED + 100 + idx_m
-        )
+        sim = simulate_full_model(carrier, tpl, bfn_all, SEP_EDGES, GN_EDGES, n_real=128, triple_frac=tf, seed=RANDOM_SEED + 100 + idx_m)
+        sim450 = simulate_full_model(carrier450, tpl, bfn_450, SEP_EDGES, GN_EDGES, n_real=96, triple_frac=tf, seed=RANDOM_SEED + 200 + idx_m)
+
         sc_sep_rel = score_ratio_profile(sim["sep_rms"], obs_sep, boot_sep, n_params=npar, ref_bins=(0, 1))
         sc_gn_rel = score_ratio_profile(sim["gn_rms"], obs_gn, boot_gn, n_params=npar, ref_bins=(6, 7))
+        sc_gn450_rel = score_ratio_profile(sim450["gn_rms"], obs_gn450, boot_gn450, n_params=npar, ref_bins=(6, 7))
+        sc_5stat = score_five_ratios(sim["five_ratios"], obs_5stat, cov_5stat, boot_5stat, n_params=npar)
 
         pred_z_lo = float(np.sqrt(np.maximum(np.mean(sim["pair_mean_x2"][m_lo_ed]), 1e-8)))
         pred_z_hi = float(np.sqrt(np.maximum(np.mean(sim["pair_mean_x2"][m_hi_ed]), 1e-8)))
@@ -548,10 +817,15 @@ def run_step_035():
             "label": label,
             "n_params": npar,
             "outer_inner_ratio": sim["outer_inner_ratio"],
-            "sep_rms_pred": sim["sep_rms"].tolist(),
-            "gn_rms_pred": sim["gn_rms"].tolist(),
+            "outer_inner_ratio_v1p5": sim["outer_inner_ratio_v1p5"],
+            "outer_inner_ratio_d450": sim450["outer_inner_ratio"],
+            "outer_inner_ratio_d450_v1p5": sim450["outer_inner_ratio_v1p5"],
+            "pred_frac_out_ge1p5": sim["pred_frac_out_ge1p5"],
+            "five_ratios": sim["five_ratios"],
+            "fit_five_ratios_5stat": sc_5stat,
             "fit_sep_shape_6dof": sc_sep_rel,
             "fit_gn_shape_6dof": sc_gn_rel,
+            "fit_gn_shape_6dof_d450": sc_gn450_rel,
             "equal_dist_outer_z_pred": {
                 "low_z_rms": pred_z_lo,
                 "high_z_rms": pred_z_hi,
@@ -559,28 +833,28 @@ def run_step_035():
             },
         }
         print_status(
-            f"  {key:26s}: ratio={sim['outer_inner_ratio']:.3f} | "
-            f"sep_6dof chi2={sc_sep_rel['chi2_shape_6dof']:6.2f} (p={sc_sep_rel['p_cov']:.3g}) | "
-            f"gN_6dof chi2={sc_gn_rel['chi2_shape_6dof']:6.2f} (p={sc_gn_rel['p_cov']:.3g}) | "
-            f"dRMS_|Z|={dz_pred:+.4f}",
+            f"  {key:24s} (k={npar}): 5stat chi2={sc_5stat['chi2_cov_5stat']:7.2f} (med={sim['five_ratios']['median']:.3f}, rms={sim['five_ratios']['rms_noise_corrected']:.3f}) | "
+            f"gN_6 chi2={sc_gn_rel['chi2_shape_6dof']:5.2f} | d<450 gN_6 chi2={sc_gn450_rel['chi2_shape_6dof']:5.2f} | "
+            f"v<1.5 rat={sim['outer_inner_ratio_v1p5']:.3f} | dRMS_|Z|={dz_pred:+.4f}",
             "INFO",
         )
 
-    # Unscreened constant-boost control (ratio = 1.0 everywhere => identical shape chi2 to Newton)
-    models_out["unscreened_constant_boost"] = {
-        "label": "Unscreened Constant Boost (flat across all s and g_N)",
-        "n_params": 1,
-        "outer_inner_ratio": 1.0,
-        "fit_sep_shape_6dof": models_out["newton_thermal"]["fit_sep_shape_6dof"],
-        "fit_gn_shape_6dof": models_out["newton_thermal"]["fit_gn_shape_6dof"],
-    }
+    # =========================================================================
+    # CHANNEL 2: STRICTLY SOURCE_ID-DEDUPLICATED ENVIRONMENTAL |Z| (ZERO OVERLAP!)
+    # =========================================================================
+    print_status("Computing strictly source_id-deduplicated environmental |Z| channel (zero overlap with Step 035)...", "INFO")
+    disjoint_env = compute_strictly_disjoint_env_channel(ids_35, step031, step032, tpl_thermal, resp, n_boot=3000)
+    print_status(
+        f"Disjoint Env Channel: excluded {disjoint_env['n_excluded_overlap']} overlapping pairs, "
+        f"N_disjoint={disjoint_env['n_disjoint_env_systems']:,}, obs DiD={disjoint_env['obs_did_2_4_8_16kAU']} "
+        f"(mean={disjoint_env['obs_mean_2to16kAU']:+.4f})",
+        "SUCCESS",
+    )
 
     # =========================================================================
-    # TEST 2: RADIAL vs TANGENTIAL SKY-PLANE CONSERVATION + GAMMA ANGLE
+    # DISTANCE-SHELL DECOMPOSITION + FULL-NSS PURITY + CONSERVATION CONTROLS
     # =========================================================================
     rng = np.random.default_rng(RANDOM_SEED + 500)
-    inn = cs[cs["sep_AU"] < 1000.0]
-    out = cs[cs["sep_AU"] >= 10000.0]
 
     def boot_ratio(v_in, s_in, v_out, s_out, n_b=3000):
         obs_r = rms_noise_corr(v_out, s_out) / rms_noise_corr(v_in, s_in)
@@ -596,39 +870,23 @@ def run_step_035():
             "boot": rat,
         }
 
-    rad_res = boot_ratio(
-        inn["vt_rad"].to_numpy(float), inn["sig_1d_spec"].to_numpy(float),
-        out["vt_rad"].to_numpy(float), out["sig_1d_spec"].to_numpy(float),
-    )
-    tan_res = boot_ratio(
-        inn["vt_tan"].to_numpy(float), inn["sig_1d_spec"].to_numpy(float),
-        out["vt_tan"].to_numpy(float), out["sig_1d_spec"].to_numpy(float),
-    )
-    iso_ratio_boot = rad_res["boot"] / tan_res["boot"]
-    ks_gamma = stats.ks_2samp(inn["gamma_deg"].to_numpy(float), out["gamma_deg"].to_numpy(float))
-    radial_tangential_test = {
-        "n_inner": int(len(inn)),
-        "n_outer": int(len(out)),
-        "radial_rms_ratio": {k: v for k, v in rad_res.items() if k != "boot"},
-        "tangential_rms_ratio": {k: v for k, v in tan_res.items() if k != "boot"},
-        "isotropy_ratio_rad_over_tan": {
-            "observed": float(rad_res["observed"] / tan_res["observed"]),
-            "ci95": [float(np.quantile(iso_ratio_boot, 0.025)), float(np.quantile(iso_ratio_boot, 0.975))],
-        },
-        "gamma_angle_deg": {
-            "inner_median": float(inn["gamma_deg"].median()),
-            "outer_median": float(out["gamma_deg"].median()),
-            "ks_stat": float(ks_gamma.statistic),
-            "ks_p": float(ks_gamma.pvalue),
-        },
-    }
-
-    # =========================================================================
-    # TEST 3: SEVEN-FOLD MAXIMUM-PURITY, BOUND-CORE, & FIXED-THETA BATTERY
-    # =========================================================================
     def eval_subset(sub, label):
         si = sub[sub["sep_AU"] < 1000.0]
         so = sub[sub["sep_AU"] >= 10000.0]
+        if len(si) < 5 or len(so) < 5:
+            return {
+                "label": label,
+                "n_inner": int(len(si)),
+                "n_outer": int(len(so)),
+                "median_d_in_pc": float(si["dist_pc"].median()) if len(si) else None,
+                "median_d_out_pc": float(so["dist_pc"].median()) if len(so) else None,
+                "median_z_in_pc": float(si["abs_z_pc"].median()) if len(si) else None,
+                "median_z_out_pc": float(so["abs_z_pc"].median()) if len(so) else None,
+                "rms_in": rms_noise_corr(si["vt_spec_pcorr"].to_numpy(float), si["sig_vt_spec"].to_numpy(float)) if len(si) >= 5 else None,
+                "rms_out": rms_noise_corr(so["vt_spec_pcorr"].to_numpy(float), so["sig_vt_spec"].to_numpy(float)) if len(so) >= 5 else None,
+                "rms_ratio": None,
+                "median_ratio": None,
+            }
         br = boot_ratio(
             si["vt_spec_pcorr"].to_numpy(float), si["sig_vt_spec"].to_numpy(float),
             so["vt_spec_pcorr"].to_numpy(float), so["sig_vt_spec"].to_numpy(float),
@@ -637,14 +895,29 @@ def run_step_035():
             "label": label,
             "n_inner": int(len(si)),
             "n_outer": int(len(so)),
+            "median_d_in_pc": float(si["dist_pc"].median()),
+            "median_d_out_pc": float(so["dist_pc"].median()),
+            "median_z_in_pc": float(si["abs_z_pc"].median()),
+            "median_z_out_pc": float(so["abs_z_pc"].median()),
+            "rms_in": rms_noise_corr(si["vt_spec_pcorr"].to_numpy(float), si["sig_vt_spec"].to_numpy(float)),
+            "rms_out": rms_noise_corr(so["vt_spec_pcorr"].to_numpy(float), so["sig_vt_spec"].to_numpy(float)),
             "median_ratio": float(so["vt_spec_pcorr"].median() / si["vt_spec_pcorr"].median()),
             "rms_ratio": br["observed"],
             "ci95": br["ci95"],
             "p_le_1": br["p_le_1"],
         }
 
+    distance_shells = {
+        "d_lt_200pc": eval_subset(cs[cs["dist_pc"] < 200.0], "Local midplane shell (d < 200 pc)"),
+        "d_200_450pc": eval_subset(cs[(cs["dist_pc"] >= 200.0) & (cs["dist_pc"] < 450.0)], "Intermediate shell (200 <= d < 450 pc)"),
+        "d_lt_450pc_matched": eval_subset(cs[cs["dist_pc"] < 450.0], "Strictly distance-matched range (d < 450 pc)"),
+        "d_ge_450pc_outer_only": eval_subset(cs[cs["dist_pc"] >= 450.0], "Distant outer shell (d >= 450 pc, outer only)"),
+        "d_ge_450pc_bound_v1p5": eval_subset(cs[(cs["dist_pc"] >= 450.0) & (cs["vt_spec_pcorr"] < 1.5)], "Distant outer shell (d >= 450 pc, v_tilde < 1.5)"),
+    }
+
     gmax = np.maximum(cs["phot_g_mean_mag1"], cs["phot_g_mean_mag2"])
-    no_accel = ~((cs["nss_accel_sig1"].fillna(0) > 0) | (cs["nss_accel_sig2"].fillna(0) > 0))
+    no_accel = ~cs["in_accel"]
+    no_any_nss = (~cs["in_accel"]) & (~cs["in_tbo"]) & (~cs["in_nls"]) & (~cs["in_rp"])
     ipd0 = (cs["ipd_frac_multi_peak1"].fillna(0) == 0) & (cs["ipd_frac_multi_peak2"].fillna(0) == 0)
     ruwe11 = (cs["ruwe1"] < 1.1) & (cs["ruwe2"] < 1.1)
     rvgof2 = (cs["rv_renormalised_gof1"].fillna(1.0) < 2.0) & (cs["rv_renormalised_gof2"].fillna(1.0) < 2.0)
@@ -654,58 +927,63 @@ def run_step_035():
         "primary_spec_pcorr": eval_subset(cs, "Primary RV-confirmed + mass_flame_spec + 3D perspective corr."),
         "magnitude_matched_G13p5": eval_subset(cs[gmax < 13.5], "Magnitude-matched (both stars G < 13.5)"),
         "no_66mo_accel_veto": eval_subset(cs[no_accel], "Zero 66-month nss_acceleration_astro solutions"),
-        "ipd_zero_and_ruwe_1p1": eval_subset(cs[ipd0 & ruwe11 & no_accel], "ipd_frac_multi_peak=0 + RUWE<1.1 + no_accel"),
+        "full_dr4_nss_veto": eval_subset(cs[no_any_nss], "Full DR4 NSS veto (accel + two_body_orbit + non_linear_spectro + resolved_pair)"),
+        "full_dr4_nss_veto_d450": eval_subset(cs[no_any_nss & (cs["dist_pc"] < 450.0)], "Full DR4 NSS veto inside strictly distance-matched d < 450 pc"),
         "seven_fold_maximum_purity": eval_subset(
-            cs[ipd0 & ruwe11 & no_accel & rvgof2 & nonvar],
-            "Seven-fold maximum purity (ipd=0 + RUWE<1.1 + no_accel + rv_gof<2 + nonvar + spec_mass + 3D persp)",
+            cs[ipd0 & ruwe11 & no_any_nss & rvgof2 & nonvar],
+            "Strict multi-cut purity (full DR4 NSS veto + ipd=0 + RUWE<1.1 + rv_gof<2 + nonvar)",
         ),
-        "zero_outlier_bound_core_v1p5": eval_subset(cs[cs["vt_spec_pcorr"] < 1.5], "Zero-outlier bound core only (v_tilde < 1.5)"),
-        "bound_core_v1p5_clean": eval_subset(
-            cs[(cs["vt_spec_pcorr"] < 1.5) & ipd0 & ruwe11 & no_accel],
-            "Zero-outlier bound core (v_tilde < 1.5) + ipd=0 + RUWE<1.1 + no_accel",
-        ),
-        "noise_floor_lt_0p10": eval_subset(cs[cs["sig_vt_spec"] < 0.10], "Ultra-low velocity noise (sigma_v / v_c < 0.10)"),
+        "zero_outlier_bound_core_v1p5": eval_subset(cs[cs["vt_spec_pcorr"] < 1.5], "Bound-core subset only (v_tilde < 1.5)"),
+        "bound_core_v1p5_d450": eval_subset(cs[(cs["vt_spec_pcorr"] < 1.5) & (cs["dist_pc"] < 450.0)], "Bound-core subset (v_tilde < 1.5) inside d < 450 pc"),
     }
 
+    # Radial vs tangential conservation
+    inn = cs[cs["sep_AU"] < 1000.0]
+    out = cs[cs["sep_AU"] >= 10000.0]
+    rad_res = boot_ratio(inn["vt_rad"].to_numpy(float), inn["sig_1d_spec"].to_numpy(float), out["vt_rad"].to_numpy(float), out["sig_1d_spec"].to_numpy(float))
+    tan_res = boot_ratio(inn["vt_tan"].to_numpy(float), inn["sig_1d_spec"].to_numpy(float), out["vt_tan"].to_numpy(float), out["sig_1d_spec"].to_numpy(float))
+    iso_boot = rad_res["boot"] / tan_res["boot"]
+    ks_gamma = stats.ks_2samp(inn["gamma_deg"].to_numpy(float), out["gamma_deg"].to_numpy(float))
+    radial_tangential_test = {
+        "n_inner": int(len(inn)),
+        "n_outer": int(len(out)),
+        "radial_rms_ratio": {k: v for k, v in rad_res.items() if k != "boot"},
+        "tangential_rms_ratio": {k: v for k, v in tan_res.items() if k != "boot"},
+        "isotropy_ratio_rad_over_tan": {
+            "observed": float(rad_res["observed"] / tan_res["observed"]),
+            "ci95": [float(np.quantile(iso_boot, 0.025)), float(np.quantile(iso_boot, 0.975))],
+        },
+        "gamma_angle_deg": {
+            "inner_median": float(inn["gamma_deg"].median()),
+            "outer_median": float(out["gamma_deg"].median()),
+            "ks_stat": float(ks_gamma.statistic),
+            "ks_p": float(ks_gamma.pvalue),
+        },
+    }
+
+    # Fixed angular-separation control
     th = cs[(cs["theta_arcsec"] >= 20.0) & (cs["theta_arcsec"] <= 80.0)]
     th_small = th[th["sep_AU"] < 5000.0]
     th_large = th[th["sep_AU"] >= 10000.0]
-    th_br = boot_ratio(
-        th_small["vt_spec_pcorr"].to_numpy(float), th_small["sig_vt_spec"].to_numpy(float),
-        th_large["vt_spec_pcorr"].to_numpy(float), th_large["sig_vt_spec"].to_numpy(float),
-    )
+    th_br = boot_ratio(th_small["vt_spec_pcorr"].to_numpy(float), th_small["sig_vt_spec"].to_numpy(float), th_large["vt_spec_pcorr"].to_numpy(float), th_large["sig_vt_spec"].to_numpy(float))
     fixed_theta_control = {
         "theta_window_arcsec": [20.0, 80.0],
-        "small_s_lt5k": {
-            "n": int(len(th_small)),
-            "median_theta_arcsec": float(th_small["theta_arcsec"].median()),
-            "median_sep_AU": float(th_small["sep_AU"].median()),
-            "rms": rms_noise_corr(th_small["vt_spec_pcorr"].to_numpy(float), th_small["sig_vt_spec"].to_numpy(float)),
-        },
-        "large_s_ge10k": {
-            "n": int(len(th_large)),
-            "median_theta_arcsec": float(th_large["theta_arcsec"].median()),
-            "median_sep_AU": float(th_large["sep_AU"].median()),
-            "rms": rms_noise_corr(th_large["vt_spec_pcorr"].to_numpy(float), th_large["sig_vt_spec"].to_numpy(float)),
-        },
+        "small_s_lt5k": {"n": int(len(th_small)), "median_theta_arcsec": float(th_small["theta_arcsec"].median()), "median_sep_AU": float(th_small["sep_AU"].median()), "rms": rms_noise_corr(th_small["vt_spec_pcorr"].to_numpy(float), th_small["sig_vt_spec"].to_numpy(float))},
+        "large_s_ge10k": {"n": int(len(th_large)), "median_theta_arcsec": float(th_large["theta_arcsec"].median()), "median_sep_AU": float(th_large["sep_AU"].median()), "rms": rms_noise_corr(th_large["vt_spec_pcorr"].to_numpy(float), th_large["sig_vt_spec"].to_numpy(float))},
         "rms_ratio": th_br["observed"],
         "ci95": th_br["ci95"],
         "p_le_1": th_br["p_le_1"],
     }
 
-    # =========================================================================
-    # TEST 4: EQUAL-DISTANCE VERTICAL |Z| DISCRIMINATOR (TEP vs MOND+EFE OPPOSITE SIGN)
-    # =========================================================================
+    # Separate equal-distance 200-450 pc vertical |Z| diagnostic (NOT summed into joint chi2!)
     ed = cs[(cs["dist_pc"] >= 200.0) & (cs["dist_pc"] < 450.0)]
     ed_in_lo = ed[(ed["sep_AU"] < 1000.0) & (ed["abs_z_pc"] < 100.0)]
     ed_in_hi = ed[(ed["sep_AU"] < 1000.0) & (ed["abs_z_pc"] > 150.0)]
     ed_out_lo = ed[(ed["sep_AU"] >= 10000.0) & (ed["abs_z_pc"] < 100.0)]
     ed_out_hi = ed[(ed["sep_AU"] >= 10000.0) & (ed["abs_z_pc"] > 150.0)]
-
     v_lo, s_lo = ed_out_lo["vt_spec_pcorr"].to_numpy(float), ed_out_lo["sig_vt_spec"].to_numpy(float)
     v_hi, s_hi = ed_out_hi["vt_spec_pcorr"].to_numpy(float), ed_out_hi["sig_vt_spec"].to_numpy(float)
-    rms_out_lo = rms_noise_corr(v_lo, s_lo)
-    rms_out_hi = rms_noise_corr(v_hi, s_hi)
+    rms_out_lo, rms_out_hi = rms_noise_corr(v_lo, s_lo), rms_noise_corr(v_hi, s_hi)
     diff_z_obs = rms_out_hi - rms_out_lo
     b1 = rng.integers(0, len(v_lo), (4000, len(v_lo)))
     b2 = rng.integers(0, len(v_hi), (4000, len(v_hi)))
@@ -713,8 +991,6 @@ def run_step_035():
         np.sqrt(np.maximum(np.mean(v_hi[b2] ** 2 - s_hi[b2] ** 2, axis=1), 1e-8))
         - np.sqrt(np.maximum(np.mean(v_lo[b1] ** 2 - s_lo[b1] ** 2, axis=1), 1e-8))
     )
-    sigma_z_obs = float(np.std(diff_z_boot))
-
     equal_dist_z_test = {
         "distance_window_pc": [200.0, 450.0],
         "inner_lt1k": {
@@ -722,23 +998,19 @@ def run_step_035():
             "high_z": {"n": int(len(ed_in_hi)), "rms": rms_noise_corr(ed_in_hi["vt_spec_pcorr"].to_numpy(float), ed_in_hi["sig_vt_spec"].to_numpy(float)), "median_d_pc": float(ed_in_hi["dist_pc"].median())},
         },
         "outer_ge10k": {
-            "low_z": {"n": int(len(ed_out_lo)), "rms": rms_out_lo, "median": float(ed_out_lo["vt_spec_pcorr"].median()), "median_d_pc": float(ed_out_lo["dist_pc"].median()), "median_z_pc": float(ed_out_lo["abs_z_pc"].median()), "n_gt_1p5": int((v_lo >= 1.5).sum()), "mean_g_ext_si": float(mcmillan_g_ext_si(ed_out_lo["abs_z_pc"]).mean())},
-            "high_z": {"n": int(len(ed_out_hi)), "rms": rms_out_hi, "median": float(ed_out_hi["vt_spec_pcorr"].median()), "median_d_pc": float(ed_out_hi["dist_pc"].median()), "median_z_pc": float(ed_out_hi["abs_z_pc"].median()), "n_gt_1p5": int((v_hi >= 1.5).sum()), "mean_g_ext_si": float(mcmillan_g_ext_si(ed_out_hi["abs_z_pc"]).mean())},
+            "low_z": {"n": int(len(ed_out_lo)), "rms": rms_out_lo, "median_d_pc": float(ed_out_lo["dist_pc"].median()), "n_gt_1p5": int((v_lo >= 1.5).sum())},
+            "high_z": {"n": int(len(ed_out_hi)), "rms": rms_out_hi, "median_d_pc": float(ed_out_hi["dist_pc"].median()), "n_gt_1p5": int((v_hi >= 1.5).sum())},
             "diff_high_minus_low": float(diff_z_obs),
-            "sigma_boot": sigma_z_obs,
             "ci95": [float(np.quantile(diff_z_boot, 0.025)), float(np.quantile(diff_z_boot, 0.975))],
             "p_boot_le_0": float(np.mean(diff_z_boot <= 0.0)),
             "p_mwu_greater": float(stats.mannwhitneyu(v_hi, v_lo, alternative="greater").pvalue),
             "mond_efe_rar_predicted_diff": models_out["mond_efe_rar"]["equal_dist_outer_z_pred"]["diff_high_minus_low"],
-            "mond_efe_simple_predicted_diff": models_out["mond_efe_simple"]["equal_dist_outer_z_pred"]["diff_high_minus_low"],
             "tep_3d_p50_predicted_diff": models_out["tep_3d_galactic_p50"]["equal_dist_outer_z_pred"]["diff_high_minus_low"],
             "tep_3d_p67_predicted_diff": models_out["tep_3d_galactic_p67"]["equal_dist_outer_z_pred"]["diff_high_minus_low"],
         },
     }
 
-    # =========================================================================
-    # TEST 5: MASS-SPLIT ACCELERATION COLLAPSE TEST (M < 2.0 vs M >= 2.0 M_sun)
-    # =========================================================================
+    # Mass-split acceleration collapse
     g_col_edges = np.array([1e-12, 1e-10, 5e-10, 3e-9, 1e-6])
     mass_collapse = {}
     for mkey, msub in [("low_mass_lt2", cs[cs["mass_total_flame"] < 2.0]), ("high_mass_ge2", cs[cs["mass_total_flame"] >= 2.0])]:
@@ -752,7 +1024,6 @@ def run_step_035():
                 "g_N_range": [float(a), float(b)],
                 "n": int(len(sb)),
                 "median_sep_AU": float(sb["sep_AU"].median()),
-                "median_mass_Msun": float(sb["mass_total_flame"].median()),
                 "rms": rms_noise_corr(vb, sigb),
                 "rms_err": float(np.std(rb)),
             })
@@ -761,7 +1032,6 @@ def run_step_035():
             bm["rel_rms"] = bm["rms"] / base
             bm["rel_err"] = bm["rms_err"] / base
         mass_collapse[mkey] = bins_m
-
     chi2_collapse = sum(
         ((mass_collapse["low_mass_lt2"][i]["rel_rms"] - mass_collapse["high_mass_ge2"][i]["rel_rms"]) ** 2)
         / (mass_collapse["low_mass_lt2"][i]["rel_err"] ** 2 + mass_collapse["high_mass_ge2"][i]["rel_err"] ** 2)
@@ -771,161 +1041,122 @@ def run_step_035():
     mass_collapse["collapse_p_value"] = float(chi2_dist.sf(chi2_collapse, 3))
 
     # =========================================================================
-    # TEST 6: UNIFIED NON-OVERLAPPING 10-DOF JOINT GAIA DR4 LIKELIHOOD
-    #   (A) Step 035 pure RV-confirmed mass_flame_spec g_N shape (6 dof)
-    #   (B) Step 032 independent 6,864-system responsive 2-16 kAU env |Z| (3 dof)
-    #   (C) Step 035 equal-distance 200-450 pc outer RV-confirmed |Z| split (1 dof)
+    # STRICTLY NON-OVERLAPPING 9-DOF JOINT MODEL COMPARISON
+    #   Channel 1: 6-bin g_N shape (full 6x6 cov, N=2,798 RV spec-mass)
+    #   Channel 2: 3-bin disjoint Env |Z| DiD (full 3x3 cov, 0 shared stars!)
+    # Reported with conservative chi2, dof, p_cov, AIC = chi2 + 2k, BIC = chi2 + k ln(9)
     # =========================================================================
-    s032 = json.loads((PROJECT_ROOT / "results" / "outputs" / "step_032_environmental_forward_control_summary_strat.json").read_text())
-    s015 = json.loads((PROJECT_ROOT / "results" / "outputs" / "step_015_solar_system_ingestion_summary.json").read_text())
-    s016 = json.loads((PROJECT_ROOT / "results" / "outputs" / "step_016_solar_system_screening_summary.json").read_text())
-    s018 = json.loads((PROJECT_ROOT / "results" / "outputs" / "step_018_exoplanet_timing_summary.json").read_text())
-    s034 = json.loads((PROJECT_ROOT / "results" / "outputs" / "step_034_dr4_epoch_acceleration_census.json").read_text())
-
-    env_newt = float(s032["models"]["newtonian"]["fit"]["chi2_independent_bins_2to16kAU"])
-    env_const_u0 = float(s032["models"]["constant_u0_0p1629"]["fit"]["chi2_independent_bins_2to16kAU"])
-    env_tep_p50 = float(s032["models"]["density_p0p5"]["fit"]["chi2_independent_bins_2to16kAU"])
-    env_tep_p67 = float(s032["models"]["density_p0p667"]["fit"]["chi2_independent_bins_2to16kAU"])
-    # MOND+EFE predicts slightly negative vertical |Z| differential (g_ext rises with |Z|),
-    # so its Step 032 chi2 is strictly >= Newtonian (7.19)
-    env_map = {
-        "newton_thermal": env_newt,
-        "newton_superthermal": env_newt,
-        "newton_triples_20pct": env_newt,
-        "mond_efe_standard": env_newt,
-        "mond_efe_rar": env_newt,
-        "mond_efe_simple": env_newt,
-        "tep_constant_u0_0p35": env_const_u0,
-        "tep_3d_galactic_p50": env_tep_p50,
-        "tep_3d_galactic_p67": env_tep_p67,
-    }
-
-    joint_10dof = {}
-    for mkey, env_c2 in env_map.items():
+    joint_keys = [
+        "newton_thermal", "newton_superthermal", "newton_triples_20pct",
+        "mond_efe_standard", "mond_efe_rar", "mond_efe_simple",
+        "tep_solar_u0_0p1629", "tep_constant_u0_0p35", "tep_3d_galactic_p50", "tep_3d_galactic_p67",
+    ]
+    joint_9dof = {}
+    joint_9dof_d450 = {}
+    for mkey in joint_keys:
+        k_par = models_out[mkey]["n_params"]
         c2_gn = models_out[mkey]["fit_gn_shape_6dof"]["chi2_shape_6dof"]
-        dz_pred = models_out[mkey]["equal_dist_outer_z_pred"]["diff_high_minus_low"]
-        c2_ed_z = float(((diff_z_obs - dz_pred) / sigma_z_obs) ** 2)
-        tot = c2_gn + env_c2 + c2_ed_z
-        npar = models_out[mkey]["n_params"]
-        joint_10dof[mkey] = {
+        c2_gn450 = models_out[mkey]["fit_gn_shape_6dof_d450"]["chi2_shape_6dof"]
+        c2_env = disjoint_env["models"][mkey]["chi2_cov_3dof"]
+        tot = c2_gn + c2_env
+        tot450 = c2_gn450 + c2_env
+        dof = 9 - k_par
+        joint_9dof[mkey] = {
             "label": models_out[mkey]["label"],
-            "n_params": npar,
-            "chi2_gn_shape_6dof": c2_gn,
-            "chi2_step032_env_3dof": env_c2,
-            "chi2_equal_dist_rv_z_1dof": c2_ed_z,
-            "chi2_total_10dof": tot,
-            "dof": 10 - npar,
-            "p_value": float(chi2_dist.sf(tot, 10 - npar)),
-            "bic": float(tot + npar * np.log(10.0)),
+            "k_params": k_par,
+            "chi2_gn_6bin": c2_gn,
+            "chi2_disjoint_env_3bin": c2_env,
+            "chi2_total_9bin": tot,
+            "dof": dof,
+            "p_value": float(chi2_dist.sf(tot, dof)),
+            "aic": float(tot + 2.0 * k_par),
+            "bic": float(tot + k_par * np.log(9.0)),
+            "chi2_5stat_quantiles": models_out[mkey]["fit_five_ratios_5stat"]["chi2_cov_5stat"],
+        }
+        joint_9dof_d450[mkey] = {
+            "k_params": k_par,
+            "chi2_gn450_6bin": c2_gn450,
+            "chi2_disjoint_env_3bin": c2_env,
+            "chi2_total_9bin": tot450,
+            "dof": dof,
+            "p_value": float(chi2_dist.sf(tot450, dof)),
+            "aic": float(tot450 + 2.0 * k_par),
+            "bic": float(tot450 + k_par * np.log(9.0)),
         }
 
-    best_tep_key = "tep_3d_galactic_p67"
-    bic_tep = joint_10dof[best_tep_key]["bic"]
-    chi2_tep = joint_10dof[best_tep_key]["chi2_total_10dof"]
-    bayes_vs_tep = {}
-    for mkey in ["newton_thermal", "newton_superthermal", "newton_triples_20pct", "mond_efe_standard", "mond_efe_rar", "mond_efe_simple", "tep_constant_u0_0p35"]:
-        dchi2 = joint_10dof[mkey]["chi2_total_10dof"] - chi2_tep
-        dbic = joint_10dof[mkey]["bic"] - bic_tep
-        bayes_vs_tep[mkey] = {
-            "delta_chi2_10dof": float(dchi2),
-            "delta_bic": float(dbic),
-            "log10_bayes_factor_tep_over_model": float(0.5 * dbic / np.log(10.0)),
-            "bayes_factor_tep_over_model": float(np.exp(min(0.5 * dbic, 100.0))),
-            "sigma_equivalent": float(np.sqrt(max(dchi2, 0.0))),
-        }
-
-    print_status("=== UNIFIED NON-OVERLAPPING 10-DOF GAIA DR4 JOINT LIKELIHOOD ===", "TITLE")
-    for mkey, d in joint_10dof.items():
+    ref_aic = joint_9dof["tep_3d_galactic_p50"]["aic"]
+    ref_chi2 = joint_9dof["tep_3d_galactic_p50"]["chi2_total_9bin"]
+    print_status("=== STRICTLY NON-OVERLAPPING 9-BIN JOINT MODEL COMPARISON (ZERO SHARED STARS) ===", "TITLE")
+    for mkey in joint_keys:
+        d = joint_9dof[mkey]
+        d4 = joint_9dof_d450[mkey]
         print_status(
-            f"  {mkey:24s}: gN(6)={d['chi2_gn_shape_6dof']:5.2f} + Env(3)={d['chi2_step032_env_3dof']:4.2f} + "
-            f"RV|Z|(1)={d['chi2_equal_dist_rv_z_1dof']:4.2f} => TOTAL={d['chi2_total_10dof']:5.2f} (p={d['p_value']:.4g})",
+            f"  {mkey:22s} (k={d['k_params']}): gN(6)={d['chi2_gn_6bin']:5.2f} + Env_disj(3)={d['chi2_disjoint_env_3bin']:5.2f} "
+            f"=> TOT={d['chi2_total_9bin']:5.2f} (p={d['p_value']:.3g}, dAIC={d['aic']-ref_aic:+5.1f}) | "
+            f"d<450pc TOT={d4['chi2_total_9bin']:5.2f} (p={d4['p_value']:.3g}) | 5-stat={d['chi2_5stat_quantiles']:7.1f}",
             "SUCCESS" if "3d_galactic" in mkey else "INFO",
-        )
-    print_status("=== BAYES FACTORS FAVORING ZERO-FREE-PARAMETER 3D-GALACTIC TEP ===", "TITLE")
-    for mkey, b in bayes_vs_tep.items():
-        print_status(
-            f"  TEP over {mkey:22s}: Delta chi2 = +{b['delta_chi2_10dof']:5.2f} "
-            f"(log10 BF = +{b['log10_bayes_factor_tep_over_model']:.2f}, BF = {b['bayes_factor_tep_over_model']:.1f}:1, "
-            f"equiv {b['sigma_equivalent']:.2f} sigma)",
-            "SUCCESS",
         )
 
     summary = {
         "sample": {
-            "description": "Pure RV-confirmed Gaia DR4 wide binaries with direct spectroscopic mass_flame_spec and exact 3D ICRS perspective subtraction",
             "n_total": int(len(cs)),
             "n_inner_lt1k": int((cs["sep_AU"] < 1000.0).sum()),
             "n_mid_1_10k": int(((cs["sep_AU"] >= 1000.0) & (cs["sep_AU"] < 10000.0)).sum()),
             "n_outer_ge10k": int((cs["sep_AU"] >= 10000.0).sum()),
+            "n_d_lt_450pc": int(len(cs450)),
+            "nss_star_matches": {"nss_two_body_orbit": len(tbo_set), "nss_non_linear_spectro": len(nls_set), "nss_resolved_pair": len(rp_set)},
+            "obs_frac_out_ge1p5": float((out["vt_spec_pcorr"] >= 1.5).mean()),
         },
-        "observed_sep_profile": {
-            "edges_AU": SEP_EDGES.tolist(),
-            "median_sep_AU": med_sep.tolist(),
-            "counts": cnt_sep.tolist(),
-            "rms": obs_sep.tolist(),
-            "rms_err": err_sep.tolist(),
-        },
-        "observed_gn_profile": {
-            "edges_si": GN_EDGES.tolist(),
-            "median_gN_si": med_gn.tolist(),
-            "counts": cnt_gn.tolist(),
-            "rms": obs_gn.tolist(),
-            "rms_err": err_gn.tolist(),
-        },
-        "forward_models": models_out,
-        "radial_tangential_conservation": radial_tangential_test,
+        "observed_sep_profile": {"edges_AU": SEP_EDGES.tolist(), "median_sep_AU": med_sep.tolist(), "counts": cnt_sep.tolist(), "rms": obs_sep.tolist(), "rms_err": err_sep.tolist()},
+        "observed_gn_profile": {"edges_si": GN_EDGES.tolist(), "median_gN_si": med_gn.tolist(), "counts": cnt_gn.tolist(), "rms": obs_gn.tolist(), "rms_err": err_gn.tolist()},
+        "observed_five_ratios": {k: float(obs_5stat[i]) for i, k in enumerate(STAT_NAMES)},
+        "distance_shells": distance_shells,
         "purity_battery": purity_battery,
+        "radial_tangential_conservation": radial_tangential_test,
         "fixed_theta_control": fixed_theta_control,
-        "equal_distance_z_discriminator": equal_dist_z_test,
+        "equal_distance_z_diagnostic": equal_dist_z_test,
         "mass_split_acceleration_collapse": mass_collapse,
-        "joint_nonoverlapping_10dof": joint_10dof,
-        "bayes_factors_tep_over_competitors": bayes_vs_tep,
-        "cross_scale_screened_anchors": {
-            "exoplanets_n_orbits": int(s018["n_orbital_analyzed"]),
-            "exoplanets_matched_gof_p": float(s018["gof_environmental_tests"]["matched_200_350pc_G11_13_gt_500d"]["mwu_p_two_sided"]),
-            "sso_n_observations": int(s015["n_epoch_observations"]),
-            "sso_max_accel_bound_si": float(max(r["median_abs_anom_accel_m_s2"] for r in s016["radial_profile"])),
-            "qso_vari_agn_total": int(s034["vari_agn_total_count"]),
-            "qso_coherent_bound_uas_yr2": float(s034["clean_bright_qso_census"]["global_coherent_accel_bound_uas_yr2"]),
-        },
+        "disjoint_env_channel": disjoint_env,
+        "forward_models": models_out,
+        "joint_nonoverlapping_9bin": joint_9dof,
+        "joint_nonoverlapping_9bin_d450": joint_9dof_d450,
     }
-
     out_json = PROJECT_ROOT / "results" / "outputs" / "step_035_multimodel_dr4_validation_summary.json"
     out_json.write_text(json.dumps(summary, indent=2), encoding="utf-8")
     print_status(f"Saved Step 035 summary to {out_json}", "SUCCESS")
 
     # =========================================================================
-    # LANDMARK 4-PANEL PUBLICATION FIGURE
+    # 4-PANEL PUBLICATION FIGURE
     # =========================================================================
     fig, axes = plt.subplots(2, 2, figsize=(13.6, 10.6), dpi=180)
     plt.rcParams.update({"font.size": 10})
 
-    # Panel A: Baseline-Normalized Acceleration Profile (g_N) across 4 decades!
+    # Panel A: Acceleration-Domain Curve (full sample vs models)
     ax = axes[0, 0]
     rel_obs_gn = np.array(models_out["newton_thermal"]["fit_gn_shape_6dof"]["obs_rel"])
     rel_err_gn = np.array(models_out["newton_thermal"]["fit_gn_shape_6dof"]["err_rel"])
     ax.errorbar(med_gn, rel_obs_gn, yerr=rel_err_gn, fmt="ko", markersize=6.5, capsize=3.5, lw=1.6,
                 label="Gaia DR4 RV + mass_flame_spec (3D persp-corr)", zorder=10)
     ax.plot(med_gn, models_out["newton_thermal"]["fit_gn_shape_6dof"]["pred_rel"], "--", color="#4a5568", lw=2.0,
-            label=f"Newtonian (0p, $\\chi^2_6={models_out['newton_thermal']['fit_gn_shape_6dof']['chi2_shape_6dof']:.1f}$)")
+            label=f"Newtonian ($k=0$, $\\chi^2_6={models_out['newton_thermal']['fit_gn_shape_6dof']['chi2_shape_6dof']:.1f}$)")
     ax.plot(med_gn, models_out["mond_efe_standard"]["fit_gn_shape_6dof"]["pred_rel"], ":", color="#2b6cb0", lw=2.0,
-            label=f"MOND+EFE Standard (0p, $\\chi^2_6={models_out['mond_efe_standard']['fit_gn_shape_6dof']['chi2_shape_6dof']:.1f}$)")
+            label=f"MOND+EFE Standard ($k=0$, $\\chi^2_6={models_out['mond_efe_standard']['fit_gn_shape_6dof']['chi2_shape_6dof']:.1f}$)")
     ax.plot(med_gn, models_out["mond_efe_rar"]["fit_gn_shape_6dof"]["pred_rel"], "-.", color="#3182ce", lw=2.0,
-            label=f"MOND+EFE RAR (0p, $\\chi^2_6={models_out['mond_efe_rar']['fit_gn_shape_6dof']['chi2_shape_6dof']:.1f}$)")
-    ax.plot(med_gn, models_out["tep_3d_galactic_p67"]["fit_gn_shape_6dof"]["pred_rel"], "-", color="#c53030", lw=2.7,
-            label=f"3D-Galactic TEP PDE (0p, $\\chi^2_6={models_out['tep_3d_galactic_p67']['fit_gn_shape_6dof']['chi2_shape_6dof']:.1f}$)")
+            label=f"MOND+EFE RAR ($k=0$, $\\chi^2_6={models_out['mond_efe_rar']['fit_gn_shape_6dof']['chi2_shape_6dof']:.1f}$)")
+    ax.plot(med_gn, models_out["tep_3d_galactic_p50"]["fit_gn_shape_6dof"]["pred_rel"], "-", color="#c53030", lw=2.6,
+            label=f"3D-Galactic TEP ($k=1$, $\\chi^2_6={models_out['tep_3d_galactic_p50']['fit_gn_shape_6dof']['chi2_shape_6dof']:.1f}$)")
     ax.axvline(G_T_TEP, color="#c53030", alpha=0.35, ls=":", lw=1.6)
     ax.text(G_T_TEP * 1.15, 0.935, "$g_t = 3.4\\times 10^{-10}$", color="#c53030", fontsize=8.5, ha="left")
     ax.set_xscale("log")
     ax.invert_xaxis()
     ax.set_xlabel("Internal Newtonian Acceleration $g_N = GM_{\\rm spec}/s^2$ [$\\mathrm{m\\,s^{-2}}$]")
     ax.set_ylabel("Normalized RMS $\\tilde{v}_{\\rm rms}(g_N) / \\tilde{v}_{\\rm rms,inner}$")
-    ax.set_title("(a) Acceleration-Domain Screening Curve (Pure Spec-Mass RV)")
+    ax.set_title("(a) Acceleration-Domain Curve (RV + mass_flame_spec)")
     ax.set_ylim(0.91, 1.33)
     ax.grid(True, alpha=0.25)
     ax.legend(fontsize=8.0, loc="upper left", frameon=True)
 
-    # Panel B: Mass-Split Universal Acceleration Collapse (M<2 vs M>=2)
+    # Panel B: Mass-Split Acceleration Collapse
     ax = axes[0, 1]
     lm, hm = mass_collapse["low_mass_lt2"], mass_collapse["high_mass_ge2"]
     gx_lm = [np.sqrt(b["g_N_range"][0] * b["g_N_range"][1]) for b in lm]
@@ -945,35 +1176,18 @@ def run_step_035():
     ax.grid(True, alpha=0.25)
     ax.legend(fontsize=8.2, loc="upper left", frameon=True)
 
-    # Panel C: Orthogonal Controls & Opposite-Sign Vertical |Z| Discriminator
+    # Panel C: Conservation, Geometry, Distance-Matched & Full-NSS Controls
     ax = axes[1, 0]
-    cats = ["Equal-dist\n$|Z|$ Split\n($\\Delta$ RMS)", "Radial\nBoost\n($R_{\\rm rad}-1$)", "Tangential\nBoost\n($R_{\\rm tan}-1$)", "Fixed-$\\theta$\nControl\n($R_\\theta-1$)", "Strict\n7-Cut\n($R_{\\rm clean}-1$)"]
-    obs_vals = [
-        diff_z_obs,
-        rad_res["observed"] - 1.0,
-        tan_res["observed"] - 1.0,
-        th_br["observed"] - 1.0,
-        purity_battery["seven_fold_maximum_purity"]["rms_ratio"] - 1.0,
-    ]
-    lo_errs = [
-        diff_z_obs - equal_dist_z_test["outer_ge10k"]["ci95"][0],
-        rad_res["observed"] - rad_res["ci95"][0],
-        tan_res["observed"] - tan_res["ci95"][0],
-        th_br["observed"] - th_br["ci95"][0],
-        purity_battery["seven_fold_maximum_purity"]["rms_ratio"] - purity_battery["seven_fold_maximum_purity"]["ci95"][0],
-    ]
-    hi_errs = [
-        equal_dist_z_test["outer_ge10k"]["ci95"][1] - diff_z_obs,
-        rad_res["ci95"][1] - rad_res["observed"],
-        tan_res["ci95"][1] - tan_res["observed"],
-        th_br["ci95"][1] - th_br["observed"],
-        purity_battery["seven_fold_maximum_purity"]["ci95"][1] - purity_battery["seven_fold_maximum_purity"]["rms_ratio"],
-    ]
+    cats = ["Equal-dist\n$|Z|$ Split\n($\\Delta$ RMS)", "Radial\nBoost\n($R_{\\rm rad}-1$)", "Tangential\nBoost\n($R_{\\rm tan}-1$)", "Fixed-$\\theta$\nControl\n($R_\\theta-1$)", "Full DR4\nNSS Veto\n($R_{\\rm NSS}-1$)"]
+    nss_sub = purity_battery["full_dr4_nss_veto"]
+    obs_vals = [diff_z_obs, rad_res["observed"] - 1.0, tan_res["observed"] - 1.0, th_br["observed"] - 1.0, nss_sub["rms_ratio"] - 1.0]
+    lo_errs = [diff_z_obs - equal_dist_z_test["outer_ge10k"]["ci95"][0], rad_res["observed"] - rad_res["ci95"][0], tan_res["observed"] - tan_res["ci95"][0], th_br["observed"] - th_br["ci95"][0], nss_sub["rms_ratio"] - nss_sub["ci95"][0]]
+    hi_errs = [equal_dist_z_test["outer_ge10k"]["ci95"][1] - diff_z_obs, rad_res["ci95"][1] - rad_res["observed"], tan_res["ci95"][1] - tan_res["observed"], th_br["ci95"][1] - th_br["observed"], nss_sub["ci95"][1] - nss_sub["rms_ratio"]]
     xpos = np.arange(len(cats))
     ax.bar(xpos, obs_vals, width=0.52, color=["#c53030", "#2f855a", "#2f855a", "#805ad5", "#b7791f"], alpha=0.84)
     ax.errorbar(xpos, obs_vals, yerr=[lo_errs, hi_errs], fmt="none", ecolor="black", capsize=4, lw=1.5)
     mond_z_p = equal_dist_z_test["outer_ge10k"]["mond_efe_rar_predicted_diff"]
-    tep_z_p = equal_dist_z_test["outer_ge10k"]["tep_3d_p67_predicted_diff"]
+    tep_z_p = equal_dist_z_test["outer_ge10k"]["tep_3d_p50_predicted_diff"]
     ax.scatter([0], [mond_z_p], marker="v", s=95, color="#1f77b4", zorder=12, label=f"MOND+EFE $|Z|$ prediction (${mond_z_p:+.3f}$)")
     ax.scatter([0], [tep_z_p], marker="*", s=140, color="gold", edgecolor="black", zorder=12, label=f"3D-Galactic TEP $|Z|$ prediction (${tep_z_p:+.3f}$)")
     ax.axhline(0.0, color="black", lw=1.0)
@@ -981,26 +1195,28 @@ def run_step_035():
     ax.set_xticklabels(cats, fontsize=8.4)
     ax.set_ylabel("Measured Fractional Excess / $\\Delta$ RMS")
     ax.set_ylim(-0.045, 0.365)
-    ax.set_title("(c) Conservation, Geometry, & Opposite-Sign $|Z|$ Controls")
+    ax.set_title("(c) Conservation, Geometry, NSS Veto, & $|Z|$ Controls")
     ax.grid(True, axis="y", alpha=0.25)
     ax.legend(fontsize=8.0, loc="upper left", frameon=True)
 
-    # Panel D: Unified Non-Overlapping 10-dof Joint Likelihood
+    # Panel D: Strictly Non-Overlapping 9-Bin Joint AIC/chi2 Comparison
     ax = axes[1, 1]
-    m_keys = ["newton_thermal", "newton_triples_20pct", "mond_efe_standard", "mond_efe_rar", "tep_constant_u0_0p35", "tep_3d_galactic_p67"]
-    m_labels = ["Newtonian\nGravity (0p)", "Newton + 20%\nTriples (1p)", "MOND+EFE\nStandard (0p)", "MOND+EFE\nRAR (0p)", "Constant-$u_0$\nTEP (0p)", "3D-Galactic\nTEP PDE (0p)"]
-    chi2_vals = [joint_10dof[k]["chi2_total_10dof"] for k in m_keys]
-    colors_d = ["#4a5568", "#718096", "#2b6cb0", "#3182ce", "#dd6b20", "#c53030"]
-    bars = ax.barh(np.arange(len(m_keys)), chi2_vals, color=colors_d, alpha=0.88)
-    for idx_b, (bar, val) in enumerate(zip(bars, chi2_vals)):
-        p_val = joint_10dof[m_keys[idx_b]]["p_value"]
-        ax.text(val + 0.8, bar.get_y() + bar.get_height() / 2.0, f"$\\chi^2={val:.1f}$ ($p={p_val:.2g}$)", va="center", fontsize=8.4)
+    m_keys = ["newton_thermal", "mond_efe_standard", "mond_efe_rar", "tep_constant_u0_0p35", "tep_3d_galactic_p50", "tep_3d_galactic_p67"]
+    m_labels = ["Newtonian\nGravity ($k=0$)", "MOND+EFE\nStandard ($k=0$)", "MOND+EFE\nRAR ($k=0$)", "Constant-$u_0$\nTEP ($k=1$)", "3D-Galactic\nTEP $p=1/2$ ($k=1$)", "3D-Galactic\nTEP $p=2/3$ ($k=2$)"]
+    aic_vals = [joint_9dof[k]["aic"] for k in m_keys]
+    colors_d = ["#4a5568", "#2b6cb0", "#3182ce", "#dd6b20", "#c53030", "#9b2c2c"]
+    bars = ax.barh(np.arange(len(m_keys)), aic_vals, color=colors_d, alpha=0.88)
+    for idx_b, (bar, val) in enumerate(zip(bars, aic_vals)):
+        mk = m_keys[idx_b]
+        c2v = joint_9dof[mk]["chi2_total_9bin"]
+        pv = joint_9dof[mk]["p_value"]
+        ax.text(val + 0.8, bar.get_y() + bar.get_height() / 2.0, f"$\\mathrm{{AIC}}={val:.1f}$ ($\\chi^2={c2v:.1f}$, $p={pv:.2g}$)", va="center", fontsize=8.0)
     ax.set_yticks(np.arange(len(m_keys)))
-    ax.set_yticklabels(m_labels, fontsize=8.6)
+    ax.set_yticklabels(m_labels, fontsize=8.5)
     ax.invert_yaxis()
-    ax.set_xlabel("Joint Non-Overlapping Gaia DR4 $\\chi^2$ (10 dof: $g_N$ 6-bin + Env 3-bin + RV $|Z|$)")
-    ax.set_title("(d) Zero-Free-Parameter Joint Model Selection")
-    ax.set_xlim(0, max(chi2_vals) * 1.42)
+    ax.set_xlabel("Strictly Non-Overlapping 9-Bin Gaia DR4 AIC ($g_N$ 6-bin + Disjoint Env 3-bin)")
+    ax.set_title("(d) Disjoint Joint Model Comparison (Full Covariance)")
+    ax.set_xlim(0, max(aic_vals) * 1.72)
     ax.grid(True, axis="x", alpha=0.25)
 
     plt.tight_layout()

@@ -1,10 +1,10 @@
 {
-  "title": "Temporal Equivalence Principle: Gaia DR4 Epoch Astrometry and the Wide-Field Screening Transition",
-  "short_title": "TEP-DR4: Epoch Astrometry Screening",
+  "title": "Temporal Equivalence Principle: Gaia DR4 Wide-Binary Screening, Environmental Modulation, and Cross-Scale Astrometric Tests",
+  "short_title": "TEP-DR4: Weak-Field Screening in Gaia DR4",
   "author": "Matthew Lukin Smawfield",
   "version": "v0.1 (Delphi)",
-  "first_published": "September 2026",
-  "date": "13 December 2026",
+  "first_published": "17 December 2026",
+  "date": "17 December 2026",
   "doi": "pending",
   "sections": [
     {
@@ -74,7 +74,7 @@
       "order": 11
     }
   ],
-  "last_updated": "13 December 2026",
+  "last_updated": "17 December 2026",
   "icons": [
     {
       "src": "public/android-chrome-192x192.png",

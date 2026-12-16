@@ -50,7 +50,10 @@ def main():
         df = pd.read_csv(sso_csv)
         s16 = json.loads(sso_json.read_text(encoding="utf-8"))
 
-        fig, axes = plt.subplots(1, 2, figsize=(11.2, 4.5))
+        curve_csv = out_dir / "step_016_tep_solar_screening_curve.csv"
+        has_curve = curve_csv.exists()
+        ncols = 3 if has_curve else 2
+        fig, axes = plt.subplots(1, ncols, figsize=(15.4 if has_curve else 11.2, 4.6))
         ax = axes[0]
         radial = pd.DataFrame(s16["radial_profile"])
         ax.scatter(df["a_au"], df["al_rms_excess_ratio"], s=10, alpha=0.25, color="#6c757d", label="Individual DR4 SSOs")
@@ -66,7 +69,7 @@ def main():
         ax.set_yscale("log")
         ax.set_xlabel("Semi-major axis $a$ (AU)")
         ax.set_ylabel("G-detrended AL orbital residual ratio")
-        ax.set_title("Gaia DR4 Radial Screened-Regime Profile")
+        ax.set_title("(a) Gaia DR4 Radial Screened-Regime Profile")
         ax.legend(frameon=False, fontsize=7.5)
         ax.grid(alpha=0.2)
 
@@ -81,9 +84,34 @@ def main():
         ax.set_yscale("log")
         ax.set_xlabel(r"Angular separation from TEP-9 axis $\theta_{\rm TEP9}$ (deg)")
         ax.set_ylabel("G-detrended AL orbital residual ratio")
-        ax.set_title(r"Outer SSOs ($a \geq 10$ AU) vs. TEP-9 Axis")
+        ax.set_title(r"(b) Outer SSOs ($a \geq 10$ AU) vs. TEP-9 Axis")
         ax.legend(frameon=False, fontsize=7.5)
         ax.grid(alpha=0.2)
+
+        if has_curve:
+            ax = axes[2]
+            cdf = pd.read_csv(curve_csv)
+            ax.plot(cdf["r_au"], cdf["a_pde_resolved_m_s2"], color="#1b7837", lw=2.6, label=r"Solved TEP PDE ($r \geq 835$ AU)")
+            ax.plot(cdf["r_au"], cdf["a_tep_n4_screened_m_s2"], color="#2ca02c", ls="--", lw=1.8, label=r"Screened TEP ($n=4$ core completion)")
+            ax.plot(cdf["r_au"], cdf["a_tep_exp_core_m_s2"], color="#006837", ls=":", lw=1.6, label=r"Screened TEP (exp. core completion)")
+            ax.plot(cdf["r_au"], cdf["a_naive_n2_extrap_m_s2"], color="#999999", ls="-.", lw=1.4, label=r"Naive $n=2$ extrap. (excluded)")
+            ax.errorbar(
+                radial["median_r_au"], radial["median_abs_anom_accel_m_s2"],
+                yerr=0.35 * radial["median_abs_anom_accel_m_s2"], uplims=True,
+                fmt="v", color="#b2182b", ms=6.5, lw=1.4, zorder=6, label="Gaia DR4 66-mo upper bounds"
+            )
+            ax.scatter([9.5], [1.0e-14], marker="v", s=55, color="#1f77b4", zorder=6, label=r"Cassini Saturn ($\sim 10^{-14}$)")
+            ax.axvspan(300.0, 1500.0, color="#ff7f0e", alpha=0.12, label="TEP-9 / Rubin-LSST window")
+            ax.axvline(4175.0, color="#1b7837", ls="--", lw=0.9, alpha=0.6)
+            ax.set_xscale("log")
+            ax.set_yscale("log")
+            ax.set_xlim(1.5, 11000.0)
+            ax.set_ylim(1e-18, 1e-8)
+            ax.set_xlabel("Heliocentric distance $r$ (AU)")
+            ax.set_ylabel(r"Anomalous acceleration $|a_{\rm anom}|$ ($\mathrm{m\,s^{-2}}$)")
+            ax.set_title("(c) Cross-Scale Solar Screening Constraint")
+            ax.legend(frameon=True, fontsize=6.5, loc="lower right")
+            ax.grid(alpha=0.2)
 
         fig.tight_layout()
         fig_path = fig_dir / "step_016_solar_system_screening.png"

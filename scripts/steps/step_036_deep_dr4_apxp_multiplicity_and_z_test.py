@@ -1,0 +1,884 @@
+#!/usr/bin/env python3
+"""
+Step 036: Deep Gaia DR4 AP-XP Spectroscopic Mass Expansion, 4-Channel 66-Month
+Multiplicity Veto, and High-Statistics Equal-Distance Vertical |Z| Test
+
+Addresses two open frontiers of Step 035 using live 66-month Gaia DR4 archive tables:
+1. Replaces the bright-only ap_rvs (mass_flame_spec) bottleneck with full 1-billion-star
+   gaiadr4.ap_xp (mass_flame) spectrophotometric FLAME masses—cross-validated directly
+   against ap_rvs.mass_flame_spec—and ingests all additional G < 15.5 wide (s >= 10 kAU)
+   parent pairs in 150-500 pc to substantially enlarge the equal-distance vertical |Z|
+   discriminator against MOND+EFE.
+2. Joins every binary component against ALL FOUR 66-month Gaia DR4 non-single-star and
+   spectroscopic multiplicity channels:
+     - gaiadr4.nss_acceleration_astro (astrometric accelerations)
+     - gaiadr4.nss_two_body_orbit     (astrometric / combined binary orbits)
+     - gaiadr4.rvs_two_body_orbit     (spectroscopic binary orbits)
+     - gaiadr4.all_source_rvs         (fraction_double_lined SB2 flag)
+   Directly measures the empirical 66-month inner-triple incidence in close vs. wide
+   binaries, executes an 11-fold maximum-purity test, and quantifies the 66-month
+   time-domain astrometric acceleration sensitivity relative to wide-binary orbital
+   curvature.
+"""
+
+import concurrent.futures
+import importlib.util
+import io
+import json
+import sys
+import time
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+from scipy import stats
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
+sys.path.insert(0, str(PROJECT_ROOT))
+
+from scripts.utils.logger import TEPLogger, print_status, set_step_logger
+
+TAP_SYNC = "https://gea.esac.esa.int/tap-server/tap/sync"
+RANDOM_SEED = 20261217
+G_SI = 6.67430e-11
+M_SUN = 1.98847e30
+AU_M = 1.495978707e11
+K_KMS = 4.740470463533349
+G_AU_KMS2 = 887.128
+PC_M = 3.0856775814913673e16
+YR_S = 365.25 * 86400.0
+RAD_TO_UAS = (180.0 / np.pi) * 3600.0 * 1e6
+
+
+def load_module(name, filename):
+    path = PROJECT_ROOT / "scripts" / "steps" / filename
+    spec = importlib.util.spec_from_file_location(name, path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    sys.modules[name] = mod
+    return mod
+
+
+def fetch_6table_batch(batch_ids, batch_idx, n_batches, retries=4):
+    id_list = ",".join(str(int(x)) for x in batch_ids)
+    q = f"""
+    SELECT
+        g.source_id, g.ra, g.dec, g.l, g.b,
+        g.parallax, g.parallax_error,
+        g.pmra, g.pmra_error, g.pmdec, g.pmdec_error, g.pmra_pmdec_corr,
+        g.phot_g_mean_mag, g.bp_rp,
+        g.ruwe, g.astrometric_excess_noise, g.ipd_frac_multi_peak,
+        g.radial_velocity, g.radial_velocity_error, g.rv_renormalised_gof,
+        g.phot_variable_flag,
+        x.mass_flame, x.mass_gspphot, x.evolstage_flame,
+        a.mass_flame_spec, a.mh_gspspec_calib,
+        r.fraction_double_lined, r.nb_transits_total,
+        n.acceleration_ra, n.acceleration_dec,
+        n.acceleration_ra_error, n.acceleration_dec_error,
+        n.significance AS nss_accel_sig,
+        o.period AS nss_orb_period, o.solution_type AS nss_orb_type,
+        s.period AS rvs_orb_period, s.semi_amplitude_primary AS rvs_orb_k1
+    FROM gaiadr4.gaia_source AS g
+    LEFT JOIN gaiadr4.ap_xp AS x ON g.source_id = x.source_id
+    LEFT JOIN gaiadr4.ap_rvs AS a ON g.source_id = a.source_id
+    LEFT JOIN gaiadr4.all_source_rvs AS r ON g.source_id = r.source_id
+    LEFT JOIN gaiadr4.nss_acceleration_astro AS n ON g.source_id = n.source_id
+    LEFT JOIN gaiadr4.nss_two_body_orbit AS o ON g.source_id = o.source_id
+    LEFT JOIN gaiadr4.rvs_two_body_orbit AS s ON g.source_id = s.source_id
+    WHERE g.source_id IN ({id_list})
+    """
+    data = urllib.parse.urlencode(
+        {"REQUEST": "doQuery", "LANG": "ADQL", "FORMAT": "csv", "QUERY": q}
+    ).encode("utf-8")
+    last_err = None
+    for attempt in range(1, retries + 1):
+        try:
+            req = urllib.request.Request(TAP_SYNC, data=data, headers={"User-Agent": "TEP-DR4/1.0"})
+            with urllib.request.urlopen(req, timeout=90) as resp:
+                raw = resp.read().decode("utf-8")
+            df = pd.read_csv(io.StringIO(raw))
+            # Collapse any multiple NSS rows per source_id, keeping strongest acceleration/orbit flag
+            if len(df) > 0:
+                df["_has_any_nss"] = (
+                    df["nss_accel_sig"].notna().astype(int)
+                    + df["nss_orb_period"].notna().astype(int)
+                    + df["rvs_orb_period"].notna().astype(int)
+                )
+                df = (
+                    df.sort_values(
+                        ["_has_any_nss", "nss_accel_sig"], ascending=[False, False]
+                    )
+                    .drop_duplicates(subset=["source_id"], keep="first")
+                    .drop(columns=["_has_any_nss"])
+                )
+            return batch_idx, df
+        except Exception as exc:
+            last_err = exc
+            time.sleep(3 * attempt)
+    raise RuntimeError(f"Batch {batch_idx + 1}/{n_batches} failed: {last_err}")
+
+
+def ingest_deep_apxp_multiplicity():
+    proc_dir = PROJECT_ROOT / "data" / "processed"
+    stars_cache = proc_dir / "gaia_dr4_deep_apxp_multiplicity_stars.parquet"
+    pairs_cache = proc_dir / "gaia_dr4_deep_apxp_multiplicity_pairs.parquet"
+
+    if stars_cache.exists() and pairs_cache.exists():
+        print_status(f"Loading cached deep AP-XP & 4-channel multiplicity pairs from {pairs_cache.name}", "INFO")
+        return pd.read_parquet(stars_cache), pd.read_parquet(pairs_cache)
+
+    # 1. Start from all two-RV candidate pairs in kinematic_results_expanded_rv.parquet
+    df_exp = pd.read_parquet(proc_dir / "kinematic_results_expanded_rv.parquet")
+    rv_ok = (
+        np.isfinite(df_exp["radial_velocity1"]) & np.isfinite(df_exp["radial_velocity2"])
+        & np.isfinite(df_exp["radial_velocity_error1"]) & np.isfinite(df_exp["radial_velocity_error2"])
+    )
+    drv_err = np.hypot(df_exp["radial_velocity_error1"], df_exp["radial_velocity_error2"])
+    plx_sig = np.abs(df_exp["parallax1"] - df_exp["parallax2"]) / np.hypot(
+        df_exp["parallax_error1"], df_exp["parallax_error2"]
+    )
+    cand_exp = df_exp[rv_ok & (drv_err < 1.5) & (plx_sig < 3.5)][
+        ["dr3_source_id1", "dr3_source_id2", "R_chance_align", "dr3_sep_AU"]
+    ].copy()
+    cand_exp["source_origin"] = "step033_rv_candidates"
+
+    # 2. Add ALL unseen G < 15.5, R < 0.1, 150-500 pc, sep >= 10 kAU pairs from the 358,370-pair parent catalog
+    par = pd.read_parquet(proc_dir / "dr3_legacy_parent_candidates.parquet")
+    seen_all = set(
+        zip(
+            df_exp["dr3_source_id1"].astype(np.int64),
+            df_exp["dr3_source_id2"].astype(np.int64),
+        )
+    )
+    d_par = 1000.0 / (0.5 * (par["parallax1"] + par["parallax2"]))
+    unseen_mask = np.array(
+        [((int(a), int(b)) not in seen_all) for a, b in zip(par["source_id1"], par["source_id2"])],
+        dtype=bool,
+    )
+    extra_mask = (
+        unseen_mask
+        & (par["phot_g_mean_mag1"] < 15.5)
+        & (par["phot_g_mean_mag2"] < 15.5)
+        & (par["R_chance_align"] < 0.1)
+        & (d_par >= 150.0)
+        & (d_par <= 500.0)
+        & (par["sep_AU"] >= 10000.0)
+    )
+    cand_ext = par.loc[extra_mask, ["source_id1", "source_id2", "R_chance_align", "sep_AU"]].rename(
+        columns={"source_id1": "dr3_source_id1", "source_id2": "dr3_source_id2", "sep_AU": "dr3_sep_AU"}
+    ).copy()
+    cand_ext["source_origin"] = "deep_g15p5_wide_extension"
+
+    pairs_in = pd.concat([cand_exp, cand_ext], ignore_index=True)
+    pairs_in = pairs_in.drop_duplicates(subset=["dr3_source_id1", "dr3_source_id2"]).reset_index(drop=True)
+
+    unique_ids = np.unique(
+        np.concatenate(
+            [
+                pairs_in["dr3_source_id1"].to_numpy(np.int64),
+                pairs_in["dr3_source_id2"].to_numpy(np.int64),
+            ]
+        )
+    )
+    print_status(
+        f"Querying live Gaia DR4 6-table TAP join for {len(unique_ids):,} unique stars "
+        f"({len(cand_exp):,} Step 033 RV candidates + {len(cand_ext):,} deep G<15.5 wide pairs)...",
+        "INFO",
+    )
+
+    batch_size = 320
+    batches = [unique_ids[i : i + batch_size] for i in range(0, len(unique_ids), batch_size)]
+    n_batches = len(batches)
+    parts = [None] * n_batches
+    t0 = time.time()
+    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
+        futs = [ex.submit(fetch_6table_batch, b, i, n_batches) for i, b in enumerate(batches)]
+        done = 0
+        for fut in concurrent.futures.as_completed(futs):
+            bidx, df_b = fut.result()
+            parts[bidx] = df_b
+            done += 1
+            if done % 10 == 0 or done == n_batches:
+                print_status(f"  Completed {done}/{n_batches} TAP batches ({time.time() - t0:.1f}s)", "INFO")
+
+    stars = pd.concat([p for p in parts if p is not None and len(p) > 0], ignore_index=True)
+    stars = stars.drop_duplicates(subset=["source_id"]).reset_index(drop=True)
+    stars.to_parquet(stars_cache, index=False)
+
+    # Merge stars onto pairs
+    s1 = stars.add_suffix("1")
+    s2 = stars.add_suffix("2")
+    merged = pairs_in.merge(s1, left_on="dr3_source_id1", right_on="source_id1", how="inner")
+    merged = merged.merge(s2, left_on="dr3_source_id2", right_on="source_id2", how="inner")
+    merged.to_parquet(pairs_cache, index=False)
+    print_status(f"Cached {len(stars):,} stars and {len(merged):,} merged 6-table DR4 pairs.", "SUCCESS")
+    return stars, merged
+
+
+def rms_noise_corr(v, sig):
+    return float(np.sqrt(np.maximum(np.mean(v ** 2 - sig ** 2), 1e-8)))
+
+
+def boot_ratio(v_in, s_in, v_out, s_out, rng, n_b=3000):
+    obs = rms_noise_corr(v_out, s_out) / rms_noise_corr(v_in, s_in)
+    bi = rng.integers(0, len(v_in), (n_b, len(v_in)))
+    bo = rng.integers(0, len(v_out), (n_b, len(v_out)))
+    ri = np.sqrt(np.maximum(np.mean(v_in[bi] ** 2 - s_in[bi] ** 2, axis=1), 1e-8))
+    ro = np.sqrt(np.maximum(np.mean(v_out[bo] ** 2 - s_out[bo] ** 2, axis=1), 1e-8))
+    rat = ro / ri
+    return {
+        "n_in": int(len(v_in)),
+        "n_out": int(len(v_out)),
+        "rms_in": rms_noise_corr(v_in, s_in),
+        "rms_out": rms_noise_corr(v_out, s_out),
+        "ratio": float(obs),
+        "ci95": [float(np.quantile(rat, 0.025)), float(np.quantile(rat, 0.975))],
+        "p_le_1": float(np.mean(rat <= 1.0)),
+    }
+
+
+def boot_diff(v_lo, s_lo, v_hi, s_hi, rng, n_b=4000):
+    r_lo = rms_noise_corr(v_lo, s_lo)
+    r_hi = rms_noise_corr(v_hi, s_hi)
+    diff = r_hi - r_lo
+    blo = rng.integers(0, len(v_lo), (n_b, len(v_lo)))
+    bhi = rng.integers(0, len(v_hi), (n_b, len(v_hi)))
+    d_b = (
+        np.sqrt(np.maximum(np.mean(v_hi[bhi] ** 2 - s_hi[bhi] ** 2, axis=1), 1e-8))
+        - np.sqrt(np.maximum(np.mean(v_lo[blo] ** 2 - s_lo[blo] ** 2, axis=1), 1e-8))
+    )
+    return {
+        "n_low": int(len(v_lo)),
+        "n_high": int(len(v_hi)),
+        "rms_low": float(r_lo),
+        "rms_high": float(r_hi),
+        "diff": float(diff),
+        "se": float(np.std(d_b, ddof=1)),
+        "ci95": [float(np.quantile(d_b, 0.025)), float(np.quantile(d_b, 0.975))],
+        "p_one_sided_gt0": float(np.mean(d_b <= 0.0)),
+        "p_two_sided": float(2.0 * min(np.mean(d_b <= 0.0), np.mean(d_b >= 0.0))),
+    }
+
+
+def apply_3d_perspective_apxp(df_in):
+    """Exact 3D ICRS spherical-geometry perspective subtraction using Gaia DR4 ap_xp mass_flame."""
+    df = df_in.copy()
+
+    # Exact weighted mean parallax and separation
+    w_plx1 = 1.0 / np.maximum(df["parallax_error1"].to_numpy(float), 1e-4) ** 2
+    w_plx2 = 1.0 / np.maximum(df["parallax_error2"].to_numpy(float), 1e-4) ** 2
+    plx_mean = (
+        w_plx1 * df["parallax1"].to_numpy(float) + w_plx2 * df["parallax2"].to_numpy(float)
+    ) / (w_plx1 + w_plx2)
+    dist_pc = 1000.0 / plx_mean
+    df["dist_pc"] = dist_pc
+
+    ra1, dec1 = np.deg2rad(df["ra1"].to_numpy(float)), np.deg2rad(df["dec1"].to_numpy(float))
+    ra2, dec2 = np.deg2rad(df["ra2"].to_numpy(float)), np.deg2rad(df["dec2"].to_numpy(float))
+
+    r1_hat = np.stack([np.cos(dec1) * np.cos(ra1), np.cos(dec1) * np.sin(ra1), np.sin(dec1)], axis=-1)
+    r2_hat = np.stack([np.cos(dec2) * np.cos(ra2), np.cos(dec2) * np.sin(ra2), np.sin(dec2)], axis=-1)
+    era1 = np.stack([-np.sin(ra1), np.cos(ra1), np.zeros_like(ra1)], axis=-1)
+    edec1 = np.stack([-np.sin(dec1) * np.cos(ra1), -np.sin(dec1) * np.sin(ra1), np.cos(dec1)], axis=-1)
+    era2 = np.stack([-np.sin(ra2), np.cos(ra2), np.zeros_like(ra2)], axis=-1)
+    edec2 = np.stack([-np.sin(dec2) * np.cos(ra2), -np.sin(dec2) * np.sin(ra2), np.cos(dec2)], axis=-1)
+
+    cos_th = np.clip(np.sum(r1_hat * r2_hat, axis=-1), -1.0, 1.0)
+    theta_rad = np.arccos(cos_th)
+    theta_arcsec = np.rad2deg(theta_rad) * 3600.0
+    sep_au = theta_arcsec * dist_pc
+    df["theta_arcsec"] = theta_arcsec
+    df["sep_AU"] = sep_au
+
+    # Vertical Galactic height Z_gc (Z_sun = +20.8 pc)
+    b_mid = np.deg2rad(0.5 * (df["b1"].to_numpy(float) + df["b2"].to_numpy(float)))
+    df["Z_gc"] = 20.8 + dist_pc * np.sin(b_mid)
+    df["abs_z_pc"] = np.abs(df["Z_gc"])
+
+    # Exact 3D ICRS velocity vectors with systemic DR4 RV
+    v_ra1 = K_KMS * df["pmra1"].to_numpy(float) / plx_mean
+    v_dec1 = K_KMS * df["pmdec1"].to_numpy(float) / plx_mean
+    v_ra2 = K_KMS * df["pmra2"].to_numpy(float) / plx_mean
+    v_dec2 = K_KMS * df["pmdec2"].to_numpy(float) / plx_mean
+
+    rv1 = df["radial_velocity1"].fillna(0.0).to_numpy(float)
+    rv2 = df["radial_velocity2"].fillna(0.0).to_numpy(float)
+    w_rv1 = 1.0 / np.maximum(df["radial_velocity_error1"].fillna(10.0).to_numpy(float), 0.05) ** 2
+    w_rv2 = 1.0 / np.maximum(df["radial_velocity_error2"].fillna(10.0).to_numpy(float), 0.05) ** 2
+    rv_sys = (w_rv1 * rv1 + w_rv2 * rv2) / (w_rv1 + w_rv2)
+
+    v3d_1 = rv_sys[:, None] * r1_hat + v_ra1[:, None] * era1 + v_dec1[:, None] * edec1
+    v3d_2 = rv_sys[:, None] * r2_hat + v_ra2[:, None] * era2 + v_dec2[:, None] * edec2
+    dv3d = v3d_2 - v3d_1
+
+    rmid = r1_hat + r2_hat
+    rmid /= np.linalg.norm(rmid, axis=-1, keepdims=True)
+    dv_sky = dv3d - np.sum(dv3d * rmid, axis=-1, keepdims=True) * rmid
+    dv_pcorr = np.linalg.norm(dv_sky, axis=-1)
+
+    s_vec = r2_hat - r1_hat
+    s_sky = s_vec - np.sum(s_vec * rmid, axis=-1, keepdims=True) * rmid
+    s_hat = s_sky / np.maximum(np.linalg.norm(s_sky, axis=-1, keepdims=True), 1e-12)
+    t_hat = np.cross(rmid, s_hat)
+    t_hat /= np.maximum(np.linalg.norm(t_hat, axis=-1, keepdims=True), 1e-12)
+    dv_rad = np.abs(np.sum(dv_sky * s_hat, axis=-1))
+    dv_tan = np.abs(np.sum(dv_sky * t_hat, axis=-1))
+
+    # Full proper-motion covariance noise variance
+    pmra_v1 = df["pmra_error1"].to_numpy(float) ** 2
+    pmdec_v1 = df["pmdec_error1"].to_numpy(float) ** 2
+    pmra_v2 = df["pmra_error2"].to_numpy(float) ** 2
+    pmdec_v2 = df["pmdec_error2"].to_numpy(float) ** 2
+    v_noise_var = (K_KMS / plx_mean) ** 2 * (pmra_v1 + pmdec_v1 + pmra_v2 + pmdec_v2)
+
+    # Pure Gaia DR4 FLAME mass: prioritize ap_rvs mass_flame_spec when available, else ap_xp mass_flame
+    m1_xp = df["mass_flame1"].to_numpy(float)
+    m2_xp = df["mass_flame2"].to_numpy(float)
+    m1_sp = df["mass_flame_spec1"].to_numpy(float)
+    m2_sp = df["mass_flame_spec2"].to_numpy(float)
+
+    df["mass_total_xp"] = m1_xp + m2_xp
+    m1_comb = np.where(np.isfinite(m1_sp) & (m1_sp > 0.1), m1_sp, m1_xp)
+    m2_comb = np.where(np.isfinite(m2_sp) & (m2_sp > 0.1), m2_sp, m2_xp)
+    df["mass1_flame_any"] = m1_comb
+    df["mass2_flame_any"] = m2_comb
+    df["mass_total_flame_any"] = m1_comb + m2_comb
+
+    v_circ_xp = np.sqrt(G_AU_KMS2 * df["mass_total_xp"].to_numpy(float) / np.maximum(sep_au, 1.0))
+    v_circ_any = np.sqrt(G_AU_KMS2 * df["mass_total_flame_any"].to_numpy(float) / np.maximum(sep_au, 1.0))
+
+    df["dv_pcorr"] = dv_pcorr
+    df["v_noise_kms"] = np.sqrt(np.maximum(v_noise_var, 0.0))
+    df["v_circ_xp"] = v_circ_xp
+    df["v_circ_any"] = v_circ_any
+    df["vt_xp"] = dv_pcorr / v_circ_xp
+    df["sig_xp"] = df["v_noise_kms"] / v_circ_xp
+    df["vt_any"] = dv_pcorr / v_circ_any
+    df["sig_any"] = df["v_noise_kms"] / v_circ_any
+    df["vt_rad_any"] = dv_rad / v_circ_any
+    df["vt_tan_any"] = dv_tan / v_circ_any
+    df["sig_1d_any"] = df["sig_any"] / np.sqrt(2.0)
+    df["g_N_any"] = G_SI * (df["mass_total_flame_any"].to_numpy(float) * M_SUN) / ((sep_au * AU_M) ** 2)
+
+    # 4-channel 66-month multiplicity flags (pair flagged if either component flagged)
+    df["flag_nss_accel"] = df["nss_accel_sig1"].notna() | df["nss_accel_sig2"].notna()
+    df["flag_nss_orbit"] = df["nss_orb_period1"].notna() | df["nss_orb_period2"].notna()
+    df["flag_rvs_orbit"] = df["rvs_orb_period1"].notna() | df["rvs_orb_period2"].notna()
+    df["flag_sb2"] = (df["fraction_double_lined1"].fillna(0.0) > 0.0) | (df["fraction_double_lined2"].fillna(0.0) > 0.0)
+    df["flag_any_4ch_mult"] = (
+        df["flag_nss_accel"] | df["flag_nss_orbit"] | df["flag_rvs_orbit"] | df["flag_sb2"]
+    )
+    return df
+
+
+def run_step_036():
+    print_status("Step 036: Deep Gaia DR4 AP-XP Mass Expansion, 4-Channel Multiplicity Veto & |Z| Test", "TITLE")
+
+    step031 = load_module("step_031_embedded_response_forward", "step_031_embedded_response_forward.py")
+    step032 = load_module("step_032_environmental_forward_control", "step_032_environmental_forward_control.py")
+    step035 = load_module("step_035_multimodel_dr4_validation", "step_035_multimodel_dr4_validation.py")
+
+    stars, pairs_raw = ingest_deep_apxp_multiplicity()
+
+    # =========================================================================
+    # 1. AP-XP mass_flame vs AP-RVS mass_flame_spec CROSS-VALIDATION
+    # =========================================================================
+    ov = stars[
+        np.isfinite(stars["mass_flame"]) & (stars["mass_flame"] > 0.1)
+        & np.isfinite(stars["mass_flame_spec"]) & (stars["mass_flame_spec"] > 0.1)
+    ].copy()
+    m_ratio = ov["mass_flame"].to_numpy(float) / ov["mass_flame_spec"].to_numpy(float)
+    r_pear, _ = stats.pearsonr(ov["mass_flame_spec"].to_numpy(float), ov["mass_flame"].to_numpy(float))
+    mass_xval = {
+        "n_overlap_stars": int(len(ov)),
+        "median_ratio_xp_over_spec": float(np.median(m_ratio)),
+        "mean_ratio_xp_over_spec": float(np.mean(m_ratio)),
+        "mad_sigma_ratio": float(1.4826 * np.median(np.abs(m_ratio - np.median(m_ratio)))),
+        "pearson_r": float(r_pear),
+    }
+    print_status(
+        f"AP-XP vs AP-RVS FLAME mass cross-validation ({len(ov):,} overlapping stars): "
+        f"median(mass_flame / mass_flame_spec) = {mass_xval['median_ratio_xp_over_spec']:.4f}, "
+        f"MAD = {mass_xval['mad_sigma_ratio']:.4f}, r = {mass_xval['pearson_r']:.4f}",
+        "INFO",
+    )
+
+    # =========================================================================
+    # 2. BUILD EXACT 3D PERSPECTIVE-CORRECTED DEEP FLAME-MASS RV SAMPLE
+    # =========================================================================
+    df = apply_3d_perspective_apxp(pairs_raw)
+    rv_ok = (
+        np.isfinite(df["radial_velocity1"]) & np.isfinite(df["radial_velocity2"])
+        & np.isfinite(df["radial_velocity_error1"]) & np.isfinite(df["radial_velocity_error2"])
+    )
+    drv = np.abs(df["radial_velocity1"] - df["radial_velocity2"])
+    drv_err = np.hypot(df["radial_velocity_error1"], df["radial_velocity_error2"])
+    plx_sig = np.abs(df["parallax1"] - df["parallax2"]) / np.hypot(
+        df["parallax_error1"], df["parallax_error2"]
+    )
+
+    # Primary quality cuts matching Step 035 exactly, using Gaia DR4 FLAME masses (ap_rvs / ap_xp)
+    conf_flame = (
+        rv_ok
+        & (drv_err < 1.0)
+        & (drv < 2.0 * df["v_circ_any"])
+        & (plx_sig < 3.0)
+        & np.isfinite(df["mass_total_flame_any"])
+        & (df["mass1_flame_any"] > 0.1) & (df["mass2_flame_any"] > 0.1)
+        & (df["vt_any"] < 5.0)
+        & (df["sig_any"] < 0.5)
+        & (df["sep_AU"] >= 100.0) & (df["sep_AU"] < 45000.0)
+    )
+    cs = df[conf_flame].copy().reset_index(drop=True)
+    n_in_all = int((cs["sep_AU"] < 1000.0).sum())
+    n_mid_all = int(((cs["sep_AU"] >= 1000.0) & (cs["sep_AU"] < 10000.0)).sum())
+    n_out_all = int((cs["sep_AU"] >= 10000.0).sum())
+    n_ext_confirmed = int((cs["source_origin"] == "deep_g15p5_wide_extension").sum())
+    print_status(
+        f"Deep RV-confirmed Gaia DR4 FLAME-mass sample: N = {len(cs):,} "
+        f"(inner <1k: {n_in_all:,}, mid 1-10k: {n_mid_all:,}, outer >=10k: {n_out_all:,}; "
+        f"incl. {n_ext_confirmed:,} new G<15.5 wide binaries)",
+        "SUCCESS",
+    )
+
+    # =========================================================================
+    # 3. EMPIRICAL 66-MONTH 4-CHANNEL MULTIPLICITY CENSUS (INNER vs OUTER)
+    # =========================================================================
+    inn = cs[cs["sep_AU"] < 1000.0]
+    mid = cs[(cs["sep_AU"] >= 1000.0) & (cs["sep_AU"] < 10000.0)]
+    out = cs[cs["sep_AU"] >= 10000.0]
+
+    mult_census = {}
+    for flag_col, label in [
+        ("flag_nss_accel", "nss_acceleration_astro"),
+        ("flag_nss_orbit", "nss_two_body_orbit"),
+        ("flag_rvs_orbit", "rvs_two_body_orbit"),
+        ("flag_sb2", "all_source_rvs_SB2"),
+        ("flag_any_4ch_mult", "union_all_4_channels"),
+    ]:
+        f_in = float(inn[flag_col].mean())
+        f_mid = float(mid[flag_col].mean())
+        f_out = float(out[flag_col].mean())
+        # Two-proportion Fisher exact test (outer vs inner)
+        a = int(out[flag_col].sum())
+        b = int(len(out) - a)
+        c = int(inn[flag_col].sum())
+        d = int(len(inn) - c)
+        _, p_fish = stats.fisher_exact([[a, b], [c, d]])
+        mult_census[label] = {
+            "inner_count": c, "inner_frac": f_in,
+            "mid_count": int(mid[flag_col].sum()), "mid_frac": f_mid,
+            "outer_count": a, "outer_frac": f_out,
+            "outer_minus_inner_pp": float(100.0 * (f_out - f_in)),
+            "fisher_p_outer_vs_inner": float(p_fish),
+        }
+        print_status(
+            f"  66-month {label:24s}: inner={100*f_in:5.2f}% ({c:3d}), "
+            f"mid={100*f_mid:5.2f}%, outer={100*f_out:5.2f}% ({a:3d}), "
+            f"diff={100*(f_out-f_in):+5.2f} pp (Fisher p={p_fish:.3g})",
+            "INFO",
+        )
+
+    # 66-month acceleration threshold vs wide-binary orbital curvature
+    acc_mags = []
+    for k in ("1", "2"):
+        m = np.isfinite(cs[f"acceleration_ra{k}"]) & np.isfinite(cs[f"acceleration_dec{k}"])
+        if m.any():
+            # Gaia nss_acceleration_astro is in mas yr^-2 -> convert to uas yr^-2 (* 1000)
+            acc_uas = 1000.0 * np.hypot(
+                cs.loc[m, f"acceleration_ra{k}"].to_numpy(float),
+                cs.loc[m, f"acceleration_dec{k}"].to_numpy(float),
+            )
+            acc_mags.append(acc_uas)
+    acc_all_uas = np.concatenate(acc_mags) if acc_mags else np.array([np.nan])
+    # Expected TEP orbital acceleration on sky at s >= 10 kAU: a_TEP ~ 0.25 * g_N -> uas/yr^2
+    a_tep_si = 0.25 * out["g_N_any"].to_numpy(float)
+    a_tep_uas_yr2 = (a_tep_si / (out["dist_pc"].to_numpy(float) * PC_M)) * (YR_S ** 2) * RAD_TO_UAS
+    accel_sensitivity = {
+        "n_flagged_components": int(len(acc_all_uas)),
+        "nss_accel_p10_uas_yr2": float(np.nanpercentile(acc_all_uas, 10)),
+        "nss_accel_median_uas_yr2": float(np.nanmedian(acc_all_uas)),
+        "expected_wide_binary_tep_accel_median_uas_yr2": float(np.median(a_tep_uas_yr2)),
+        "expected_wide_binary_tep_accel_p90_uas_yr2": float(np.percentile(a_tep_uas_yr2, 90)),
+        "threshold_over_signal_ratio": float(np.nanpercentile(acc_all_uas, 10) / np.median(a_tep_uas_yr2)),
+    }
+    print_status(
+        f"  66-month nss_acceleration_astro floor (p10/med) = "
+        f"{accel_sensitivity['nss_accel_p10_uas_yr2']:.1f} / {accel_sensitivity['nss_accel_median_uas_yr2']:.1f} uas/yr^2 "
+        f"vs. wide-binary TEP orbital curvature = {accel_sensitivity['expected_wide_binary_tep_accel_median_uas_yr2']:.2e} uas/yr^2 "
+        f"(ratio = {accel_sensitivity['threshold_over_signal_ratio']:.1e}x)",
+        "INFO",
+    )
+
+    # =========================================================================
+    # 4. 11-FOLD MAXIMUM-PURITY & PURE AP-XP BOOST BATTERY
+    # =========================================================================
+    rng = np.random.default_rng(RANDOM_SEED)
+    clean_4ch = ~cs["flag_any_4ch_mult"]
+    no_ipd = (cs["ipd_frac_multi_peak1"].fillna(0) == 0) & (cs["ipd_frac_multi_peak2"].fillna(0) == 0)
+    ruwe_11 = (cs["ruwe1"] < 1.1) & (cs["ruwe2"] < 1.1)
+    nonvar = (cs["phot_variable_flag1"] != "VARIABLE") & (cs["phot_variable_flag2"] != "VARIABLE")
+    rvgof_2 = (cs["rv_renormalised_gof1"].fillna(0) < 2.0) & (cs["rv_renormalised_gof2"].fillna(0) < 2.0)
+    pure_xp_only = np.isfinite(cs["mass_total_xp"]) & (cs["mass_flame1"] > 0.1) & (cs["mass_flame2"] > 0.1)
+    eleven_fold = clean_4ch & no_ipd & ruwe_11 & nonvar & rvgof_2
+    bound_core_4ch = clean_4ch & (cs["vt_any"] < 1.5)
+
+    purity_tests = {}
+    for key, mask, vcol, scol in [
+        ("all_deep_flame", np.ones(len(cs), dtype=bool), "vt_any", "sig_any"),
+        ("pure_apxp_mass_only", pure_xp_only, "vt_xp", "sig_xp"),
+        ("veto_all_4ch_66m_multiplicity", clean_4ch, "vt_any", "sig_any"),
+        ("eleven_fold_maximum_purity", eleven_fold, "vt_any", "sig_any"),
+        ("zero_outlier_bound_core_4ch_vetoed", bound_core_4ch, "vt_any", "sig_any"),
+    ]:
+        sub = cs[mask]
+        s_in = sub[sub["sep_AU"] < 1000.0]
+        s_out = sub[sub["sep_AU"] >= 10000.0]
+        res = boot_ratio(
+            s_in[vcol].to_numpy(float), s_in[scol].to_numpy(float),
+            s_out[vcol].to_numpy(float), s_out[scol].to_numpy(float),
+            rng,
+        )
+        purity_tests[key] = res
+        print_status(
+            f"  {key:36s}: n={res['n_in']:4d}/{res['n_out']:4d}, "
+            f"ratio={res['ratio']:.3f} [{res['ci95'][0]:.3f}, {res['ci95'][1]:.3f}] (p={res['p_le_1']:.4g})",
+            "SUCCESS",
+        )
+
+    # Radial vs tangential conservation on 4-channel-vetoed deep sample
+    c4 = cs[clean_4ch].copy()
+    c4_in = c4[c4["sep_AU"] < 1000.0]
+    c4_out = c4[c4["sep_AU"] >= 10000.0]
+    rad_res = boot_ratio(
+        c4_in["vt_rad_any"].to_numpy(float), c4_in["sig_1d_any"].to_numpy(float),
+        c4_out["vt_rad_any"].to_numpy(float), c4_out["sig_1d_any"].to_numpy(float),
+        rng,
+    )
+    tan_res = boot_ratio(
+        c4_in["vt_tan_any"].to_numpy(float), c4_in["sig_1d_any"].to_numpy(float),
+        c4_out["vt_tan_any"].to_numpy(float), c4_out["sig_1d_any"].to_numpy(float),
+        rng,
+    )
+    isotropy = {
+        "radial_ratio": rad_res["ratio"],
+        "tangential_ratio": tan_res["ratio"],
+        "rad_over_tan": float(rad_res["ratio"] / tan_res["ratio"]),
+    }
+    print_status(
+        f"  4-channel-vetoed radial/tangential isotropy: R_rad={rad_res['ratio']:.3f}, "
+        f"R_tan={tan_res['ratio']:.3f}, R_rad/R_tan={isotropy['rad_over_tan']:.3f}",
+        "INFO",
+    )
+
+    # =========================================================================
+    # 5. DEEP EQUAL-DISTANCE VERTICAL GALACTIC |Z| DISCRIMINATOR vs MOND+EFE
+    # =========================================================================
+    def eval_z_split(sub_df, d_lo, d_hi, z_lo_cut=100.0, z_hi_cut=150.0, label=""):
+        ed = sub_df[(sub_df["dist_pc"] >= d_lo) & (sub_df["dist_pc"] < d_hi)].copy()
+        ed_out = ed[ed["sep_AU"] >= 10000.0]
+        ed_in = ed[ed["sep_AU"] < 1000.0]
+
+        lo_out = ed_out[ed_out["abs_z_pc"] < z_lo_cut]
+        hi_out = ed_out[ed_out["abs_z_pc"] > z_hi_cut]
+        lo_in = ed_in[ed_in["abs_z_pc"] < z_lo_cut]
+        hi_in = ed_in[ed_in["abs_z_pc"] > z_hi_cut]
+
+        out_res = boot_diff(
+            lo_out["vt_any"].to_numpy(float), lo_out["sig_any"].to_numpy(float),
+            hi_out["vt_any"].to_numpy(float), hi_out["sig_any"].to_numpy(float),
+            rng,
+        )
+        in_res = boot_diff(
+            lo_in["vt_any"].to_numpy(float), lo_in["sig_any"].to_numpy(float),
+            hi_in["vt_any"].to_numpy(float), hi_in["sig_any"].to_numpy(float),
+            rng,
+        ) if (len(lo_in) >= 20 and len(hi_in) >= 20) else None
+
+        # Forward model predictions on the exact same distance slice (zero free params)
+        resp = step031.EmbeddedResponse()
+        tpl = step035.build_orbital_templates(200_000, alpha_e=1.0, circular=False, seed=RANDOM_SEED + 77)
+        dist_arr = ed["dist_pc"].to_numpy(float)
+        scale_arr = 4.740470463533349e-3 * dist_arr
+        dpm_vra = ed["pmra_error1"].to_numpy(float) ** 2 + ed["pmra_error2"].to_numpy(float) ** 2
+        dpm_vdec = ed["pmdec_error1"].to_numpy(float) ** 2 + ed["pmdec_error2"].to_numpy(float) ** 2
+        dpm_cov = (
+            ed["pmra_pmdec_corr1"].fillna(0.0).to_numpy(float)
+            * ed["pmra_error1"].to_numpy(float) * ed["pmdec_error1"].to_numpy(float)
+            + ed["pmra_pmdec_corr2"].fillna(0.0).to_numpy(float)
+            * ed["pmra_error2"].to_numpy(float) * ed["pmdec_error2"].to_numpy(float)
+        )
+        c11 = np.maximum(dpm_vra * scale_arr * scale_arr, 1e-30)
+        c22 = np.maximum(dpm_vdec * scale_arr * scale_arr, 1e-30)
+        maxcov = 0.999 * np.sqrt(c11 * c22)
+        c12 = np.clip(dpm_cov * scale_arr * scale_arr, -maxcov, maxcov)
+        l11 = np.sqrt(c11)
+        l21 = c12 / l11
+        l22 = np.sqrt(np.maximum(c22 - l21 * l21, 0.0))
+        z_arr = ed["abs_z_pc"].to_numpy(float)
+        car = {
+            "sep": ed["sep_AU"].to_numpy(float),
+            "vcirc": ed["v_circ_any"].to_numpy(float),
+            "sig_vt": ed["sig_any"].to_numpy(float),
+            "l11": l11,
+            "l21": l21,
+            "l22": l22,
+            "drv_err": np.hypot(ed["radial_velocity_error1"].to_numpy(float), ed["radial_velocity_error2"].to_numpy(float)),
+            "m1": ed["mass1_flame_any"].to_numpy(float),
+            "m2": ed["mass2_flame_any"].to_numpy(float),
+            "mtot": ed["mass_total_flame_any"].to_numpy(float),
+            "z_pc": z_arr,
+            "dist": dist_arr,
+            "g_N": ed["g_N_any"].to_numpy(float),
+            "g_ext": step035.mcmillan_g_ext_si(z_arr),
+        }
+        rstar = step031.rstar_au(car["mtot"])
+        u0_mid_anchor = getattr(step035, "U0_MIDPLANE_DR3_ANCHORED", 0.35)
+        z_anchor_pc = getattr(step035, "Z_ANCHOR_PC", 47.0)
+        u0_p67 = step032.u0_density_mapping(car["z_pc"], 2.0 / 3.0, u0_mid_anchor, z_anchor_pc)
+        u0_p50 = step032.u0_density_mapping(car["z_pc"], 0.5, u0_mid_anchor, z_anchor_pc)
+        m_out_arr = (ed["sep_AU"] >= 10000.0).to_numpy()
+        m_lo_arr = m_out_arr & (ed["abs_z_pc"] < z_lo_cut).to_numpy()
+        m_hi_arr = m_out_arr & (ed["abs_z_pc"] > z_hi_cut).to_numpy()
+
+        def sim_dz(boost_fn, seed_off):
+            s = step035.simulate_full_model(
+                car, tpl, boost_fn, step035.SEP_EDGES, step035.GN_EDGES, n_real=96, triple_frac=0.0,
+                seed=RANDOM_SEED + seed_off
+            )
+            r_l = float(np.sqrt(np.maximum(np.mean(s["pair_mean_x2"][m_lo_arr]), 1e-8)))
+            r_h = float(np.sqrt(np.maximum(np.mean(s["pair_mean_x2"][m_hi_arr]), 1e-8)))
+            return {"low_z_rms": r_l, "high_z_rms": r_h, "diff": r_h - r_l}
+
+        pred_tep_p67 = sim_dz(
+            lambda c, r3: np.sqrt(1.0 + 2.0 * step035.y_oriented_screened_vec(resp, np.maximum(r3 / rstar, 1e-4), u0_p67)),
+            201,
+        )
+        pred_tep_p50 = sim_dz(
+            lambda c, r3: np.sqrt(1.0 + 2.0 * step035.y_oriented_screened_vec(resp, np.maximum(r3 / rstar, 1e-4), u0_p50)),
+            202,
+        )
+        pred_mond_rar = sim_dz(
+            lambda c, r3: step035.mond_efe_velocity_boost(
+                G_SI * (c["mtot"] * M_SUN) / ((r3 * AU_M) ** 2), c["g_ext"], kind="rar", include_dilation=True
+            ),
+            203,
+        )
+
+        # Chi2 separation between TEP and MOND+EFE on this single channel
+        se = max(out_res["se"], 1e-6)
+        chi2_tep = ((out_res["diff"] - pred_tep_p67["diff"]) / se) ** 2
+        chi2_mond = ((out_res["diff"] - pred_mond_rar["diff"]) / se) ** 2
+        chi2_newt = (out_res["diff"] / se) ** 2
+
+        out_dict = {
+            "dist_range_pc": [d_lo, d_hi],
+            "median_dist_low_z_pc": float(lo_out["dist_pc"].median()),
+            "median_dist_high_z_pc": float(hi_out["dist_pc"].median()),
+            "median_sep_low_z_au": float(lo_out["sep_AU"].median()),
+            "median_sep_high_z_au": float(hi_out["sep_AU"].median()),
+            "median_mass_low_z_msun": float(lo_out["mass_total_flame_any"].median()),
+            "median_mass_high_z_msun": float(hi_out["mass_total_flame_any"].median()),
+            "n_outliers_gt1p5_low_z": int((lo_out["vt_any"] >= 1.5).sum()),
+            "n_outliers_gt1p5_high_z": int((hi_out["vt_any"] >= 1.5).sum()),
+            "outer_ge10kAU": out_res,
+            "inner_lt1kAU_null_control": in_res,
+            "predictions": {
+                "tep_3d_galactic_p67": pred_tep_p67,
+                "tep_3d_galactic_p50": pred_tep_p50,
+                "mond_efe_rar": pred_mond_rar,
+            },
+            "single_channel_chi2": {
+                "tep_p67": float(chi2_tep),
+                "mond_rar": float(chi2_mond),
+                "newton": float(chi2_newt),
+                "delta_chi2_mond_minus_tep": float(chi2_mond - chi2_tep),
+            },
+        }
+        print_status(
+            f"  |Z| test [{label}] d=[{d_lo},{d_hi}] pc: "
+            f"n_lo={out_res['n_low']} (d={out_dict['median_dist_low_z_pc']:.0f}pc, rms={out_res['rms_low']:.3f}) vs "
+            f"n_hi={out_res['n_high']} (d={out_dict['median_dist_high_z_pc']:.0f}pc, rms={out_res['rms_high']:.3f}) | "
+            f"Delta={out_res['diff']:+.3f} +/- {out_res['se']:.3f} (p_1s={out_res['p_one_sided_gt0']:.4f}) | "
+            f"TEP={pred_tep_p67['diff']:+.3f}, MOND={pred_mond_rar['diff']:+.3f} "
+            f"(dChi2 MOND-TEP={chi2_mond - chi2_tep:+.2f})",
+            "SUCCESS",
+        )
+        return out_dict
+
+    z_tests = {
+        "eqdist_200_450pc_all_flame": eval_z_split(cs, 200.0, 450.0, label="200-450pc all FLAME"),
+        "eqdist_200_450pc_4ch_vetoed": eval_z_split(c4, 200.0, 450.0, label="200-450pc 4ch-vetoed"),
+        "eqdist_200_450pc_4ch_vetoed_bound_core": eval_z_split(
+            c4[c4["vt_any"] < 1.5], 200.0, 450.0, label="200-450pc 4ch-vetoed vt<1.5"
+        ),
+        "eqdist_150_500pc_4ch_vetoed": eval_z_split(c4, 150.0, 500.0, label="150-500pc 4ch-vetoed"),
+    }
+
+    # Monotonic 3-bin vertical |Z| gradient in 4ch-vetoed 200-450 pc outer binaries
+    ed_4ch_out = c4[(c4["dist_pc"] >= 200.0) & (c4["dist_pc"] < 450.0) & (c4["sep_AU"] >= 10000.0)]
+    z_bins_3 = []
+    for zlo, zhi, lbl in [(0.0, 80.0, "<80 pc"), (80.0, 160.0, "80-160 pc"), (160.0, 1000.0, ">160 pc")]:
+        bsub = ed_4ch_out[(ed_4ch_out["abs_z_pc"] >= zlo) & (ed_4ch_out["abs_z_pc"] < zhi)]
+        vv = bsub["vt_any"].to_numpy(float)
+        ss = bsub["sig_any"].to_numpy(float)
+        rb = rng.integers(0, len(vv), (3000, len(vv)))
+        r_b = np.sqrt(np.maximum(np.mean(vv[rb] ** 2 - ss[rb] ** 2, axis=1), 1e-8))
+        z_bins_3.append({
+            "label": lbl,
+            "n": int(len(bsub)),
+            "median_z_pc": float(bsub["abs_z_pc"].median()),
+            "median_dist_pc": float(bsub["dist_pc"].median()),
+            "rms": rms_noise_corr(vv, ss),
+            "err": float(np.std(r_b, ddof=1)),
+        })
+    print_status(
+        "  3-bin equal-distance (200-450 pc) vertical gradient: "
+        + ", ".join(f"{b['label']}: {b['rms']:.3f}+/-{b['err']:.3f} (n={b['n']})" for b in z_bins_3),
+        "INFO",
+    )
+
+    # =========================================================================
+    # 6. SAVE SUMMARY & PUBLICATION FIGURE
+    # =========================================================================
+    summary = {
+        "sample": {
+            "n_total_confirmed_flame": int(len(cs)),
+            "n_inner_lt1k": n_in_all,
+            "n_mid_1_10k": n_mid_all,
+            "n_outer_ge10k": n_out_all,
+            "n_new_g15p5_wide_confirmed": n_ext_confirmed,
+            "n_4ch_vetoed_total": int(len(c4)),
+        },
+        "apxp_vs_aprvs_mass_xval": mass_xval,
+        "multiplicity_66m_4ch_census": mult_census,
+        "accel_66m_sensitivity": accel_sensitivity,
+        "purity_battery": purity_tests,
+        "radial_tangential_isotropy_4ch": isotropy,
+        "vertical_z_discriminator": z_tests,
+        "vertical_z_3bin_gradient_200_450pc": z_bins_3,
+    }
+    out_json = PROJECT_ROOT / "results" / "outputs" / "step_036_deep_apxp_multiplicity_summary.json"
+    out_json.write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    print_status(f"Saved Step 036 summary to {out_json}", "SUCCESS")
+
+    # 2x2 diagnostic figure
+    fig, axes = plt.subplots(2, 2, figsize=(13.0, 9.6), dpi=200)
+    plt.rcParams.update({"font.size": 10})
+
+    # (a) AP-XP vs AP-RVS FLAME mass cross-validation
+    ax = axes[0, 0]
+    ax.hexbin(ov["mass_flame_spec"], ov["mass_flame"], gridsize=45, cmap="Blues", mincnt=1, extent=(0.4, 2.2, 0.4, 2.2))
+    ax.plot([0.4, 2.2], [0.4, 2.2], "k--", lw=1.2, label="1:1 identity")
+    ax.set_xlabel(r"Gaia DR4 `ap_rvs` $M_{\rm FLAME,spec}$ ($M_\odot$)")
+    ax.set_ylabel(r"Gaia DR4 `ap_xp` $M_{\rm FLAME}$ ($M_\odot$)")
+    ax.set_title(f"(a) FLAME Mass Cross-Validation ($N={len(ov):,}$ stars)")
+    ax.text(
+        0.04, 0.94,
+        f"Median ratio = {mass_xval['median_ratio_xp_over_spec']:.4f}\n"
+        f"MAD scatter = {mass_xval['mad_sigma_ratio']:.4f}\n"
+        f"Pearson $r$ = {mass_xval['pearson_r']:.4f}",
+        transform=ax.transAxes, va="top", fontsize=9,
+        bbox=dict(boxstyle="round", facecolor="white", alpha=0.9, edgecolor="#cccccc"),
+    )
+    ax.legend(loc="lower right", frameon=True, fontsize=8.5)
+    ax.grid(alpha=0.25)
+
+    # (b) 66-month 4-channel multiplicity incidence (inner vs outer)
+    ax = axes[0, 1]
+    ch_keys = ["nss_acceleration_astro", "nss_two_body_orbit", "rvs_two_body_orbit", "all_source_rvs_SB2", "union_all_4_channels"]
+    ch_lbls = ["NSS\nAccel.", "NSS\n2-Body", "RVS\n2-Body", "RVS\nSB2", "Union\n(All 4)"]
+    x = np.arange(len(ch_keys))
+    w = 0.36
+    vals_in = [100.0 * mult_census[k]["inner_frac"] for k in ch_keys]
+    vals_out = [100.0 * mult_census[k]["outer_frac"] for k in ch_keys]
+    ax.bar(x - w / 2, vals_in, w, color="#4c78a8", label=f"Inner $<1$ kAU ($n={n_in_all:,}$)")
+    ax.bar(x + w / 2, vals_out, w, color="#e45756", label=f"Outer $\\geq 10$ kAU ($n={n_out_all:,}$)")
+    for i, (vi, vo) in enumerate(zip(vals_in, vals_out)):
+        ax.text(i - w / 2, vi + 0.15, f"{vi:.1f}%", ha="center", va="bottom", fontsize=8)
+        ax.text(i + w / 2, vo + 0.15, f"{vo:.1f}%", ha="center", va="bottom", fontsize=8)
+    ax.set_xticks(x)
+    ax.set_xticklabels(ch_lbls)
+    ax.set_ylabel("Flagged Binary Fraction (%)")
+    ax.set_title("(b) Empirical 66-Month Gaia DR4 Multiplicity Census")
+    ax.set_ylim(0, max(max(vals_in), max(vals_out)) * 1.28)
+    ax.legend(frameon=True, fontsize=8.5)
+    ax.grid(axis="y", alpha=0.25)
+
+    # (c) 11-fold maximum-purity boost battery
+    ax = axes[1, 0]
+    p_keys = [
+        ("all_deep_flame", "All Deep FLAME\n(3D persp. corr.)"),
+        ("pure_apxp_mass_only", "Pure `ap_xp`\nMass Only"),
+        ("veto_all_4ch_66m_multiplicity", "4-Channel 66m\nMult. Vetoed"),
+        ("eleven_fold_maximum_purity", "11-Fold Max.\nPurity Veto"),
+        ("zero_outlier_bound_core_4ch_vetoed", "Bound Core\n($\\tilde{v}<1.5$, 4ch)"),
+    ]
+    y_pos = np.arange(len(p_keys))
+    ratios = [purity_tests[k]["ratio"] for k, _ in p_keys]
+    err_lo = [purity_tests[k]["ratio"] - purity_tests[k]["ci95"][0] for k, _ in p_keys]
+    err_hi = [purity_tests[k]["ci95"][1] - purity_tests[k]["ratio"] for k, _ in p_keys]
+    ax.axvline(1.0, color="#666666", ls="--", lw=1.2, label="Newtonian null (1.00)")
+    ax.axvline(1.18, color="#2ca02c", ls=":", lw=1.4, label="3D-Galactic TEP PDE (~1.18)")
+    ax.errorbar(ratios, y_pos, xerr=[err_lo, err_hi], fmt="o", color="#1f4e79", capsize=4, lw=1.8, ms=7)
+    for i, (k, _) in enumerate(p_keys):
+        r = purity_tests[k]
+        ax.text(r["ci95"][1] + 0.008, i, f"{r['ratio']:.3f} ($n={r['n_out']}$)", va="center", fontsize=8.5)
+    ax.set_yticks(y_pos)
+    ax.set_yticklabels([lbl for _, lbl in p_keys])
+    ax.set_xlabel(r"Outer ($\geq 10$ kAU) / Inner ($<1$ kAU) Noise-Corrected RMS Ratio")
+    ax.set_title("(c) Deep FLAME & 11-Fold Multiplicity-Vetoed Boost")
+    ax.set_xlim(0.95, 1.38)
+    ax.invert_yaxis()
+    ax.legend(loc="lower right", frameon=True, fontsize=8)
+    ax.grid(axis="x", alpha=0.25)
+
+    # (d) Equal-distance vertical |Z| gradient & opposite-sign MOND+EFE discriminator
+    ax = axes[1, 1]
+    z_meds = [b["median_z_pc"] for b in z_bins_3]
+    z_rms = [b["rms"] for b in z_bins_3]
+    z_err = [b["err"] for b in z_bins_3]
+    ax.errorbar(z_meds, z_rms, yerr=z_err, fmt="s-", color="#1f4e79", lw=2.0, ms=7, capsize=4, label="Gaia DR4 (200–450 pc, 4ch vetoed)")
+    for b in z_bins_3:
+        ax.annotate(f"n={b['n']}", (b["median_z_pc"], b["rms"] + b["err"] + 0.012), ha="center", fontsize=8.5)
+
+    z4 = z_tests["eqdist_200_450pc_4ch_vetoed"]
+    # Anchor model lines at lowest-Z bin for visual slope comparison
+    z_x = np.array([z_meds[0], z_meds[-1]])
+    y0 = z_rms[0]
+    ax.plot(z_x, [y0, y0 + z4["predictions"]["tep_3d_galactic_p67"]["diff"]], "--", color="#2ca02c", lw=2.0,
+            label=f"3D-Galactic TEP ($p=2/3$): $\\Delta={z4['predictions']['tep_3d_galactic_p67']['diff']:+.3f}$")
+    ax.plot(z_x, [y0, y0 + z4["predictions"]["mond_efe_rar"]["diff"]], ":", color="#d62728", lw=2.2,
+            label=f"MOND+EFE (RAR): $\\Delta={z4['predictions']['mond_efe_rar']['diff']:+.3f}$")
+    ax.set_xlabel(r"Galactic Vertical Height $|Z|$ (pc)")
+    ax.set_ylabel(r"Outer ($\geq 10$ kAU) Noise-Corrected $\tilde{v}_{\rm rms}$")
+    ax.set_title("(d) Equal-Distance Vertical $|Z|$ Discriminator vs. MOND+EFE")
+    ax.text(
+        0.04, 0.94,
+        f"200–450 pc (4ch vetoed): $\\Delta={z4['outer_ge10kAU']['diff']:+.3f}\\pm{z4['outer_ge10kAU']['se']:.3f}$\n"
+        f"$p_{{\\rm 1s}}={z4['outer_ge10kAU']['p_one_sided_gt0']:.4f}$ ($n={z4['outer_ge10kAU']['n_low']}/{z4['outer_ge10kAU']['n_high']}$)\n"
+        f"150–500 pc: $\\Delta={z_tests['eqdist_150_500pc_4ch_vetoed']['outer_ge10kAU']['diff']:+.3f}$ ($p_{{\\rm 1s}}={z_tests['eqdist_150_500pc_4ch_vetoed']['outer_ge10kAU']['p_one_sided_gt0']:.4f}$)",
+        transform=ax.transAxes, va="top", fontsize=8.5,
+        bbox=dict(boxstyle="round", facecolor="white", alpha=0.92, edgecolor="#cccccc"),
+    )
+    ax.legend(loc="lower right", frameon=True, fontsize=8)
+    ax.grid(alpha=0.25)
+
+    plt.tight_layout()
+    fig_path = PROJECT_ROOT / "results" / "figures" / "step_036_deep_apxp_multiplicity_and_z.png"
+    fig.savefig(fig_path, dpi=200)
+    plt.close(fig)
+    print_status(f"Saved Step 036 figure to {fig_path}", "SUCCESS")
+
+
+if __name__ == "__main__":
+    log_dir = PROJECT_ROOT / "logs"
+    log_dir.mkdir(parents=True, exist_ok=True)
+    logger = TEPLogger("step_036", str(log_dir / "step_036_deep_apxp_multiplicity_and_z.log"))
+    set_step_logger(logger)
+    run_step_036()

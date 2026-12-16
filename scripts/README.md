@@ -47,7 +47,7 @@ The pipeline consists of 6 blocks spanning the full TEP-DR4 scope:
 - `step_008_injection_recovery.py` — Injection-recovery tests for signal robustness
 - `step_009_advanced_diagnostics.py` — Advanced diagnostics (fine |Z| stratification, triple contamination, self-screening)
 
-### Block Ib: Stratified DR4 Validation (Steps 026-035)
+### Block Ib: Stratified DR4 Validation (Steps 026-036)
 - `step_026_selection_function_correction.py` — strict/posterior/unweighted chance-alignment selection-function comparison
 - `step_027_second_moment_screening.py` — noise-corrected second-moment screening estimator with inverse-probability design weights
 - `step_028_rv_confirmation.py` — independent radial-velocity confirmation with local sky-shuffle false-pass control and purity/variability subset audits
@@ -57,7 +57,8 @@ The pipeline consists of 6 blocks spanning the full TEP-DR4 scope:
 - `step_032_environmental_forward_control.py` — environmental/mass-mixture embedded forward control comparing corpus density-scaled $u_0(|Z|)$ against Step 029 onset profiles
 - `step_033_expanded_rv_and_spectroscopic_calibration.py` — expanded 21,924-pair bright RV validation (3,633 RV-confirmed binaries), Gaia DR4 `ap_rvs` spectroscopic metallicity & `mass_flame_spec` validation, 66-month `nss_acceleration_astro` binary veto, and direct RV-confirmed environmental $|Z|$ test
 - `step_034_dr4_epoch_acceleration_census.py` — full-archive Gaia DR4 66-month acceleration census across 1,966,371 `vari_agn` QSOs and `nss_acceleration_astro`
-- `step_035_multimodel_dr4_validation.py` — exact 3D spherical perspective-corrected spectroscopic-mass RV validation: full 8-bin separation and $g_N$ profiles, radial/tangential conservation, fixed-$\theta$ control, strict seven-cut purity intersection, mass-split $g_N$ collapse, opposite-sign $|Z|$ MOND+EFE comparison, and unified 10-dof zero-free-parameter joint model comparison
+- `step_035_multimodel_dr4_validation.py` — exact 3D spherical perspective-corrected spectroscopic-mass RV validation: full 8-bin separation and $g_N$ profiles, radial/tangential conservation, fixed-$\theta$ control, strict seven-cut purity intersection, mass-split $g_N$ collapse, opposite-sign $|Z|$ MOND+EFE comparison, and strictly non-overlapping 9-bin joint model comparison
+- `step_036_deep_dr4_apxp_multiplicity_and_z_test.py` — deep Gaia DR4 `ap_xp` FLAME-mass expansion (4,374 RV-confirmed binaries), empirical 66-month 4-channel multiplicity census (`nss_acceleration_astro`, `nss_two_body_orbit`, `rvs_two_body_orbit`, RVS SB2), 11-fold maximum-purity test, and enlarged equal-distance vertical $|Z|$ gradient
 
 The canonical DR4 validation sample is the inverse-probability-stratified wide-angle parent-candidate sample. When `gaia_dr4_wide_binaries_strat50k.parquet` is present and `TEP_DR4_RUN_TAG` is unset, the master runner automatically uses `_strat` output tags so stratified validation outputs do not overwrite legacy exploratory outputs.
 

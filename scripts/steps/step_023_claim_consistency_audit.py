@@ -64,6 +64,7 @@ def run_claim_consistency_audit():
         "step_033_expanded_rv_summary.json",
         "step_034_dr4_epoch_acceleration_census.json",
         "step_035_multimodel_dr4_validation_summary.json",
+        "step_036_deep_apxp_multiplicity_summary.json",
     ]
     missing = [name for name in required_files if not (OUTPUTS / name).exists()]
     if missing:
@@ -88,6 +89,7 @@ def run_claim_consistency_audit():
     s033 = json.loads(read_text(OUTPUTS / "step_033_expanded_rv_summary.json"))
     s034 = json.loads(read_text(OUTPUTS / "step_034_dr4_epoch_acceleration_census.json"))
     s035 = json.loads(read_text(OUTPUTS / "step_035_multimodel_dr4_validation_summary.json"))
+    s036 = json.loads(read_text(OUTPUTS / "step_036_deep_apxp_multiplicity_summary.json"))
 
     manuscript_source = "\n".join(
         read_text(path) for path in sorted(COMPONENTS.glob("*.html"))
@@ -244,21 +246,54 @@ def run_claim_consistency_audit():
 
     # 9f. Multi-model & conservation DR4 validation present (Step 035)
     n_s35 = f"{int(s035['sample']['n_total']):,}"
-    c2_newt_10 = f"{s035['joint_nonoverlapping_10dof']['newton_thermal']['chi2_total_10dof']:.2f}"
-    c2_tep_10 = f"{s035['joint_nonoverlapping_10dof']['tep_3d_galactic_p67']['chi2_total_10dof']:.2f}"
-    sig_newt = f"{s035['bayes_factors_tep_over_competitors']['newton_thermal']['sigma_equivalent']:.2f}"
+    c2_newt_9 = f"{s035['joint_nonoverlapping_9bin']['newton_thermal']['chi2_total_9bin']:.2f}"
+    c2_tep_9 = f"{s035['joint_nonoverlapping_9bin']['tep_3d_galactic_p50']['chi2_total_9bin']:.2f}"
     iso_rt = f"{s035['radial_tangential_conservation']['isotropy_ratio_rad_over_tan']['observed']:.3f}"
-    max_pure = f"{s035['purity_battery']['seven_fold_maximum_purity']['rms_ratio']:.3f}"
+    nss_rat = f"{s035['purity_battery']['full_dr4_nss_veto']['rms_ratio']:.3f}"
+    d450_rat = f"{s035['distance_shells']['d_lt_450pc_matched']['rms_ratio']:.3f}"
     add_check(
         rows,
         "multimodel_dr4_validation_present",
         n_s35 in manuscript_source
-        and c2_newt_10 in manuscript_source
-        and c2_tep_10 in manuscript_source
-        and sig_newt in manuscript_source
+        and c2_newt_9 in manuscript_source
+        and c2_tep_9 in manuscript_source
         and iso_rt in manuscript_source
-        and max_pure in manuscript_source,
-        f"expected N={n_s35}, chi2_10={c2_newt_10}/{c2_tep_10} ({sig_newt} sigma), R_rad/R_tan={iso_rt}, 7-cut={max_pure}",
+        and nss_rat in manuscript_source
+        and d450_rat in manuscript_source
+        and "1.169" not in manuscript_source,
+        f"expected N={n_s35}, disjoint 9-bin chi2={c2_newt_9}/{c2_tep_9}, R_rad/R_tan={iso_rt}, NSS={nss_rat}, d<450={d450_rat}, no alpha_sat conflation",
+    )
+
+    # 9g. Deep AP-XP FLAME expansion & 4-channel 66-month multiplicity census present (Step 036)
+    n_s36 = f"{int(s036['sample']['n_total_confirmed_flame']):,}"
+    r_4ch = f"{s036['purity_battery']['veto_all_4ch_66m_multiplicity']['ratio']:.3f}"
+    r_11f = f"{s036['purity_battery']['eleven_fold_maximum_purity']['ratio']:.3f}"
+    r_bc36 = f"{s036['purity_battery']['zero_outlier_bound_core_4ch_vetoed']['ratio']:.3f}"
+    f_in4 = f"{100.0 * s036['multiplicity_66m_4ch_census']['union_all_4_channels']['inner_frac']:.2f}"
+    f_out4 = f"{100.0 * s036['multiplicity_66m_4ch_census']['union_all_4_channels']['outer_frac']:.2f}"
+    add_check(
+        rows,
+        "deep_apxp_multiplicity_and_z_present",
+        n_s36 in manuscript_source
+        and r_4ch in manuscript_source
+        and r_11f in manuscript_source
+        and r_bc36 in manuscript_source
+        and f_in4 in manuscript_source
+        and f_out4 in manuscript_source,
+        f"expected N={n_s36}, 4ch_veto={r_4ch}, 11-fold={r_11f}, bound_core={r_bc36}, mult={f_in4}%/{f_out4}%",
+    )
+
+    # 9h. Cross-scale Solar System screening curve constraint & 5.37M qso_candidates check present
+    n_qso_cand = f"{int(s034['qso_candidates_total_count']):,}"
+    n_qso_cand_acc = f"{int(s034['qso_candidates_nss_acceleration']['n_qso_candidates_with_nss_accel']):,}"
+    add_check(
+        rows,
+        "cross_scale_solar_curve_and_qso_candidates_present",
+        n_qso_cand in manuscript_source
+        and n_qso_cand_acc in manuscript_source
+        and "4.34" in manuscript_source
+        and "835" in manuscript_source,
+        f"expected qso_candidates={n_qso_cand} ({n_qso_cand_acc} accel) and Solar System naive n=2 floor 4.34e-10 / PDE 835 AU documented",
     )
 
     # 10. Rebuilt markdown matches core DR4 claims
