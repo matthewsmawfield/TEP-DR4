@@ -71,24 +71,30 @@ class HTMLToMarkdownConverter {
         html = html.replace(/<!--[\s\S]*?-->/g, '');
         html = html.replace(/<nav\b[\s\S]*?<\/nav>/gi, '');
         html = html.replace(/<div[^>]*class=["']manuscript-section[^"']*["'][^>]*data-section=["']([^"']*)["'][^>]*>/gi, '\n\n## $1\n\n');
-        html = html.replace(/<div[^>]*class=["'][^"']*equation[^"']*["'][^>]*>\s*([\s\S]*?)\s*<\/div>/gi, '\n\n$1\n\n');
+        const equations = [];
+        html = html.replace(/<div[^>]*class=["'][^"']*equation[^"']*["'][^>]*>\s*([\s\S]*?)\s*<\/div>/gi, (_, eq) => {
+            const idx = equations.push(this.decodeEntities(eq.trim())) - 1;
+            return `\n\n@@@EQUATION_${idx}@@@\n\n`;
+        });
 
-        html = html.replace(/<pre[^>]*>\s*<code(?: class=["']language-([^"']+)["'])?[^>]*>([\s\S]*?)<\/code>\s*<\/pre>/gi, (match, lang, code) => {
+        const codeBlocks = [];
+        html = html.replace(/<pre[^>]*>\s*<code(?: class=["']language-([^"']+)["'])?[^>]*>([\s\S]*?)<\/code>\s*<\/pre>/gi, (_, lang, code) => {
             const language = (lang || '').trim();
             const decodedCode = this.decodeEntities(code).replace(/\n+$/g, '');
-            return `\n\n@@@CODEBLOCK_START:${language}@@@\n${decodedCode}\n@@@CODEBLOCK_END@@@\n\n`;
+            const idx = codeBlocks.push({ language, code: decodedCode }) - 1;
+            return `\n\n@@@CODEBLOCK_${idx}@@@\n\n`;
+        });
+        html = html.replace(/<pre(?![^>]*class=["'][^"']*equation)[^>]*>([\s\S]*?)<\/pre>/gi, (_, code) => {
+            const decodedCode = this.decodeEntities(code).replace(/^\n+|\n+$/g, '');
+            const idx = codeBlocks.push({ language: '', code: decodedCode }) - 1;
+            return `\n\n@@@CODEBLOCK_${idx}@@@\n\n`;
         });
 
         html = html.replace(/<table[^>]*>[\s\S]*?<\/table>/gi, (match) => this.tableToMarkdown(match));
 
-        html = html.replace(/<h1[^>]*>([\s\S]*?)<\/h1>/gi, '\n# $1\n\n');
-        html = html.replace(/<h2[^>]*>([\s\S]*?)<\/h2>/gi, '\n## $1\n\n');
-        html = html.replace(/<h3[^>]*>([\s\S]*?)<\/h3>/gi, '\n### $1\n\n');
-        html = html.replace(/<h4[^>]*>([\s\S]*?)<\/h4>/gi, '\n#### $1\n\n');
-        html = html.replace(/<h5[^>]*>([\s\S]*?)<\/h5>/gi, '\n##### $1\n\n');
-        html = html.replace(/<h6[^>]*>([\s\S]*?)<\/h6>/gi, '\n###### $1\n\n');
+        html = html.replace(/<h([1-6])[^>]*>([\s\S]*?)<\/h\1>/gi, (_, level, content) => `\n${'#'.repeat(Number(level))} ${content.replace(/\s+/g, ' ').trim()}\n\n`);
 
-        html = html.replace(/\s*<figcaption[^>]*>([\s\S]*?)<\/figcaption>\s*/gi, '\n\n$1\n\n');
+        html = html.replace(/\s*<figcaption[^>]*>([\s\S]*?)<\/figcaption>\s*/gi, (_, content) => `\n\n${content.replace(/\s+/g, ' ').trim()}\n\n`);
         html = html.replace(/\s*<figure[^>]*>([\s\S]*?)<\/figure>\s*/gi, '\n\n$1\n\n');
 
         html = html.replace(/\s*<img[^>]+>\s*/gi, (tag) => {
@@ -100,8 +106,8 @@ class HTMLToMarkdownConverter {
             return src ? `\n\n![${alt}](${src})\n\n` : '';
         });
 
-        html = html.replace(/<blockquote[^>]*>([\s\S]*?)<\/blockquote>/gi, '\n> $1\n\n');
-        html = html.replace(/<p[^>]*>([\s\S]*?)<\/p>\s*/gi, '\n\n$1\n\n');
+        html = html.replace(/<blockquote[^>]*>([\s\S]*?)<\/blockquote>/gi, (_, content) => `\n> ${content.replace(/\s+/g, ' ').trim()}\n\n`);
+        html = html.replace(/<p[^>]*>([\s\S]*?)<\/p>\s*/gi, (_, content) => `\n\n${content.replace(/\s+/g, ' ').trim()}\n\n`);
 
         html = html.replace(/<(strong|b)[^>]*>([\s\S]*?)<\/(strong|b)>/gi, '**$2**');
         html = html.replace(/<(em|i)[^>]*>([\s\S]*?)<\/(em|i)>/gi, '*$2*');
@@ -109,7 +115,7 @@ class HTMLToMarkdownConverter {
 
         html = html.replace(/<(ol|ul)[^>]*>\s*/gi, '\n\n');
         html = html.replace(/<\/(ol|ul)>\s*/gi, '\n\n');
-        html = html.replace(/<li[^>]*>([\s\S]*?)<\/li>\s*/gi, '- $1\n');
+        html = html.replace(/<li[^>]*>([\s\S]*?)<\/li>\s*/gi, (_, content) => `- ${content.replace(/\s+/g, ' ').trim()}\n`);
         html = html.replace(/<br\s*\/?>/gi, '\n');
         html = html.replace(/<hr\s*\/?>/gi, '\n---\n');
 
@@ -117,11 +123,14 @@ class HTMLToMarkdownConverter {
         html = html.replace(/<sup[^>]*>([\s\S]*?)<\/sup>/gi, '<sup>$1</sup>');
         html = html.replace(/<\/?(?!sub|sup)[a-zA-Z][^>]*>/g, '');
         html = this.decodeEntities(html);
-        html = html.replace(/@@@CODEBLOCK_START:([^@]*)@@@[\r\n]+([\s\S]*?)[\r\n]+@@@CODEBLOCK_END@@@/g, (match, lang, code) => {
-            const language = lang.trim();
+        html = html.replace(/^[ \t]+/gm, '');
+        html = html.replace(/(^- .+\n)(?!(?:- |\n|$))/gm, '$1\n');
+
+        html = html.replace(/@@@EQUATION_(\d+)@@@/g, (_, idx) => equations[Number(idx)]);
+        html = html.replace(/@@@CODEBLOCK_(\d+)@@@/g, (_, idx) => {
+            const { language, code } = codeBlocks[Number(idx)];
             return `\n\n\`\`\`${language}\n${code}\n\`\`\`\n\n`;
         });
-        html = html.replace(/(^- .+\n)(?!(?:- |\n|$))/gm, '$1\n');
 
         html = html.replace(/^[ \t]+$/gm, '');
         html = html.replace(/[ \t]+$/gm, '');

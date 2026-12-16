@@ -12,7 +12,7 @@ Gaia Data Release 4 (66 months of astrometry, expanded radial velocities, spectr
 
 First, confirming wide binaries solely via scale-free DR4 radial velocities and parallaxes ($\ge 96.5\%$–$99.1\%$ purity from local sky-shuffle controls) removes the proper-motion circularity of $R_{\rm chance\_align}$ thresholds and shows that intermediate-$R$ outer pairs carry genuine high-velocity binaries ($p < 0.0005$). Across 2,798 RV-confirmed binaries with direct DR4 FLAME spectroscopic stellar masses (`mass_flame_spec`) and exact 3D spherical perspective subtraction, outer binaries ($s \ge 10$ kAU) exceed inner binaries ($s < 1$ kAU) by a noise-corrected RMS ratio of $1.176$ ($[1.104, 1.252]$, $p < 0.0003$; $1.113$, $p < 0.0003$ inside the strictly distance-matched $d < 450$ pc range). This excess survives vetoing all four Gaia DR4 non-single-star tables ($1.176$ overall; $1.118$ for $d < 450$ pc), persists within the $\tilde{v} < 1.5$ bound core ($1.119$, $p < 0.0003$), is sky-plane isotropic ($R_{\rm rad}/R_{\rm tan} = 1.003$, $\gamma$ KS $p = 0.478$), persists at fixed angular separation ($\theta \in [20'', 80'']$: $1.165$, $p = 0.0037$), and collapses across stellar mass bins onto a common curve in internal acceleration $g_N = GM_{\rm spec}/s^2$ ($\chi^2_3 = 0.96$, $p = 0.811$).
 
-Second, in a strictly `source_id`-deduplicated 9-bin covariance comparison combining the 6-bin $g_N$ curve with a disjoint 3-bin matched Galactic-$|Z|$ environmental differential ($N_{\rm disjoint} = 4{,}774$), the 3D-Galactic TEP PDE ($u_{\rm mid} = 0.35$, DR3-fixed $p = 1/2$) achieves $\chi^2 = 3.95$ ($8$ dof, $p = 0.862$), favored over Newtonian gravity ($\chi^2 = 35.64$, $\Delta\mathrm{AIC} = +29.7$), Newtonian plus 20% filtered triples ($\chi^2 = 18.76$, $\Delta\mathrm{AIC} = +14.8$; 5-statistic $\chi^2_{\rm cov} = 62.1$), Standard-$\nu$ MOND+EFE ($\chi^2 = 26.85$, $\Delta\mathrm{AIC} = +20.9$), and RAR MOND+EFE ($\chi^2 = 9.78$, $\Delta\mathrm{AIC} = +3.8$), with an equal-distance ($200$–$450$ pc) RV vertical rise ($+0.086$) opposite in sign to MOND+EFE ($-0.004$). Expanding via half-billion-star `gaiadr4.ap_xp` FLAME masses to 4,354 RV-confirmed binaries (3,973 after vetoing all five 66-month multiplicity and RVS SB2 channels including partner-matched $<4''$ third-star triples, where empirical multiplicity is $10.17\%$ inner versus $8.17\%$ outer, $p = 0.143$) yields a vetoed boost of $1.185$ ($1.196$ under twelve purity cuts; $1.132$ bound core), sharpens the equal-distance ($200$–$450$ pc) five-channel RVS-spectroscopic vertical $|Z|$ step to $+0.120 \pm 0.053$ ($p = 0.0147$; $+0.037 \pm 0.023\,\mathrm{km\,s^{-1}}$, $p = 0.0553$ on the mass-free Kepler invariant), confirms invariance across Galactic hemispheres ($1.163$ North, $1.206$ South), pure main-sequence stars ($1.158$), metallicity splits ($1.143$ metal-rich, $1.255$ metal-poor), and distance shells ($1.135$ for $d < 200$ pc, $1.125$ for $200$–$450$ pc, $1.144$ for $d < 450$ pc), and sharpens the strictly pair-disjoint 9-bin preference ($3{,}973 + 4{,}700 = 8{,}673$ systems): TEP $\chi^2 = 10.03$ ($p_{\rm sym} = 0.348$, $p_{\rm cons} = 0.263$) versus Newton $\chi^2 = 54.79$ ($p = 1.34 \times 10^{-8}$, $\Delta\mathrm{AIC}_{\rm sym/cons} = +44.8/+42.8$), Standard-$\nu$ MOND+EFE $\chi^2 = 40.22$ ($\Delta\mathrm{AIC} = +30.2/+28.2$), Newtonian plus 20% triples $\chi^2 = 27.20$ ($\Delta\mathrm{AIC} = +19.2/+17.2$), and McGaugh RAR MOND+EFE $\chi^2 = 17.30$ ($p = 0.044$, $\Delta\mathrm{AIC} = +7.3/+5.3$).
+Second, in a strictly `source_id`-deduplicated 9-bin covariance comparison combining the 6-bin $g_N$ curve with a disjoint 3-bin matched Galactic-$|Z|$ environmental differential ($N_{\rm disjoint} = 4{,}774$), the 1-parameter 3D-Galactic TEP PDE ($u_{\rm mid} = 0.35$, DR3-fixed $p = 1/2$) achieves $\chi^2 = 3.95$ ($8$ dof, $p = 0.862$), favored over Newtonian gravity ($\chi^2 = 35.64$, $\Delta\mathrm{AIC} = +29.7$), Newtonian plus 20% filtered triples ($\chi^2 = 18.76$, $\Delta\mathrm{AIC} = +14.8$; 5-statistic $\chi^2_{\rm cov} = 62.1$), Standard-$\nu$ MOND+EFE ($\chi^2 = 26.85$, $\Delta\mathrm{AIC} = +20.9$), and RAR MOND+EFE ($\chi^2 = 9.78$, $\Delta\mathrm{AIC} = +3.8$), with an equal-distance ($200$–$450$ pc) RV vertical rise ($+0.086$) opposite in sign to MOND+EFE ($-0.004$). Expanding via half-billion-star `gaiadr4.ap_xp` FLAME masses to 4,354 RV-confirmed binaries (3,973 after vetoing all five 66-month multiplicity and RVS SB2 channels including partner-matched $<4''$ third-star triples, where empirical multiplicity is $10.17\%$ inner versus $8.17\%$ outer, $p = 0.143$) yields a vetoed boost of $1.185$ ($1.196$ under twelve purity cuts; $1.132$ bound core), sharpens the equal-distance ($200$–$450$ pc) five-channel RVS-spectroscopic vertical $|Z|$ step to $+0.120 \pm 0.053$ ($p = 0.0147$; $+0.037 \pm 0.023\,\mathrm{km\,s^{-1}}$, $p = 0.0553$ on the mass-free Kepler invariant), confirms invariance across Galactic hemispheres ($1.163$ North, $1.206$ South), pure main-sequence stars ($1.158$), metallicity splits ($1.143$ metal-rich, $1.255$ metal-poor), and distance shells ($1.135$ for $d < 200$ pc, $1.125$ for $200$–$450$ pc, $1.144$ for $d < 450$ pc), and sharpens the strictly pair-disjoint 9-bin preference ($3{,}973 + 4{,}700 = 8{,}673$ systems): 1-parameter TEP $\chi^2 = 10.03$ ($8$ dof, $p = 0.263$) versus Newton $\chi^2 = 54.79$ ($p = 1.34 \times 10^{-8}$, $\Delta\mathrm{AIC} = +42.8$), Standard-$\nu$ MOND+EFE $\chi^2 = 40.22$ ($\Delta\mathrm{AIC} = +28.2$), Newtonian plus 20% triples $\chi^2 = 27.20$ ($\Delta\mathrm{AIC} = +17.2$), and McGaugh RAR MOND+EFE $\chi^2 = 17.30$ ($p = 0.044$, $\Delta\mathrm{AIC} = +5.3$).
 
 Third, orthogonal DR4 controls confirm high-acceleration screening and reference-frame stability: 1,884 bright quasars bound coherent sky acceleration to $3.30\,\mu\mathrm{as\,yr^{-2}}$; 194,141 per-transit Solar System residuals out to Eris ($96.2$ AU) and Sedna ($a = 488$ AU) remain flat ($0.96$–$1.03$, $|a_{\rm anom}| \le 8.4 \times 10^{-12}\,\mathrm{m\,s^{-2}}$, excluding naive $n = 2$ inward extrapolation by $>50\times$); and 4,177 astrometric exoplanet orbits ($0.2$–$3$ AU) show zero matched-$|Z|$ excess ($p = 0.297$). The transit-level epoch-astrometry pipeline is validated on the 12-source DR4 prerelease fixture (diagnosing 1D scan-law aliasing) and awaits ESA DataLink stability for bulk stellar transit ingestion.
 
@@ -24,7 +24,7 @@ Gaia Data Release 3 (DR3) provided astrometry for more than a million wide binar
 
 Chae (2023, 2024a) and Hernandez (2023) report a significant velocity boost at wide separations ($s > 3{,}000$ AU), interpreting it as evidence for Modified Newtonian Dynamics (MOND) at sub-galactic scales. Hernandez et al. (2024) and Chae (2024b) showed that the excess persists in kinematically cleaner subsamples and argued that triple contamination alone cannot account for the observed profile. By contrast, Banik et al. (2024) argue that their Gaia DR3 analysis is consistent with Newtonian gravity once hierarchical triple contamination is modeled explicitly, and Pittordis et al. (2025) reach a similar conclusion using triple population synthesis, attributing the apparent velocity excess to unresolved inner binaries that perturb photocenters and bias photometric masses. The debate therefore hinges on whether an outer velocity excess survives scale-free radial-velocity confirmation, spectroscopic mass estimates, exact three-dimensional perspective subtraction, and 66-month multiplicity vetoes, and whether its kinematic morphology and environmental dependence distinguish among Newtonian gravity, hierarchical triples, MOND with the Galactic External Field Effect (EFE), and screened conformal gravity.
 
-Gaia Data Release 4, published on 2 December 2026, extends the observational baseline to 66 months across approximately 2.8 billion sources (Gaia DR4 documentation), delivering expanded radial velocities, RVS spectroscopic astrophysical parameters (`gaiadr4.ap_rvs`), 66-month non-single-star catalogs (`nss_acceleration_astro`, `nss_two_body_orbit`, `nss_non_linear_spectro`, and `nss_resolved_pair`), per-transit Solar System astrometry, and exoplanet orbital catalogs. Because photon propagation is conformally invariant, a static conformal factor $A(\phi)$ leaves no imprint on per-transit positions, and a uniform clock-rate rescaling is absorbed into fitted astrometric and orbital parameters; what acts dynamically on orbital motion is the Temporal Shear $\Sigma_\mu \equiv \nabla_\mu \ln A$, which produces an anomalous central radial acceleration $c^2\Sigma^{\rm obs}$ in diffuse weak-field environments while remaining strongly suppressed in dense or high-acceleration regimes.
+Gaia Data Release 4, published on 2 December 2026, extends the observational baseline to 66 months across approximately 2.8 billion sources (Gaia Collaboration et al. 2026a; Gaia DR4 documentation), delivering expanded radial velocities, RVS spectroscopic astrophysical parameters (`gaiadr4.ap_rvs`), 66-month non-single-star catalogs (`nss_acceleration_astro`, `nss_two_body_orbit`, `nss_non_linear_spectro`, and `nss_resolved_pair`), per-transit Solar System astrometry, and exoplanet orbital catalogs. Because photon propagation is conformally invariant, a static conformal factor $A(\phi)$ leaves no imprint on per-transit positions, and a uniform clock-rate rescaling is absorbed into fitted astrometric and orbital parameters; what acts dynamically on orbital motion is the Temporal Shear $\Sigma_\mu \equiv \nabla_\mu \ln A$, which produces an anomalous central radial acceleration $c^2\Sigma^{\rm obs}$ in diffuse weak-field environments while remaining strongly suppressed in dense or high-acceleration regimes.
 
 This paper executes a four-channel Gaia DR4 empirical programme anchored against the frozen DR3 wide-binary baseline: (i) wide-binary kinematics re-measured with 66-month DR4 astrometry, scale-free DR4 radial-velocity confirmation with local sky-shuffle purity controls, direct DR4 FLAME spectroscopic stellar masses (`mass_flame_spec`), exact 3D spherical perspective subtraction, full DR4 non-single-star multiplicity vetoes, distance-shell and conservation controls, and matched Galactic-$|Z|$ environmental diagnostics; (ii) extragalactic proper-motion stability across 1,884 clean bright Gaia DR4 quasars alongside validation of the transit-level epoch-astrometry pipeline on the 12-source June 2026 DR4 prerelease fixture (queued for full-archive 2D Keplerian fits once ESA DataLink endpoints stabilize); (iii) outer Solar System minor-planet astrometry across 276,921 fitted bodies (194,141 per-transit residuals across 752 objects out to Eris at $r = 96.2$ AU and Sedna at $a = 488$ AU), testing deep solar screening inside $r < 100$ AU and the radial localization of the outer Solar System proper-time domain boundary identified in Paper 36 (TEP-9); and (iv) 9,581 Gaia DR4 exoplanet candidate hosts (4,177 astrometric two-body orbits) providing an independent high-acceleration ($0.2$–$3$ AU) screened-regime environmental control across Galactic height.
 
@@ -90,7 +90,7 @@ The Gaia DR4 wide-binary analysis re-measures wide-angle El-Badry et al. (2021) 
 
 Both samples enforce single-star astrometric reliability, DR3-to-DR4 positional continuity ($< 20$ mas), parallax $\mathrm{S/N} > 20$, proper-motion $\mathrm{S/N} > 10$, $\mathrm{RUWE} < 1.2$, `ipd_frac_multi_peak` $\le 2\%$, photometric completeness, and $50 < s < 50{,}000$ AU. Rather than relying on a hard proper-motion-based $R_{\rm chance\_align} < 0.01$ cut — which Step 026 and Step 028 show kinematically removes genuine fast wide binaries — physical binarity is confirmed solely through scale-free Gaia DR4 radial-velocity and parallax consistency ($|\Delta\mathrm{RV}| < 2 v_c$, $\sigma(\Delta\mathrm{RV}) < 1\,\mathrm{km\,s^{-1}}$, $|\Delta\pi|/\sigma_\pi < 3$, plus $|\Delta\mathrm{RV}|/\sigma < 2$ in the deep `strat50k` sample), calibrated by 200-repeat local sky-shuffle null controls pairing each primary with RVs from its 101 nearest sky neighbors.
 
-To test unresolved hierarchical-triple contamination directly with 66-month DR4 products (the primary systematic highlighted by Banik et al. 2024 and Pittordis et al. 2025), Step 035 cross-matches all 5,596 stars in the 2,798-binary spectroscopic-mass sample against all four published Gaia DR4 Non-Single-Star tables: `gaiadr4.nss_acceleration_astro`, `gaiadr4.nss_two_body_orbit` (162 matched stars), `gaiadr4.nss_non_linear_spectro` (0 matches), and `gaiadr4.nss_resolved_pair` (608 matched stars, jointly processing pairs within $4''$ including candidate hierarchical triples). Step 036 extends this audit across 18,009 stars using half-billion-star `gaiadr4.ap_xp` (`mass_flame`, evolutionary stage `evolstage_flame`, and extinction `azero_gspphot`), matching exact `(source_id, source_id_secondary)` partner links in `gaiadr4.nss_resolved_pair` (separating $1{,}479$ self-confirmed close binary pairs from $127$ true third-star triples within $4''$) and adding `gaiadr4.rvs_two_body_orbit` plus the RVS double-lined binary flag (`fraction_double_lined` in `gaiadr4.all_source_rvs`) to yield 4,354 RV-confirmed FLAME-mass binaries (3,973 after five-channel multiplicity veto). Combined with $\mathrm{RUWE} < 1.1$, `ipd_frac_multi_peak` $= 0$, `rv_renormalised_gof` $< 2.0$, and photometric non-variability, this provides a twelve-fold empirical multiplicity control alongside explicit forward modeling of surviving unresolved triples.
+To test unresolved hierarchical-triple contamination directly with 66-month DR4 products (the primary systematic highlighted by Banik et al. 2024 and Pittordis et al. 2025), Step 035 cross-matches all 5,596 stars in the 2,798-binary spectroscopic-mass sample against all four published Gaia DR4 Non-Single-Star tables: `gaiadr4.nss_acceleration_astro`, `gaiadr4.nss_two_body_orbit` (162 matched stars), `gaiadr4.nss_non_linear_spectro` (0 matches), and `gaiadr4.nss_resolved_pair` (608 matched stars, jointly processing pairs within $4''$ including candidate hierarchical triples; Dsilva et al. 2026). Step 036 extends this audit across 18,009 stars using half-billion-star `gaiadr4.ap_xp` (`mass_flame`, evolutionary stage `evolstage_flame`, and extinction `azero_gspphot`), matching exact `(source_id, source_id_secondary)` partner links in `gaiadr4.nss_resolved_pair` (separating $1{,}479$ self-confirmed close binary pairs from $127$ true third-star triples within $4''$) and adding `gaiadr4.rvs_two_body_orbit` plus the RVS double-lined binary flag (`fraction_double_lined` in `gaiadr4.all_source_rvs`) to yield 4,354 RV-confirmed FLAME-mass binaries (3,973 after five-channel multiplicity veto). Combined with $\mathrm{RUWE} < 1.1$, `ipd_frac_multi_peak` $= 0$, `rv_renormalised_gof` $< 2.0$, and photometric non-variability, this provides a twelve-fold empirical multiplicity control alongside explicit forward modeling of surviving unresolved triples.
 
 ### 3.2 Stellar Mass Calibration and Gaia DR4 Spectroscopic Masses
 
@@ -108,166 +108,54 @@ Three orthogonal Gaia DR4 channels complement the wide-binary analysis. In the t
 
 ## 4. Results: Wide-Binary Screening Transition
 
-The central prediction of TEP is a distinct kinematic transition in wide binaries at the separation where the
-        source-charge suppression of the locally observable Temporal Shear continuously gives way and the
-        conformal-sector gradient $\nabla \ln A(\phi)$ becomes kinematically active above the Keplerian baseline.
+The central prediction of TEP is a distinct kinematic transition in wide binaries at the separation where the source-charge suppression of the locally observable Temporal Shear continuously gives way and the conformal-sector gradient $\nabla \ln A(\phi)$ becomes kinematically active above the Keplerian baseline.
 
-*Scope of Section 4:* Sections 4.1 and 4.2 summarize the frozen Gaia DR3 baseline (Paper 13, TEP-WB;
-            341,315 systems) that pre-registers the phenomenological screening parameters. Sections 4.3–4.6
-            present the executed Gaia DR4 wide-binary analysis (Steps 000–002 and 026–036):
-            selection-function debiasing, scale-free DR4 radial-velocity confirmation, Gaia DR4 FLAME spectroscopic
-            stellar masses (`mass_flame_spec` and `ap_xp.mass_flame`), exact 3D spherical
-            perspective subtraction, distance-shell, hemisphere, main-sequence, and metallicity invariance
-            decompositions, full DR4 non-single-star and SB2 multiplicity vetoes, conservation controls, and strictly
-            non-overlapping multi-model comparisons.
+*Scope of Section 4:* Sections 4.1 and 4.2 summarize the frozen Gaia DR3 baseline (Paper 13, TEP-WB; 341,315 systems) that pre-registers the phenomenological screening parameters. Sections 4.3–4.6 present the executed Gaia DR4 wide-binary analysis (Steps 000–002 and 026–036): selection-function debiasing, scale-free DR4 radial-velocity confirmation, Gaia DR4 FLAME spectroscopic stellar masses (`mass_flame_spec` and `ap_xp.mass_flame`), exact 3D spherical perspective subtraction, distance-shell, hemisphere, main-sequence, and metallicity invariance decompositions, full DR4 non-single-star and SB2 multiplicity vetoes, conservation controls, and strictly non-overlapping multi-model comparisons.
 
-**Table 4.0:** Discriminating model comparison. The claim of this paper is not merely a velocity
-        excess at large separation, but a specific three-feature pattern—resolved transition scale, bounded saturation
-        amplitude, and environmental ordering—that must be reproduced simultaneously.
+**Table 4.0:** Discriminating model comparison. The claim of this paper is not merely a velocity excess at large separation, but a specific three-feature pattern—resolved transition scale, bounded saturation amplitude, and environmental ordering—that must be reproduced simultaneously.
 
 | Model | Free parameters | Fits transition? | Fits saturation? | Fits environmental ordering? | Status |
 | --- | --- | --- | --- | --- | --- |
 | Newtonian flat profile | low | no | no | no | rejected ($\Delta\chi^2 = +14{,}845$) |
 | Constant velocity boost | low | partial | yes | no | rejected ($\Delta\chi^2 = +3{,}583$) |
 | MOND (no EFE) | medium | partial | partial | weak | disfavored ($\Delta\chi^2 = +7{,}195$ to $+10{,}346$) |
-| MOND + EFE | low | partial | partial | opposite sign in $\|Z\|$ | disfavored (DR3 $\Delta\chi^2 = +540$; DR4 $p \le 0.034$) |
+| MOND + EFE | low | partial | partial | opposite sign in $\|Z\|$ | disfavored (DR3 $\Delta\chi^2 = +540$; DR4 $p \le 0.044$) |
 | Triple contamination | high | tail only | no (median/core $\le 1$) | no | rejected (5-stat $\chi^2_{\rm cov} \ge 62$; 5-table DR4 veto) |
-| TEP screening | low (DR3-anchored) | yes | yes | yes | favored across DR3 & DR4 ($p = 0.862$) |
+| TEP screening | low (DR3-anchored) | yes | yes | yes | favored across DR3 & DR4 (DR4 $p = 0.26$–$0.86$) |
 
-The central risk is that unresolved multiplicity, photometric mass bias, or selection effects could mimic part of
-        the velocity excess. The discriminating claim of this paper is therefore not merely an excess at large
-        separation, but a transition morphology and environmental ordering that must be reproduced simultaneously. Table
-        4.0 frames the empirical burden: any viable alternative must match not one but three distinct features—the
-        characteristic transition scale ($R_s \approx 2{,}600$ AU), the bounded saturation amplitude ($\alpha_{\rm sat}
-        \approx 0.37$), and the environmental ordering (denser environments $\to$ larger $R_s$)—none of which are
-        guaranteed to co-occur under generic systematic explanations.
+The central risk is that unresolved multiplicity, photometric mass bias, or selection effects could mimic part of the velocity excess. The discriminating claim of this paper is therefore not merely an excess at large separation, but a transition morphology and environmental ordering that must be reproduced simultaneously. Table 4.0 frames the empirical burden: any viable alternative must match not one but three distinct features—the characteristic transition scale ($R_s \approx 2{,}600$ AU), the bounded saturation amplitude ($\alpha_{\rm sat} \approx 0.37$), and the environmental ordering (denser environments $\to$ larger $R_s$)—none of which are guaranteed to co-occur under generic systematic explanations.
 
 ### 4.1 The Transition Scale
 
-Applying the methodology described above to the highly purified Gaia DR3 sample yields a clear and interpretable
-        velocity profile $\tilde{v}$ with three recognizable regimes:
+Applying the methodology described above to the highly purified Gaia DR3 sample yields a clear and interpretable velocity profile $\tilde{v}$ with three recognizable regimes:
 
-- **The Screened Regime ($s < 500$ AU):** The velocity profile is consistent with pure
+- The Screened Regime ($s < 500$ AU): The velocity profile is consistent with pure Keplerian expectations ($\langle \tilde{v} \rangle \approx 1$), deep within the screened regime.
+- The Transition Regime ($s \sim 500 - 1{,}500$ AU): The profile begins a resolved, statistically significant upward departure from the Keplerian baseline. By fitting the profile with the canonical TEP generalized transition function, the analysis yields a best-fit screening scale of $R_s = 2{,}646 \pm 182$ AU, where the quoted uncertainty is the formal statistical fit error.
+- The Large-Separation Regime ($s > 5{,}000$ AU): The velocity profile approaches a broad plateau approximately 35% to 40% above the inner baseline ($\tilde{v}_{out}/\tilde{v}_{in} \approx 1.35$ to $1.40$). This behavior is consistent with the fitted saturation amplitude $\alpha_{\rm sat} = 0.366 \pm 0.012$ and indicates that the anomaly remains bounded rather than diverging with separation.
 
-            Keplerian expectations ($\langle \tilde{v} \rangle \approx 1$), deep within the screened regime.
-- **The Transition Regime ($s \sim 500 - 1{,}500$ AU):** The profile begins a resolved,
+The canonical fit yields $\chi^2 = 86.3$ for 17 degrees of freedom (19 bins minus 2 parameters), giving a reduced $\chi^2_{\nu} = 5.1$. The elevated $\chi^2_{\nu}$ reflects bin-to-bin scatter beyond the diagonal error model. A residual autocorrelation analysis identifies the source: the standardized residuals exhibit significant lag-1 autocorrelation ($\rho_1 = 0.49$, $z = 2.14$, Durbin–Watson $= 0.97$), indicating that adjacent bins tend to deviate in the same direction—consistent with spatially correlated substructure such as moving groups or distance-correlated completeness variations. The Wald–Wolfowitz runs test ($p = 0.485$) does not flag this because it tests only the sign sequence, not the magnitude correlation.
 
-            statistically significant upward departure from the Keplerian baseline. By fitting the profile with the
-            canonical TEP generalized transition function, the analysis yields a best-fit screening scale of $R_s =
-            2{,}646 \pm 182$ AU, where the quoted uncertainty is the formal statistical fit error.
-- **The Large-Separation Regime ($s > 5{,}000$ AU):** The velocity profile approaches a broad
+To properly account for this correlated structure, two covariance-aware refits are performed. First, an AR(1) Generalized Least Squares (GLS) refit uses the covariance matrix $C_{ij} = f^2\,\sigma_i\,\sigma_j\,\rho_1^{|i-j|}$, where $f = \sqrt{\chi^2_{\nu}}$ inflates the diagonal to match the observed scatter. This yields $R_s = 2{,}692 \pm 181$ AU and $\alpha_{\rm sat} = 0.366 \pm 0.011$ ($\chi^2_{\nu,\rm AR(1)} = 0.97$). Second, a Gaussian Process (GP) regression with a squared-exponential kernel in $\log_{10}(s)$ space models the covariance without imposing a rigid parametric structure. The GP marginal likelihood optimizes two hyperparameters: signal amplitude $\sigma_f = 0.015$ and correlation length $\ell = 0.18$ dex. The GP-covariance refit yields $R_s = 2{,}823 \pm 229$ AU and $\alpha_{\rm sat} = 0.373 \pm 0.010$ ($\chi^2_{\nu,\rm GP} = 1.01$), with a marginal log-likelihood improvement of 2.9 over AR(1) model. Both covariance models absorb the excess scatter, both preserve the model-comparison hierarchy, and neither shifts the parameters outside the existing systematic uncertainty budget ($\pm 609$ AU). Throughout the remainder of this paper, the diagonal-fit values ($R_s = 2{,}646 \pm 182$ AU, $\alpha_{\rm sat} = 0.366 \pm 0.012$) are reported as the primary results, with the AR(1) and GP refits serving as covariance robustness checks.
 
-            plateau approximately 35% to 40% above the inner baseline ($\tilde{v}_{out}/\tilde{v}_{in} \approx 1.35$ to
-            $1.40$). This behavior is consistent with the fitted saturation amplitude $\alpha_{\rm sat} = 0.366 \pm
-            0.012$ and indicates that the anomaly remains bounded rather than diverging with separation.
-The canonical fit yields $\chi^2 = 86.3$ for 17 degrees of freedom (19 bins minus 2 parameters), giving a reduced
-        $\chi^2_{\nu} = 5.1$. The elevated $\chi^2_{\nu}$ reflects bin-to-bin scatter beyond the diagonal error model. A
-        residual autocorrelation analysis identifies the source: the standardized residuals exhibit significant lag-1
-        autocorrelation ($\rho_1 = 0.49$, $z = 2.14$, Durbin–Watson $= 0.97$), indicating that adjacent bins tend
-        to deviate in the same direction—consistent with spatially correlated substructure such as moving groups
-        or distance-correlated completeness variations. The Wald–Wolfowitz runs test ($p = 0.485$) does not flag
-        this because it tests only the sign sequence, not the magnitude correlation.
+Relative to a flat Newtonian profile the fitted screening curve improves the description by $\Delta \chi^2 = 14{,}845$, $1{,}073$, or $1{,}346$, and relative to a separation-independent constant boost by $\Delta \chi^2 = 3{,}583$, $284$, or $451$. Under all three error models the observed signal is not merely elevated in amplitude; it is organized in separation in the specific way expected for a screened transition. When jackknife stability and transition-shape freedom are treated conservatively as systematics, the total uncertainty broadens to $\pm 609$ AU, but the finite-separation onset remains intact.
 
-To properly account for this correlated structure, two covariance-aware refits are performed. First, an AR(1)
-        Generalized Least Squares (GLS) refit uses the covariance matrix $C_{ij} =
-        f^2\,\sigma_i\,\sigma_j\,\rho_1^{|i-j|}$, where $f = \sqrt{\chi^2_{\nu}}$ inflates the diagonal to match the
-        observed scatter. This yields $R_s = 2{,}692 \pm 181$ AU and $\alpha_{\rm sat} = 0.366 \pm 0.011$
-        ($\chi^2_{\nu,\rm AR(1)} = 0.97$). Second, a Gaussian Process (GP) regression with a squared-exponential kernel
-        in $\log_{10}(s)$ space models the covariance without imposing a rigid parametric structure. The GP marginal
-        likelihood optimizes two hyperparameters: signal amplitude $\sigma_f = 0.015$ and correlation length $\ell =
-        0.18$ dex. The GP-covariance refit yields $R_s = 2{,}823 \pm 229$ AU and $\alpha_{\rm sat} = 0.373 \pm 0.010$
-        ($\chi^2_{\nu,\rm GP} = 1.01$), with a marginal log-likelihood improvement of 2.9 over AR(1) model. Both
-        covariance models absorb the excess scatter, both preserve the model-comparison hierarchy, and neither shifts
-        the parameters outside the existing systematic uncertainty budget ($\pm 609$ AU). Throughout the remainder of
-        this paper, the diagonal-fit values ($R_s = 2{,}646 \pm 182$ AU, $\alpha_{\rm sat} = 0.366 \pm 0.012$) are
-        reported as the primary results, with the AR(1) and GP refits serving as covariance robustness checks.
+Expanded model comparison reinforces that interpretation. Table 4.1 summarizes fit statistics for all eleven models considered, including four MOND variants fit directly to the same binned profile using per-bin median masses. Among the smooth-transition alternatives, a sigmoid is substantially worse than the canonical phenomenological TEP recovery profile ($\Delta\chi^2 = +131.5$), and the thin-shell exterior profile $f(s) = 1 - (R_s/s)\,e^{-m_{\rm bg}(s-R_s)}$ itself—the form stated in Section 2 rather than a step-like proxy—is rejected still more strongly ($\Delta\chi^2 = +613.0$): its sharp onset at $R_s$ followed by the slow geometric $(R_s/s)$ recovery cannot reproduce the observed smooth approach to the saturation plateau, and the fit drives $m_{\rm bg}$ to its lower bound in a failed attempt to soften the tail. Meanwhile a double-exponential fit—which adds a shape exponent—achieves a lower raw $\chi^2$ ($\Delta \chi^2 = -33.9$) and is preferred by AIC. The data therefore contain some transition-shape information beyond what the two-parameter canonical model captures.
 
-Relative to a flat Newtonian profile the fitted screening curve improves the description by $\Delta \chi^2 =
-        14{,}845$, $1{,}073$, or $1{,}346$, and relative to a separation-independent constant boost by $\Delta \chi^2 =
-        3{,}583$, $284$, or $451$. Under all three error models the observed signal is not merely elevated in amplitude;
-        it is organized in separation in the specific way expected for a screened transition. When jackknife stability
-        and transition-shape freedom are treated conservatively as systematics, the total uncertainty broadens to $\pm
-        609$ AU, but the finite-separation onset remains intact.
+The physical origin of this extra shape information is identified by a mass-convolved TEP model (Table 4.1, row 4). The derived screening-radius law (Equation \ref{eq:screening_radius}) gives $R_s \propto M^{1/2}$; the sample spans a broad mass range ($M \approx 0.1$–$5.7\,M_\odot$, $\sigma_M/M \approx 0.42$), so each separation bin contains a distribution of screening radii rather than a single value. The mass-convolved model integrates over the per-bin mass distribution: $\tilde{v}(s) = 1 + \alpha_{\rm sat}\,\langle 1 - e^{-s/R_s(M)}\rangle_M$, with $R_s(M) = R_s^{\rm ref}\,(M/M_{\rm ref})^{1/2}$. This model has the same two free parameters ($\alpha_{\rm sat}$, $R_s^{\rm ref}$) as the single-scale exponential, yet it captures the bulk of the double-exponential's advantage ($\Delta\chi^2 = -25.9$ versus $-33.9$; 76\% of the improvement) without any additional free parameter. The remaining gap is consistent with environmental broadening from the $|Z|$ distribution within the sample. The double-exponential's extra shape parameter is therefore not evidence against TEP; it is a phenomenological proxy for the mass-dependent screening that TEP qualitatively predicts. The self-screening test (Paper 13, Smawfield 2026d) independently confirms the mass dependence: $\alpha_{\rm sat}(M)$ follows an exponential screening form with $M_{\rm screen} = 0.46 \pm 0.04\,M_\odot$.
 
-Expanded model comparison reinforces that interpretation. Table 4.1 summarizes fit statistics for all eleven
-        models considered, including four MOND variants fit directly to the same binned profile using per-bin median
-        masses. Among the smooth-transition alternatives, a sigmoid is substantially worse than the canonical
-        phenomenological TEP recovery profile ($\Delta\chi^2 = +131.5$), and the thin-shell exterior profile $f(s) = 1 -
-        (R_s/s)\,e^{-m_{\rm bg}(s-R_s)}$ itself—the form stated in Section 2 rather than a step-like
-        proxy—is rejected still more strongly ($\Delta\chi^2 = +613.0$): its sharp onset at $R_s$ followed by the
-        slow geometric $(R_s/s)$ recovery cannot reproduce the observed smooth approach to the saturation plateau, and
-        the fit drives $m_{\rm bg}$ to its lower bound in a failed attempt to soften the tail. Meanwhile a
-        double-exponential fit—which adds a shape exponent—achieves a lower raw $\chi^2$ ($\Delta \chi^2 =
-        -33.9$) and is preferred by AIC. The data therefore contain some transition-shape information beyond what the
-        two-parameter canonical model captures.
+The canonical single-scale exponential is nonetheless retained as the primary model because it is the minimal function satisfying the three qualitative TEP constraints (Section 2.2) and because both the mass-convolved and double-exponential variants agree on the physically meaningful parameters: onset scale ($R_s^{\rm ref} \approx 2{,}752$ and $3{,}176$ AU versus $2{,}646$ AU) and saturation amplitude ($\alpha_{\rm sat} \approx 0.372$ and $0.389$ versus $0.366$). The AIC-preferred models sharpen the transition but do not relocate it, and the spread among them is absorbed into the systematic uncertainty budget ($\pm 609$ AU total).
 
-The physical origin of this extra shape information is identified by a mass-convolved TEP model (Table 4.1, row
-        4). The derived screening-radius law (Equation \ref{eq:screening_radius}) gives $R_s \propto M^{1/2}$; the
-        sample spans a broad mass range ($M \approx 0.1$–$5.7\,M_\odot$, $\sigma_M/M \approx 0.42$), so each
-        separation bin contains a distribution of screening radii rather than a single value. The mass-convolved model
-        integrates over the per-bin mass distribution: $\tilde{v}(s) = 1 + \alpha_{\rm sat}\,\langle 1 -
-        e^{-s/R_s(M)}\rangle_M$, with $R_s(M) = R_s^{\rm ref}\,(M/M_{\rm ref})^{1/2}$. This model has the same two free
-        parameters ($\alpha_{\rm sat}$, $R_s^{\rm ref}$) as the single-scale exponential, yet it captures the bulk of
-        the double-exponential's advantage ($\Delta\chi^2 = -25.9$ versus $-33.9$; 76\% of the improvement) without any
-        additional free parameter. The remaining gap is consistent with environmental broadening from the $|Z|$
-        distribution within the sample. The double-exponential's extra shape parameter is therefore not evidence against
-        TEP; it is a phenomenological proxy for the mass-dependent screening that TEP qualitatively predicts. The
-        self-screening test (Paper 13, Smawfield 2026d) independently confirms the mass dependence: $\alpha_{\rm
-        sat}(M)$ follows an exponential screening form with $M_{\rm screen} = 0.46 \pm 0.04\,M_\odot$.
+The overfitting diagnosis proceeds as follows. With $\chi^2_{\nu} = 5.1$ on 19 bins, the diagonal error model underestimates the true scatter because residual substructure introduces correlated fluctuations that a per-bin variance estimate does not capture. A third free parameter—the shape exponent in the double-exponential—has the flexibility to track those bin-to-bin fluctuations, reducing $\chi^2$ by fitting noise rather than signal. The clearest test of this interpretation is the inflated-error scheme: when bin uncertainties are scaled up by $\sqrt{\chi^2_{\nu}}$ to honestly reflect the observed scatter, the double-exponential's advantage collapses from $\Delta\chi^2 = -33.9$ to only $-7$ (Table 4.1, final column). The mass-convolved TEP, which has no extra free parameter, retains $\Delta\chi^2 = -4$ under the same inflation—confirming that its improvement reflects real mass-dependent broadening rather than noise-fitting. Once the error budget is corrected, the extra shape parameter of the double-exponential buys little leverage on the physically meaningful scale beyond what the mass-convolved model already provides. The canonical two-parameter model is therefore the appropriate primary description: it captures the transition without absorbing sample-specific scatter into a nuisance shape parameter.
 
-The canonical single-scale exponential is nonetheless retained as the primary model because it is the minimal
-        function satisfying the three qualitative TEP constraints (Section 2.2) and because both the mass-convolved and
-        double-exponential variants agree on the physically meaningful parameters: onset scale ($R_s^{\rm ref} \approx
-        2{,}752$ and $3{,}176$ AU versus $2{,}646$ AU) and saturation amplitude ($\alpha_{\rm sat} \approx 0.372$ and
-        $0.389$ versus $0.366$). The AIC-preferred models sharpen the transition but do not relocate it, and the spread
-        among them is absorbed into the systematic uncertainty budget ($\pm 609$ AU total).
+The MOND comparison is particularly informative. In the simplest treatment, the $\nu$-function (Famaey & Binney 2005; Milgrom 1983) with per-bin median masses and a single free parameter $a_0$ recovers a characteristic acceleration scale of the right order, confirming that the MOND transition scale is present in the data. However, without the External Field Effect (EFE) both variants are catastrophically rejected because the $\nu$-function predicts $\tilde{v} \propto s^{1/2}$ in the deep-MOND regime while the data saturate.
 
-The overfitting diagnosis proceeds as follows. With $\chi^2_{\nu} = 5.1$ on 19 bins, the diagonal error model
-        underestimates the true scatter because residual substructure introduces correlated fluctuations that a per-bin
-        variance estimate does not capture. A third free parameter—the shape exponent in the
-        double-exponential—has the flexibility to track those bin-to-bin fluctuations, reducing $\chi^2$ by
-        fitting noise rather than signal. The clearest test of this interpretation is the inflated-error scheme: when
-        bin uncertainties are scaled up by $\sqrt{\chi^2_{\nu}}$ to honestly reflect the observed scatter, the
-        double-exponential's advantage collapses from $\Delta\chi^2 = -33.9$ to only $-7$ (Table 4.1, final column). The
-        mass-convolved TEP, which has no extra free parameter, retains $\Delta\chi^2 = -4$ under the same
-        inflation—confirming that its improvement reflects real mass-dependent broadening rather than
-        noise-fitting. Once the error budget is corrected, the extra shape parameter of the double-exponential buys
-        little leverage on the physically meaningful scale beyond what the mass-convolved model already provides. The
-        canonical two-parameter model is therefore the appropriate primary description: it captures the transition
-        without absorbing sample-specific scatter into a nuisance shape parameter.
+Incorporating the EFE via the angle-averaged QUMOND prescription (Milgrom 2010; Famaey & McGaugh 2012) substantially improves the MOND fits by introducing saturation at large separations. With $g_e$ fixed at the solar-neighborhood value the simple $\nu$-function drops to $\chi^2 = 1{,}625$ ($\Delta\chi^2 = +1{,}539$ versus TEP). Even with $g_e$ treated as a second free parameter, the best MOND+EFE fit (simple $\nu$) gives $\chi^2 = 627$ ($\Delta\chi^2 = +540$ versus TEP). The failure remains threefold: the preferred acceleration scale is driven far away from the canonical value, the transition shape is too steep, and the EFE-limited plateau undershoots the observed saturation.
 
-The MOND comparison is particularly informative. In the simplest treatment, the $\nu$-function (Famaey &
-        Binney 2005; Milgrom 1983) with per-bin median masses and a single free parameter $a_0$ recovers a
-        characteristic acceleration scale of the right order, confirming that the MOND transition scale is present in
-        the data. However, without the External Field Effect (EFE) both variants are catastrophically rejected because
-        the $\nu$-function predicts $\tilde{v} \propto s^{1/2}$ in the deep-MOND regime while the data saturate.
+The data require a finite, saturating transition whose shape and amplitude match the TEP screening family. The spread among saturating transition models—including the mass-convolved TEP, which explains the bulk of the double-exponential's advantage as a physical mass-broadening effect—is absorbed into the systematic uncertainty budget rather than interpreted as evidence against screening itself.
 
-Incorporating the EFE via the angle-averaged QUMOND prescription (Milgrom 2010; Famaey & McGaugh 2012)
-        substantially improves the MOND fits by introducing saturation at large separations. With $g_e$ fixed at the
-        solar-neighborhood value the simple $\nu$-function drops to $\chi^2 = 1{,}625$ ($\Delta\chi^2 = +1{,}539$ versus
-        TEP). Even with $g_e$ treated as a second free parameter, the best MOND+EFE fit (simple $\nu$) gives $\chi^2 =
-        627$ ($\Delta\chi^2 = +540$ versus TEP). The failure remains threefold: the preferred acceleration scale is
-        driven far away from the canonical value, the transition shape is too steep, and the EFE-limited plateau
-        undershoots the observed saturation.
+Because $\chi^2_{\nu} = 5.1$ indicates that the diagonal error model underestimates the true scatter, a conservative robustness check inflates each bin uncertainty by a factor of $\sqrt{\chi^2_{\nu}}$, which forces $\chi^2_{\nu} = 1$ for the TEP fit by construction. Under this inflated-error scheme every $\Delta\chi^2$ in Table 4.1 scales down by the same factor. The key comparisons remain robust, confirming that the model-comparison hierarchy is not an artifact of the error model.
 
-The data require a finite, saturating transition whose shape and amplitude match the TEP screening family. The
-        spread among saturating transition models—including the mass-convolved TEP, which explains the bulk of the
-        double-exponential's advantage as a physical mass-broadening effect—is absorbed into the systematic
-        uncertainty budget rather than interpreted as evidence against screening itself.
-
-Because $\chi^2_{\nu} = 5.1$ indicates that the diagonal error model underestimates the true scatter, a
-        conservative robustness check inflates each bin uncertainty by a factor of $\sqrt{\chi^2_{\nu}}$, which forces
-        $\chi^2_{\nu} = 1$ for the TEP fit by construction. Under this inflated-error scheme every $\Delta\chi^2$ in
-        Table 4.1 scales down by the same factor. The key comparisons remain robust, confirming that the
-        model-comparison hierarchy is not an artifact of the error model.
-
-**Table 4.1:** Model comparison summary for the 19-bin velocity profile. $k$ is the number of free
-        parameters; AIC $= \chi^2 + 2k$. The mass-convolved TEP model integrates over the per-bin mass distribution with
-        $R_s(M) \propto M^{1/2}$ (Equation \ref{eq:screening_radius}), using the same two free parameters as the
-        single-scale exponential. The final column reports $\Delta\chi^2$ under inflated bin errors ($\sigma \to
-        \sigma\sqrt{\chi^2_\nu}$, forcing $\chi^2_\nu = 1$ for the TEP fit), providing a conservative lower bound on all
-        model-comparison significances. MOND fits use per-bin median masses; EFE rows use the angle-averaged QUMOND
-        prescription.
+**Table 4.1:** Model comparison summary for the 19-bin velocity profile. $k$ is the number of free parameters; AIC $= \chi^2 + 2k$. The mass-convolved TEP model integrates over the per-bin mass distribution with $R_s(M) \propto M^{1/2}$ (Equation \ref{eq:screening_radius}), using the same two free parameters as the single-scale exponential. The final column reports $\Delta\chi^2$ under inflated bin errors ($\sigma \to \sigma\sqrt{\chi^2_\nu}$, forcing $\chi^2_\nu = 1$ for the TEP fit), providing a conservative lower bound on all model-comparison significances. MOND fits use per-bin median masses; EFE rows use the angle-averaged QUMOND prescription.
 
 | Model | $k$ | Transition (AU) | Amplitude | $\chi^2$ | dof | $\chi^2_{\nu}$ | $\Delta\chi^2$ vs TEP | AIC | $\Delta\chi^2$ (inflated) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -283,32 +171,11 @@ Because $\chi^2_{\nu} = 5.1$ indicates that the diagonal error model underestima
 | MOND simple $\nu$ + EFE | 1 | — | EFE-limited | 1,625 | 18 | 90 | +1,539 | 1,627 | +303 |
 | MOND simple $\nu$ + EFE (free $g_e$) | 2 | — | EFE-limited | 627 | 17 | 37 | +540 | 631 | +106 |
 
-Supplemental controls show that this transition is not confined to a single demographic slice. When the sample is
-        split by mass ratio and by primary mass, all four half-samples continue to prefer a finite screening transition
-        over a constant boost, with $\Delta \chi^2$ values ranging from $1{,}033$ to $2{,}234$. The saturation amplitude
-        $\alpha_{\rm sat}$ varies systematically with primary mass: the high-primary-mass half yields $\alpha_{\rm sat}
-        = 0.237$, the low-primary-mass half $\alpha_{\rm sat} = 0.509$. This monotonic progression—weaker
-        self-screening in lower-mass binaries revealing a larger fraction of the unsuppressed conformal-sector
-        response—is qualitatively consistent with the independently measured compact-object conformal response
-        hierarchy from the millisecond-pulsar spin-down analysis (screened full response $\tilde\kappa_{\rm MSP} \sim
-        2.9 \times 10^4$, Paper 10, Smawfield 2026a; the unsuppressed geometric factor $\sim 10^6$ is the
-        dense-environment upper bound). A stricter radial-velocity consistency subset (6,117 systems
-        with measured component radial velocities, small formal errors, and mutual consistency) yields $R_s = 7{,}709
-        \pm 3{,}222$ AU and $\Delta \chi^2 = 33.6$ relative to a constant boost. The central $R_s$ is $\sim 3\times$ the
-        full-sample value, but the dramatic reduction in sample size leaves the fit poorly constrained: the full-sample
-        $R_s = 2{,}646$ AU lies within the $2\sigma$ interval ($1.6\sigma$). Even in this small subset the data still
-        prefer a finite screening transition, preserving the qualitative morphology of the signal.
+Supplemental controls show that this transition is not confined to a single demographic slice. When the sample is split by mass ratio and by primary mass, all four half-samples continue to prefer a finite screening transition over a constant boost, with $\Delta \chi^2$ values ranging from $1{,}033$ to $2{,}234$. The saturation amplitude $\alpha_{\rm sat}$ varies systematically with primary mass: the high-primary-mass half yields $\alpha_{\rm sat} = 0.237$, the low-primary-mass half $\alpha_{\rm sat} = 0.509$. This monotonic progression—weaker self-screening in lower-mass binaries revealing a larger fraction of the unsuppressed conformal-sector response—is qualitatively consistent with the independently measured compact-object conformal response hierarchy from the millisecond-pulsar spin-down analysis (screened full response $\tilde\kappa_{\rm MSP} \sim 2.9 \times 10^4$, Paper 10, Smawfield 2026a; the unsuppressed geometric factor $\sim 10^6$ is the dense-environment upper bound). A stricter radial-velocity consistency subset (6,117 systems with measured component radial velocities, small formal errors, and mutual consistency) yields $R_s = 7{,}709 \pm 3{,}222$ AU and $\Delta \chi^2 = 33.6$ relative to a constant boost. The central $R_s$ is $\sim 3\times$ the full-sample value, but the dramatic reduction in sample size leaves the fit poorly constrained: the full-sample $R_s = 2{,}646$ AU lies within the $2\sigma$ interval ($1.6\sigma$). Even in this small subset the data still prefer a finite screening transition, preserving the qualitative morphology of the signal.
 
-Direct null controls reinforce the same conclusion. After scrambling the observed $\tilde{v}$ values
-        globally—and again within distance quartiles to preserve large-scale distance structure—none of
-        $10{,}000$ valid realizations reproduced the observed improvement of the screening profile over a flat Newtonian
-        or constant-boost description ($p = 1.0 \times 10^{-4}$ and $p = 1.0 \times 10^{-4}$, respectively). The
-        resolved transition is therefore difficult to attribute to trivial label assignment or bulk distance mixing.
+Direct null controls reinforce the same conclusion. After scrambling the observed $\tilde{v}$ values globally—and again within distance quartiles to preserve large-scale distance structure—none of $10{,}000$ valid realizations reproduced the observed improvement of the screening profile over a flat Newtonian or constant-boost description ($p = 1.0 \times 10^{-4}$ and $p = 1.0 \times 10^{-4}$, respectively). The resolved transition is therefore difficult to attribute to trivial label assignment or bulk distance mixing.
 
-**Table 4.2:** Bin-level velocity profile data. $s$ is the geometric-mean projected separation; $N$
-        the number of systems; $\tilde{v}$ the normalized median velocity ratio; $\sigma$ the parametric-resampling
-        uncertainty of the normalized median; $\tilde{v}_{\rm model}$ the canonical TEP fit value. All 19 bins are
-        logarithmically spaced between 50 and 30,000 AU.
+**Table 4.2:** Bin-level velocity profile data. $s$ is the geometric-mean projected separation; $N$ the number of systems; $\tilde{v}$ the normalized median velocity ratio; $\sigma$ the parametric-resampling uncertainty of the normalized median; $\tilde{v}_{\rm model}$ the canonical TEP fit value. All 19 bins are logarithmically spaced between 50 and 30,000 AU.
 
 | Bin | $s$ (AU) | $N$ | $\tilde{v}$ | $\sigma$ | $\tilde{v}_{\rm model}$ | Residual |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -334,91 +201,23 @@ Direct null controls reinforce the same conclusion. After scrambling the observe
 
 ### 4.2 DR3 Forward-Model Check of the Derived Operator
 
-A stronger test than profile fitting asks whether the operator derived in Section 2.1—rather than a
-        phenomenological transition family—reproduces the observed profile when propagated through the full
-        forward model. The catalog-level forward model deprojects each of the 341,315 binaries' projected separation,
-        assigns the per-binary shell radius from the derived law $r_* = \sqrt{GM/g_t}$ (with lognormal scatter), carries
-        the Galactic ambient floor $S_{\rm env}$ (with environmental scatter), and includes unresolved-triple
-        contamination with the vector-addition kinematics of Paper 13 (Smawfield 2026d). The binned median prediction is
-        then compared against the 19-bin measurement for two classes of candidate transition profile: the
-        phenomenological power-law family $[1+(R_s/s)^k]^{-1}$ over $k = 0.8\ldots4$ and the exact flux-conserving
-        profile $y(s)$ of the resolved operator (the implicit solution of $y[1+y^2(r_*/s)^4]=1$).
+A stronger test than profile fitting asks whether the operator derived in Section 2.1—rather than a phenomenological transition family—reproduces the observed profile when propagated through the full forward model. The catalog-level forward model deprojects each of the 341,315 binaries' projected separation, assigns the per-binary shell radius from the derived law $r_* = \sqrt{GM/g_t}$ (with lognormal scatter), carries the Galactic ambient floor $S_{\rm env}$ (with environmental scatter), and includes unresolved-triple contamination with the vector-addition kinematics of Paper 13 (Smawfield 2026d). The binned median prediction is then compared against the 19-bin measurement for two classes of candidate transition profile: the phenomenological power-law family $[1+(R_s/s)^k]^{-1}$ over $k = 0.8\ldots4$ and the exact flux-conserving profile $y(s)$ of the resolved operator (the implicit solution of $y[1+y^2(r_*/s)^4]=1$).
 
-The result is direct support for the derived transition law. The exact $y(s)$ profile—the comparable-mass
-        saturated-ambient regime of the nested operator, $\mathcal R = S_{\rm env}^2\,y \sim s^{4/3}$—achieves
-        $\chi^2_{\rm red} \approx 8.4$ under the full forward model, substantially better than the steep hierarchical
-        form ($k = 4$: $\chi^2_{\rm red} = 18.3$) and the steeper power laws ($k = 2.5, 3$: $15.3, 16.3$), and
-        comparable to the best unconstrained interpolation in the family ($k = 1.3$: $\chi^2_{\rm red} = 3.9$), whose
-        fitted slope is itself the effective exponent of the derived profile through the transition region. The
-        ambient-floor parameter is simultaneously recovered at $S_{\rm env} \approx 0.45$, matching the squared Galactic
-        vertex factor $q_{\rm GAL}^2 \approx 0.43$ implied by the plateau amplitude (Section 2.1): the forward model
-        independently returns the plateau's derived value rather than requiring it as input. The resolved operator
-        therefore passes the catalog-level test on both axes it predicts—the $s^{4/3}$ transition steepness and
-        the ambient-floor-limited saturation—while the residuals against the ideal power law reflect the forward
-        model's simplified ambient-scatter prescription rather than a failure of the profile itself.
+The result is direct support for the derived transition law. The exact $y(s)$ profile—the comparable-mass saturated-ambient regime of the nested operator, $\mathcal R = S_{\rm env}^2\,y \sim s^{4/3}$—achieves $\chi^2_{\rm red} \approx 8.4$ under the full forward model, substantially better than the steep hierarchical form ($k = 4$: $\chi^2_{\rm red} = 18.3$) and the steeper power laws ($k = 2.5, 3$: $15.3, 16.3$), and comparable to the best unconstrained interpolation in the family ($k = 1.3$: $\chi^2_{\rm red} = 3.9$), whose fitted slope is itself the effective exponent of the derived profile through the transition region. The ambient-floor parameter is simultaneously recovered at $S_{\rm env} \approx 0.45$, matching the squared Galactic vertex factor $q_{\rm GAL}^2 \approx 0.43$ implied by the plateau amplitude (Section 2.1): the forward model independently returns the plateau's derived value rather than requiring it as input. The resolved operator therefore passes the catalog-level test on both axes it predicts—the $s^{4/3}$ transition steepness and the ambient-floor-limited saturation—while the residuals against the ideal power law reflect the forward model's simplified ambient-scatter prescription rather than a failure of the profile itself.
 
 ### 4.3 Gaia DR4 Stratified Validation, Radial-Velocity Confirmation, and Zero-Parameter Embedded-Operator Test
 
-To test the TEP screening transition directly on 66-month Gaia DR4 astrometry and radial velocities without
-        kinematic selection bias from proper-motion-based chance-alignment thresholds, we construct an
-        inverse-probability-weighted stratified validation sample of 49,994 wide-angle DR3 parent candidates re-measured
-        in Gaia DR4 (Step 000). A 1,000-pair identity audit against `gaiadr4.dr3_neighbourhood` confirms
-        99.09% unchanged source identifiers and a median positional offset of 0.041 mas, while an
-        `all_source_astrometry` fallback repairs 2,659 of 2,662 missing-astrometry rows. Applying strict DR4
-        quality cuts (single-star astrometric reliability, positional continuity $< 20$ mas, parallax $\mathrm{S/N}
-        > 20$, $\mathrm{RUWE} < 1.2$, `ipd_frac_multi_peak` $\le 2\%$, photometric completeness, and
-        $50 < s < 50{,}000$ AU) yields 42,142 pure systems, of which 37,523 satisfy the velocity-noise budget
-        $\sigma_v / v_c \le 0.5$ and 19,997 possess finite two-component DR4 radial velocities.
+To test the TEP screening transition directly on 66-month Gaia DR4 astrometry and radial velocities without kinematic selection bias from proper-motion-based chance-alignment thresholds, we construct an inverse-probability-weighted stratified validation sample of 49,994 wide-angle DR3 parent candidates re-measured in Gaia DR4 (Step 000). A 1,000-pair identity audit against `gaiadr4.dr3_neighbourhood` confirms 99.09% unchanged source identifiers and a median positional offset of 0.041 mas, while an `all_source_astrometry` fallback repairs 2,659 of 2,662 missing-astrometry rows. Applying strict DR4 quality cuts (single-star astrometric reliability, positional continuity $< 20$ mas, parallax $\mathrm{S/N} > 20$, $\mathrm{RUWE} < 1.2$, `ipd_frac_multi_peak` $\le 2\%$, photometric completeness, and $50 < s < 50{,}000$ AU) yields 42,142 pure systems, of which 37,523 satisfy the velocity-noise budget $\sigma_v / v_c \le 0.5$ and 19,997 possess finite two-component DR4 radial velocities.
 
-Selection-function and estimator audits (Steps 026–027) isolate two biases that suppress apparent amplitudes in
-        naive strict-cut median analyses. First, imposing a hard $R_{\rm chance\_align} < 0.01$ cut preferentially
-        removes genuine wide binaries whose enhanced relative proper motion inflates their nominal chance-alignment
-        score: on the debiased median estimator, the saturation amplitude rises from $\alpha = 0.111 \pm 0.010$ ($R_s =
-        3{,}641 \pm 1{,}037$ AU) under the hard cut to $\alpha = 0.266 \pm 0.024$ ($R_s = 10{,}954 \pm 1{,}940$ AU,
-        $\Delta\chi^2 = 157.9$ versus constant boost) under posterior inverse-probability weighting. Second, per-object
-        positive-part noise clipping biases the median downward at wide separation; switching to the unbiased
-        noise-corrected second-moment estimator $\sqrt{\langle \tilde{v}_{\rm obs}^2 - \sigma_v^2/v_c^2\rangle}$ (Step
-        027) recovers $\alpha = 0.510 \pm 0.020$ and $R_s = 7{,}434 \pm 639$ AU ($\chi^2 = 12.2$ across 16 bins,
-        $\Delta\chi^2 = 575.2$ versus constant boost) under posterior weighting.
+Selection-function and estimator audits (Steps 026–027) isolate two biases that suppress apparent amplitudes in naive strict-cut median analyses. First, imposing a hard $R_{\rm chance\_align} < 0.01$ cut preferentially removes genuine wide binaries whose enhanced relative proper motion inflates their nominal chance-alignment score: on the debiased median estimator, the saturation amplitude rises from $\alpha = 0.111 \pm 0.010$ ($R_s = 3{,}641 \pm 1{,}037$ AU) under the hard cut to $\alpha = 0.266 \pm 0.024$ ($R_s = 10{,}954 \pm 1{,}940$ AU, $\Delta\chi^2 = 157.9$ versus constant boost) under posterior inverse-probability weighting. Second, per-object positive-part noise clipping biases the median downward at wide separation; switching to the unbiased noise-corrected second-moment estimator $\sqrt{\langle \tilde{v}_{\rm obs}^2 - \sigma_v^2/v_c^2\rangle}$ (Step 027) recovers $\alpha = 0.510 \pm 0.020$ and $R_s = 7{,}434 \pm 639$ AU ($\chi^2 = 12.2$ across 16 bins, $\Delta\chi^2 = 575.2$ versus constant boost) under posterior weighting.
 
-Step 028 breaks proper-motion selection circularity by confirming physical binarity solely through Gaia DR4
-        radial velocities and parallaxes. Under the primary scale-free confirmation scheme ($|\Delta\mathrm{RV}| < 2
-        v_c$, $\sigma(\Delta\mathrm{RV}) < 1\,\mathrm{km\,s^{-1}}$, $|\Delta\mathrm{RV}|/\sigma < 2$,
-        $|\Delta\pi|/\sigma_\pi < 3$), 746 pairs are confirmed (68 inner $s < 1$ kAU, 234 intermediate $3$–$10$
-        kAU, and 336 outer $s > 10$ kAU). A 200-repeat local sky-shuffle null control (pairing each primary with a
-        secondary RV drawn from the 101 nearest sky neighbours at mean angular separation $5.2^\circ$) yields a
-        false-pass rate of $0.025\%$ in the outer regime versus $2.79\%$ observed, bounding physical purity at $\ge
-        99.1\%$ overall and $\ge 98.8\%$ in the intermediate-$R_{\rm chance\_align}$ class ($0.01 \le R_{\rm
-        chance\_align} < 0.2$). Within the 336 RV-confirmed outer binaries, intermediate-$R$ systems ($n = 58$)
-        exhibit a noise-corrected RMS of $1.097$ versus $0.814$ for low-$R$ systems ($n = 275$), a separation-stratified
-        contrast of $+0.344$ ($p < 0.0005$; median contrast $+0.182$, $p = 0.0075$). This provides direct empirical
-        evidence that hard $R_{\rm chance\_align} < 0.01$ cuts discard genuine, RV-confirmed, high-velocity wide
-        binaries.
+Step 028 breaks proper-motion selection circularity by confirming physical binarity solely through Gaia DR4 radial velocities and parallaxes. Under the primary scale-free confirmation scheme ($|\Delta\mathrm{RV}| < 2 v_c$, $\sigma(\Delta\mathrm{RV}) < 1\,\mathrm{km\,s^{-1}}$, $|\Delta\mathrm{RV}|/\sigma < 2$, $|\Delta\pi|/\sigma_\pi < 3$), 746 pairs are confirmed (68 inner $s < 1$ kAU, 234 intermediate $3$–$10$ kAU, and 336 outer $s > 10$ kAU). A 200-repeat local sky-shuffle null control (pairing each primary with a secondary RV drawn from the 101 nearest sky neighbours at mean angular separation $5.2^\circ$) yields a false-pass rate of $0.025\%$ in the outer regime versus $2.79\%$ observed, bounding physical purity at $\ge 99.1\%$ overall and $\ge 98.8\%$ in the intermediate-$R_{\rm chance\_align}$ class ($0.01 \le R_{\rm chance\_align} < 0.2$). Within the 336 RV-confirmed outer binaries, intermediate-$R$ systems ($n = 58$) exhibit a noise-corrected RMS of $1.097$ versus $0.814$ for low-$R$ systems ($n = 275$), a separation-stratified contrast of $+0.344$ ($p < 0.0005$; median contrast $+0.182$, $p = 0.0075$). This provides direct empirical evidence that hard $R_{\rm chance\_align} < 0.01$ cuts discard genuine, RV-confirmed, high-velocity wide binaries.
 
-Across the full 746-system RV-confirmed sample, design-weighted outer-to-inner ratios rise coherently across
-        every quantile: median $1.186$ ($p(\le 1) = 0.049$), 80th percentile $1.111$ ($p = 0.078$), 90th percentile
-        $1.268$ (95% CI $[1.054, 1.467]$, $p = 0.0055$), 95th percentile $1.304$ ($p < 0.0005$), and noise-corrected
-        RMS $1.255$ (95% CI $[1.109, 1.441]$, $p = 0.0005$). Targeted purity controls confirm that neither photometric
-        variability nor mild astrometric or spectroscopic excess noise drives this boost: excluding all flagged
-        photometric variables raises the RMS ratio to $1.344$ ($n_{\rm in}=33$, $n_{\rm out}=185$, $p = 0.0010$),
-        restricting to $\mathrm{RUWE} < 1.1$ yields $1.209$ ($p = 0.0040$), restricting to RV renormalised
-        goodness-of-fit $< 2.0$ yields $1.227$ ($p = 0.0020$), and imposing all three cuts simultaneously (the
-        ultra-clean subset, $n_{\rm in}=23$, $n_{\rm out}=156$) yields $1.257$ ($p = 0.0140$).
+Across the full 746-system RV-confirmed sample, design-weighted outer-to-inner ratios rise coherently across every quantile: median $1.186$ ($p(\le 1) = 0.049$), 80th percentile $1.111$ ($p = 0.078$), 90th percentile $1.268$ (95% CI $[1.054, 1.467]$, $p = 0.0055$), 95th percentile $1.304$ ($p < 0.0005$), and noise-corrected RMS $1.255$ (95% CI $[1.109, 1.441]$, $p = 0.0005$). Targeted purity controls confirm that neither photometric variability nor mild astrometric or spectroscopic excess noise drives this boost: excluding all flagged photometric variables raises the RMS ratio to $1.344$ ($n_{\rm in}=33$, $n_{\rm out}=185$, $p = 0.0010$), restricting to $\mathrm{RUWE} < 1.1$ yields $1.209$ ($p = 0.0040$), restricting to RV renormalised goodness-of-fit $< 2.0$ yields $1.227$ ($p = 0.0020$), and imposing all three cuts simultaneously (the ultra-clean subset, $n_{\rm in}=23$, $n_{\rm out}=156$) yields $1.257$ ($p = 0.0140$).
 
-Steps 030 and 031 propagate full 3D Keplerian orbital templates, the exact two-component Gaia DR4 proper-motion
-        covariance matrix, radial-velocity measurement noise, the scale-free $|\Delta\mathrm{RV}| < 2 v_c$
-        confirmation cut, and inverse-probability design weights forward through the entire measurement chain. To
-        account for correlations among the five summary ratios (median, q80, q90, q95, and noise-corrected RMS), we
-        evaluate each forward model using the full $5 \times 5$ empirical bootstrap covariance matrix (condition number
-        $99.0$) via the exact 5-dof Mahalanobis $\chi^2_{\rm cov}$ and its nonparametric bootstrap tail probability
-        $p_{\rm boot}$ (Table 4.3).
+Steps 030 and 031 propagate full 3D Keplerian orbital templates, the exact two-component Gaia DR4 proper-motion covariance matrix, radial-velocity measurement noise, the scale-free $|\Delta\mathrm{RV}| < 2 v_c$ confirmation cut, and inverse-probability design weights forward through the entire measurement chain. To account for correlations among the five summary ratios (median, q80, q90, q95, and noise-corrected RMS), we evaluate each forward model using the full $5 \times 5$ empirical bootstrap covariance matrix (condition number $99.0$) via the exact 5-dof Mahalanobis $\chi^2_{\rm cov}$ and its nonparametric bootstrap tail probability $p_{\rm boot}$ (Table 4.3).
 
-**Table 4.3:** Selection-aware Gaia DR4 RV-confirmed forward-model comparison (Steps 030–031). All
-        models propagate exact 3D projection, two-component proper-motion covariance, RV noise, and the
-        $|\Delta\mathrm{RV}| < 2 v_c$ selection cut. $\chi^2_{\rm cov}$ is the exact 5-dof Mahalanobis statistic
-        using the $5 \times 5$ empirical bootstrap covariance matrix across median, q80, q90, q95, and noise-corrected
-        RMS; $p_{\rm cov}$ is the analytic $\chi^2_5$ survival probability and $p_{\rm boot}$ the nonparametric
-        bootstrap Mahalanobis tail probability.
+**Table 4.3:** Selection-aware Gaia DR4 RV-confirmed forward-model comparison (Steps 030–031). All models propagate exact 3D projection, two-component proper-motion covariance, RV noise, and the $|\Delta\mathrm{RV}| < 2 v_c$ selection cut. $\chi^2_{\rm cov}$ is the exact 5-dof Mahalanobis statistic using the $5 \times 5$ empirical bootstrap covariance matrix across median, q80, q90, q95, and noise-corrected RMS; $p_{\rm cov}$ is the analytic $\chi^2_5$ survival probability and $p_{\rm boot}$ the nonparametric bootstrap Mahalanobis tail probability.
 
 | Forward Model (Thermal Orbits) | Free Params | Median Ratio | q90 Ratio | RMS Ratio | $\chi^2_{\rm ind}$ | $\chi^2_{\rm cov}$ (5 dof) | $p_{\rm cov}$ | $p_{\rm boot}$ |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -432,100 +231,19 @@ Steps 030 and 031 propagate full 3D Keplerian orbital templates, the exact two-c
 | TEP embedded + environmental $u_0(\|Z\|)$ ($p = 0.5$) | 0 | 1.245 | 1.244 | 1.248 | 1.38 | — | — | — |
 | TEP phenomenological ($\alpha = 0.371$, $R_s = 7$ kAU) | 2 | 1.275 | 1.281 | 1.282 | 2.19 | 3.68 | 0.596 | 0.549 |
 
-Three conclusions follow directly from Table 4.3. First, Newtonian gravity cannot reproduce the observed
-        outer/inner boost through RV confirmation selection, eccentricity variation (circular through $e = 0.95$), or
-        proper-motion error underestimation (even at $2\times$ noise inflation, the Newtonian RMS ratio remains
-        $1.004$): the thermal Newtonian null is rejected at $\chi^2_{\rm cov} = 25.07$ ($p_{\rm cov} = 1.35 \times
-        10^{-4}$, $p_{\rm boot} = 0.0030$). Second, hierarchical-triple contamination produces a sharply incompatible
-        velocity morphology under the RV confirmation cut: tight spectroscopic triples are rejected by
-        $|\Delta\mathrm{RV}| < 2 v_c$, while the small fraction of face-on inner companions that slip past the RV and
-        astrometric filters ($1.6\%$–$7.1\%$ of outer pairs) inject extreme tangential outliers that drive the RMS ratio
-        to $2.48$–$3.76$ while leaving the median ($0.985$–$1.018$) and 90th percentile ($1.001$–$1.066$) near unity
-        ($\chi^2_{\rm cov} = 3{,}077$–$9{,}231$). Third, the zero-free-parameter canonical TEP two-branch embedded
-        operator ($y = \frac{2}{3}y_\perp + \frac{1}{3}y_\parallel$ evaluated per component mass scale $r_*(M_i)$ at the
-        fixed Solar-circle ambient scalar shear $u_0 = 0.1629$, using frozen PDE response tables) predicts a coherent
-        multiplicative shift across every quantile (median $1.237$, q90 $1.239$, RMS $1.235$), improving the exact 5-dof
-        Mahalanobis fit by $\Delta\chi^2_{\rm cov} = -19.74$ relative to Newtonian gravity ($\chi^2_{\rm cov} = 5.33$,
-        $p_{\rm cov} = 0.377$, $p_{\rm boot} = 0.368$) and locating the minimum of the independent-statistic $u_0$ scan
-        at $u_0 = 0.1629$.
+Three conclusions follow directly from Table 4.3. First, Newtonian gravity cannot reproduce the observed outer/inner boost through RV confirmation selection, eccentricity variation (circular through $e = 0.95$), or proper-motion error underestimation (even at $2\times$ noise inflation, the Newtonian RMS ratio remains $1.004$): the thermal Newtonian null is rejected at $\chi^2_{\rm cov} = 25.07$ ($p_{\rm cov} = 1.35 \times 10^{-4}$, $p_{\rm boot} = 0.0030$). Second, hierarchical-triple contamination produces a sharply incompatible velocity morphology under the RV confirmation cut: tight spectroscopic triples are rejected by $|\Delta\mathrm{RV}| < 2 v_c$, while the small fraction of face-on inner companions that slip past the RV and astrometric filters ($1.6\%$–$7.1\%$ of outer pairs) inject extreme tangential outliers that drive the RMS ratio to $2.48$–$3.76$ while leaving the median ($0.985$–$1.018$) and 90th percentile ($1.001$–$1.066$) near unity ($\chi^2_{\rm cov} = 3{,}077$–$9{,}231$). Third, the zero-free-parameter canonical TEP two-branch embedded operator ($y = \frac{2}{3}y_\perp + \frac{1}{3}y_\parallel$ evaluated per component mass scale $r_*(M_i)$ at the fixed Solar-circle ambient scalar shear $u_0 = 0.1629$, using frozen PDE response tables) predicts a coherent multiplicative shift across every quantile (median $1.237$, q90 $1.239$, RMS $1.235$), improving the exact 5-dof Mahalanobis fit by $\Delta\chi^2_{\rm cov} = -19.74$ relative to Newtonian gravity ($\chi^2_{\rm cov} = 5.33$, $p_{\rm cov} = 0.377$, $p_{\rm boot} = 0.368$) and locating the minimum of the independent-statistic $u_0$ scan at $u_0 = 0.1629$.
 
-Finally, Steps 029 and 032 test environmental screening in the DR4 stratified sample using a model-independent
-        difference-in-differences estimator across 6,864 mass-matched systems ($0.8$–$2.2\,M_\odot$, $\sigma_v/v_c <
-        0.10$, comparing $|Z| < 100$ pc against $|Z| > 150$ pc relative to each environment's $0.5$–$1$ kAU
-        baseline). High-$|Z|$ binaries exhibit an earlier RMS rise, with a mean 1–8 kAU differential increment of
-        $+0.076$ (95% CI $[+0.006, +0.145]$, $p = 0.0166$) and a $5\%$ increment crossing at $1{,}032$ AU (high-$|Z|$;
-        versus $2{,}689$ AU low-$|Z|$; ordering preserved in $98.1\%$ of bootstrap draws). Diagnostic decomposition
-        shows that the raw 1–2 kAU second-moment jump ($+0.112$) is partly amplified by a distance-dependent growth of
-        extreme $\tilde{v} > 1.5$ outliers across noise shells and small baseline-bin counts ($n = 101$–$219$),
-        explaining why tighter $\sigma_v/v_c < 0.05$ cuts suppress the raw difference-in-differences signal.
-        Restricting to an equal-distance window ($200$–$450$ pc, $n_{\rm low} = 1{,}753$, $n_{\rm high} = 1{,}558$)
-        preserves both the all-velocity difference-in-differences excess ($+0.075$, $p = 0.041$) and a clean bound-core
-        ($\tilde{v} < 1.5$) excess in the 4–16 kAU transition regime ($+0.031$). Propagating the canonical embedded
-        operator through the exact mass and $|Z|$ mixture (Step 032) confirms that Newtonian gravity ($0.000$, $\chi^2 =
-        7.19$) and constant-$u_0$ embedded models ($-0.0015$, $\chi^2 = 7.49$) fail in the responsive 2–16 kAU window
-        (observed $+0.065$), whereas density-scaled ambient shear $u_0(|Z|) = u_{\rm mid}[\rho_b(|Z|)/\rho_b(47\text{
-        pc})]^p$ predicts $+0.038$ ($p = 0.5$, $\chi^2 = 1.33$, $z = -1.09$) to $+0.044$ ($p = 2/3$, $\chi^2 = 1.03$, $z
-        = -0.87$), achieving quantitative agreement with the observed environmental differential.
+Finally, Steps 029 and 032 test environmental screening in the DR4 stratified sample using a model-independent difference-in-differences estimator across 6,864 mass-matched systems ($0.8$–$2.2\,M_\odot$, $\sigma_v/v_c < 0.10$, comparing $|Z| < 100$ pc against $|Z| > 150$ pc relative to each environment's $0.5$–$1$ kAU baseline). High-$|Z|$ binaries exhibit an earlier RMS rise, with a mean 1–8 kAU differential increment of $+0.076$ (95% CI $[+0.006, +0.145]$, $p = 0.0166$) and a $5\%$ increment crossing at $1{,}032$ AU (high-$|Z|$; versus $2{,}689$ AU low-$|Z|$; ordering preserved in $98.1\%$ of bootstrap draws). Diagnostic decomposition shows that the raw 1–2 kAU second-moment jump ($+0.112$) is partly amplified by a distance-dependent growth of extreme $\tilde{v} > 1.5$ outliers across noise shells and small baseline-bin counts ($n = 101$–$219$), explaining why tighter $\sigma_v/v_c < 0.05$ cuts suppress the raw difference-in-differences signal. Restricting to an equal-distance window ($200$–$450$ pc, $n_{\rm low} = 1{,}753$, $n_{\rm high} = 1{,}558$) preserves both the all-velocity difference-in-differences excess ($+0.075$, $p = 0.041$) and a clean bound-core ($\tilde{v} < 1.5$) excess in the 4–16 kAU transition regime ($+0.031$). Propagating the canonical embedded operator through the exact mass and $|Z|$ mixture (Step 032) confirms that Newtonian gravity ($0.000$, $\chi^2 = 7.19$) and constant-$u_0$ embedded models ($-0.0015$, $\chi^2 = 7.49$) fail in the responsive 2–16 kAU window (observed $+0.065$), whereas density-scaled ambient shear $u_0(|Z|) = u_{\rm mid}[\rho_b(|Z|)/\rho_b(47\text{ pc})]^p$ predicts $+0.038$ ($p = 0.5$, $\chi^2 = 1.33$, $z = -1.09$) to $+0.044$ ($p = 2/3$, $\chi^2 = 1.03$, $z = -0.87$), achieving quantitative agreement with the observed environmental differential.
 
 ### 4.4 Expanded Bright RV-Confirmed Validation, Gaia DR4 Spectroscopic Masses, and Direct RV Environmental Test
 
-To eliminate small-sample uncertainty in the RV-confirmed inner baseline ($n_{\rm in} = 68$ in the 50k stratified
-        sample) and replace the external photometric mass-luminosity prior with direct Gaia DR4 RVS spectroscopy, Step
-        033 ingests all 6,041 bright inner pairs ($s < 1$ kAU, both $G < 13.5$), all 10,376 bright outer pairs ($s
-        \ge 10$ kAU, both $G < 15.0$), and 6,000 intermediate pairs ($1$–$10$ kAU, both $G < 13.5$) from the
-        358,370-pair parent catalog, joining `gaiadr4.gaia_source` directly with `gaiadr4.ap_rvs`
-        (calibrated spectroscopic metallicities and FLAME spectroscopic masses) and
-        `gaiadr4.nss_acceleration_astro` (66-month epoch-astrometry acceleration solutions). This yields
-        44,333 unique Gaia DR4 stars and 21,924 complete pairs (16,352 clean noise-budgeted pairs; 16,051 with finite
-        two-component DR4 RVs).
+To eliminate small-sample uncertainty in the RV-confirmed inner baseline ($n_{\rm in} = 68$ in the 50k stratified sample) and replace the external photometric mass-luminosity prior with direct Gaia DR4 RVS spectroscopy, Step 033 ingests all 6,041 bright inner pairs ($s < 1$ kAU, both $G < 13.5$), all 10,376 bright outer pairs ($s \ge 10$ kAU, both $G < 15.0$), and 6,000 intermediate pairs ($1$–$10$ kAU, both $G < 13.5$) from the 358,370-pair parent catalog, joining `gaiadr4.gaia_source` directly with `gaiadr4.ap_rvs` (calibrated spectroscopic metallicities and FLAME spectroscopic masses) and `gaiadr4.nss_acceleration_astro` (66-month epoch-astrometry acceleration solutions). This yields 44,333 unique Gaia DR4 stars and 21,924 complete pairs (16,352 clean noise-budgeted pairs; 16,051 with finite two-component DR4 RVs).
 
-Direct spectroscopic calibration across 9,302 clean main-sequence stars with Gaia DR4
-        `mass_flame_spec` (and 12,236 stars with `mh_gspspec`) yields an empirical color-mass
-        slope $\beta_{\rm MLR} = 0.484 \pm 0.009$ ($r = +0.493$, $p < 10^{-300}$), replacing the literature prior
-        completely. Scale-free RV confirmation ($|\Delta\mathrm{RV}| < 2 v_c$, $\sigma(\Delta\mathrm{RV}) <
-        1\,\mathrm{km\,s^{-1}}$, $|\Delta\pi|/\sigma_\pi < 3$) confirms 3,633 physical wide binaries ($n_{\rm in} =
-        1{,}271$, $n_{\rm out} = 672$; local sky-shuffle control rate $0.258\%$ versus $7.46\%$ observed, purity $\ge
-        96.5\%$). Every one of the five outer-to-inner ratio statistics individually clears unity: median $1.102$ (95%
-        CI $[1.024, 1.178]$, $p = 0.0045$), q80 $1.093$ ($[1.037, 1.157]$, $p < 0.0005$), q90 $1.132$ ($[1.055,
-        1.206]$, $p = 0.0005$), q95 $1.235$ ($[1.144, 1.349]$, $p < 0.0005$), and noise-corrected RMS $1.145$
-        ($[1.090, 1.204]$, $p < 0.0005$). Excluding every binary with a 66-month `nss_acceleration_astro`
-        companion solution yields RMS ratio $1.150$ ($n_{\rm in}=1{,}244$, $n_{\rm out}=670$, $p < 0.0005$), and
-        combining non-variable, no-acceleration, $\mathrm{RUWE} < 1.1$, and RV-GOF $< 2.0$ cuts simultaneously
-        yields $1.156$ ($n_{\rm in}=427$, $n_{\rm out}=305$, $p < 0.0005$).
+Direct spectroscopic calibration across 9,302 clean main-sequence stars with Gaia DR4 `mass_flame_spec` (and 12,236 stars with `mh_gspspec`) yields an empirical color-mass slope $\beta_{\rm MLR} = 0.484 \pm 0.009$ ($r = +0.493$, $p < 10^{-300}$), replacing the literature prior completely. Scale-free RV confirmation ($|\Delta\mathrm{RV}| < 2 v_c$, $\sigma(\Delta\mathrm{RV}) < 1\,\mathrm{km\,s^{-1}}$, $|\Delta\pi|/\sigma_\pi < 3$) confirms 3,633 physical wide binaries ($n_{\rm in} = 1{,}271$, $n_{\rm out} = 672$; local sky-shuffle control rate $0.258\%$ versus $7.46\%$ observed, purity $\ge 96.5\%$). Every one of the five outer-to-inner ratio statistics individually clears unity: median $1.102$ (95% CI $[1.024, 1.178]$, $p = 0.0045$), q80 $1.093$ ($[1.037, 1.157]$, $p < 0.0005$), q90 $1.132$ ($[1.055, 1.206]$, $p = 0.0005$), q95 $1.235$ ($[1.144, 1.349]$, $p < 0.0005$), and noise-corrected RMS $1.145$ ($[1.090, 1.204]$, $p < 0.0005$). Excluding every binary with a 66-month `nss_acceleration_astro` companion solution yields RMS ratio $1.150$ ($n_{\rm in}=1{,}244$, $n_{\rm out}=670$, $p < 0.0005$), and combining non-variable, no-acceleration, $\mathrm{RUWE} < 1.1$, and RV-GOF $< 2.0$ cuts simultaneously yields $1.156$ ($n_{\rm in}=427$, $n_{\rm out}=305$, $p < 0.0005$).
 
-Computing orbital velocities directly from Gaia DR4 FLAME spectroscopic stellar masses
-        (`mass_flame_spec`, $n_{\rm in} = 829$, $n_{\rm out} = 395$, removing the empirical color-magnitude
-        MLR prior while retaining DR4's evolutionary FLAME+GSP-Spec pipeline) corrects a mild photometric mass
-        overestimate in distant bright turnoff/subgiant outer stars and raises the observed outer-to-inner ratios to
-        median $1.137$, q80 $1.111$, q90 $1.166$, q95 $1.290$, and RMS $1.184$ ($p < 0.0005$; Table 4.4). Note that
-        the difference between the DR3 headline linear median excess ($\tilde{v}_{\rm sat} = 1 + \alpha_{\rm sat} =
-        1.366$, normalized over $50$–$270$ AU with photometric MLR and no RV cut) and this bright DR4 RV-confirmed
-        `mass_flame_spec` RMS ratio ($1.184$ raw; $1.176$ after 3D perspective subtraction, normalized over
-        $s < 1$ kAU) reflects three physical and methodological differences: the broader inner normalization window
-        ($s < 1$ kAU versus $50$–$270$ AU, which Paper 13 showed lowers the apparent ratio from $1.37$ to $\sim
-        1.24$), the higher stellar mass of the bright RVS-selected sample ($M_{\rm spec} \approx 2.1\,M_\odot$ versus
-        $1.2\,M_\odot$ in DR3, shifting $r_*(M) \propto M^{1/2}$ outward by $\sim 32\%$), and the removal of unbound
-        flybys and photometric mass biases. In exact $5 \times 5$ covariance Mahalanobis testing, Newtonian gravity is
-        disfavored at $\chi^2_{\rm cov} = 35.36$ ($p_{\rm cov} = 1.27 \times 10^{-6}$, $p_{\rm boot} = 0.0000$) and
-        hierarchical triples at $\chi^2_{\rm cov} = 19{,}011.8$, while the embedded TEP operator improves the fit by
-        $\Delta\chi^2_{\rm cov} = -19.13$ at the fixed Solar-circle benchmark $u_0 = 0.1629$ ($\chi^2_{\rm cov} =
-        16.23$) and by $\Delta\chi^2_{\rm cov} = -22.30$ at $u_0 = 0.20$ ($\chi^2_{\rm cov} = 13.06$, predicting RMS
-        $1.197$ versus $1.184$ observed). Testing the upward quantile tilt from median ($1.137$) to q95 ($1.290$) with a
-        symmetric Hwang et al. (2022) eccentricity gradient (inner thermal $f(e) = 2e$ transitioning to outer
-        superthermal $f(e) = 3e^2$) worsens Newtonian gravity to $\chi^2_{\rm cov} = 42.10$ ($p_{\rm cov} = 5.63 \times
-        10^{-8}$) while improving both midplane TEP ($\chi^2_{\rm cov} = 12.34$, $p_{\rm boot} = 0.034$,
-        $\Delta\chi^2_{\rm cov} = -29.76$ versus Newton) and per-system density-scaled TEP $u_0(|Z|)$ ($\chi^2_{\rm cov}
-        = 12.95$, $p_{\rm boot} = 0.029$). Within the RV-confirmed sample itself, lower-mass binaries ($M_{\rm tot} <
-        2.0\,M_\odot$) exhibit a larger RMS ratio ($1.178$) than higher-mass binaries ($M_{\rm tot} \ge 2.0\,M_\odot$,
-        $1.093$), and restricting to $d < 350$ pc yields a high-$|Z|$ minus low-$|Z|$ RMS excess of $+0.038$ in the
-        $1$–$10$ kAU transition window ($n_{\rm low} = 720$, $n_{\rm high} = 247$, one-sided Mann–Whitney $p =
-        0.021$) and $+0.030$ at $s \ge 10$ kAU ($n_{\rm low} = 258$, $n_{\rm high} = 97$).
+Computing orbital velocities directly from Gaia DR4 FLAME spectroscopic stellar masses (`mass_flame_spec`, $n_{\rm in} = 829$, $n_{\rm out} = 395$, removing the empirical color-magnitude MLR prior while retaining DR4's evolutionary FLAME+GSP-Spec pipeline) corrects a mild photometric mass overestimate in distant bright turnoff/subgiant outer stars and raises the observed outer-to-inner ratios to median $1.137$, q80 $1.111$, q90 $1.166$, q95 $1.290$, and RMS $1.184$ ($p < 0.0005$; Table 4.4). Note that the difference between the DR3 headline linear median excess ($\tilde{v}_{\rm sat} = 1 + \alpha_{\rm sat} = 1.366$, normalized over $50$–$270$ AU with photometric MLR and no RV cut) and this bright DR4 RV-confirmed `mass_flame_spec` RMS ratio ($1.184$ raw; $1.176$ after 3D perspective subtraction, normalized over $s < 1$ kAU) reflects three physical and methodological differences: the broader inner normalization window ($s < 1$ kAU versus $50$–$270$ AU, which Paper 13 showed lowers the apparent ratio from $1.37$ to $\sim 1.24$), the higher stellar mass of the bright RVS-selected sample ($M_{\rm spec} \approx 2.1\,M_\odot$ versus $1.2\,M_\odot$ in DR3, shifting $r_*(M) \propto M^{1/2}$ outward by $\sim 32\%$), and the removal of unbound flybys and photometric mass biases. In exact $5 \times 5$ covariance Mahalanobis testing, Newtonian gravity is disfavored at $\chi^2_{\rm cov} = 35.36$ ($p_{\rm cov} = 1.27 \times 10^{-6}$, $p_{\rm boot} = 0.0000$) and hierarchical triples at $\chi^2_{\rm cov} = 19{,}011.8$, while the embedded TEP operator improves the fit by $\Delta\chi^2_{\rm cov} = -19.13$ at the fixed Solar-circle benchmark $u_0 = 0.1629$ ($\chi^2_{\rm cov} = 16.23$) and by $\Delta\chi^2_{\rm cov} = -22.30$ at $u_0 = 0.20$ ($\chi^2_{\rm cov} = 13.06$, predicting RMS $1.197$ versus $1.184$ observed). Testing the upward quantile tilt from median ($1.137$) to q95 ($1.290$) with a symmetric Hwang et al. (2022) eccentricity gradient (inner thermal $f(e) = 2e$ transitioning to outer superthermal $f(e) = 3e^2$) worsens Newtonian gravity to $\chi^2_{\rm cov} = 42.10$ ($p_{\rm cov} = 5.63 \times 10^{-8}$) while improving both midplane TEP ($\chi^2_{\rm cov} = 12.34$, $p_{\rm boot} = 0.034$, $\Delta\chi^2_{\rm cov} = -29.76$ versus Newton) and per-system density-scaled TEP $u_0(|Z|)$ ($\chi^2_{\rm cov} = 12.95$, $p_{\rm boot} = 0.029$). Within the RV-confirmed sample itself, lower-mass binaries ($M_{\rm tot} < 2.0\,M_\odot$) exhibit a larger RMS ratio ($1.178$) than higher-mass binaries ($M_{\rm tot} \ge 2.0\,M_\odot$, $1.093$), and restricting to $d < 350$ pc yields a high-$|Z|$ minus low-$|Z|$ RMS excess of $+0.038$ in the $1$–$10$ kAU transition window ($n_{\rm low} = 720$, $n_{\rm high} = 247$, one-sided Mann–Whitney $p = 0.021$) and $+0.030$ at $s \ge 10$ kAU ($n_{\rm low} = 258$, $n_{\rm high} = 97$).
 
-**Table 4.4:** Expanded bright Gaia DR4 RV-confirmed validation using direct FLAME spectroscopic
-        stellar masses (`mass_flame_spec`, $n_{\rm in} = 829$, $n_{\rm out} = 395$, removing the empirical
-        color-magnitude MLR prior; Step 033) and exact $5 \times 5$ bootstrap covariance Mahalanobis tests, including
-        symmetric Hwang et al. (2022) eccentricity-gradient controls (inner thermal $f(e) = 2e$ to outer superthermal
-        $f(e) = 3e^2$).
+**Table 4.4:** Expanded bright Gaia DR4 RV-confirmed validation using direct FLAME spectroscopic stellar masses (`mass_flame_spec`, $n_{\rm in} = 829$, $n_{\rm out} = 395$, removing the empirical color-magnitude MLR prior; Step 033) and exact $5 \times 5$ bootstrap covariance Mahalanobis tests, including symmetric Hwang et al. (2022) eccentricity-gradient controls (inner thermal $f(e) = 2e$ to outer superthermal $f(e) = 3e^2$).
 
 | Model (Pure Spectroscopic-Mass Sample) | Free Params | Median Ratio | q90 Ratio | RMS Ratio | $\chi^2_{\rm cov}$ (5 dof) | $p_{\rm cov}$ | $p_{\rm boot}$ |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -538,65 +256,17 @@ Computing orbital velocities directly from Gaia DR4 FLAME spectroscopic stellar 
 | Corpus midplane TEP ($u_0 = 0.20$) + ecc. gradient | 0 | 1.116 | 1.199 | 1.174 | 12.34 | 0.0304 | 0.0340 |
 | Per-system $u_0(\|Z\|)$ TEP ($p = 2/3$) + ecc. gradient | 0 | 1.147 | 1.230 | 1.202 | 12.95 | 0.0238 | 0.0290 |
 
-*Note on $u_0$ normalization:* Table 4.4 reports Step 033's exploratory $u_0 = 0.20$ scan alongside the
-        fixed $u_0 = 0.1629$ benchmark before introducing the unified midplane normalization $u_{\rm mid} = 0.35$
-        (counted explicitly as $k = 1$ with DR3-fixed $p = 1/2$, or $k = 2$ with $p = 2/3$) in Tables 4.6 and 4.8 below.
+*Note on $u_0$ normalization:* Table 4.4 reports Step 033's exploratory $u_0 = 0.20$ scan alongside the fixed $u_0 = 0.1629$ benchmark before introducing the unified midplane normalization $u_{\rm mid} = 0.35$ (counted explicitly as $k = 1$ with DR3-fixed $p = 1/2$, or $k = 2$ with $p = 2/3$) in Tables 4.6 and 4.8 below.
 
-### 4.5 Multi-Model Acceleration-Domain Validation, 3D Perspective Correction, Distance-Shell Decomposition, and
-        Conservation Controls
+### 4.5 Multi-Model Acceleration-Domain Validation, 3D Perspective Correction, Distance-Shell Decomposition, and Conservation Controls
 
-To evaluate geometric projection effects, distance-shell structure, orbital conservation laws, full DR4
-        multiplicity vetoes, and competing gravity models on a uniform spectroscopic-mass baseline, Step 035 analyzes
-        the complete RV-confirmed Gaia DR4 `mass_flame_spec` sample ($N = 2{,}798$ binaries spanning $100$ AU
-        to $45{,}000$ AU: $1{,}239$ inner $< 1$ kAU, $1{,}164$ intermediate $1$–$10$ kAU, and $395$ outer $\ge 10$
-        kAU). Exact 3D ICRS spherical-geometry perspective subtraction using each binary's weighted mean parallax and
-        systemic Gaia DR4 radial velocity reduces the raw outer-to-inner RMS ratio slightly from $1.203$ to $1.176$ (95%
-        CI $[1.104, 1.252]$, $p < 0.0003$; median ratio $1.118$).
+To evaluate geometric projection effects, distance-shell structure, orbital conservation laws, full DR4 multiplicity vetoes, and competing gravity models on a uniform spectroscopic-mass baseline, Step 035 analyzes the complete RV-confirmed Gaia DR4 `mass_flame_spec` sample ($N = 2{,}798$ binaries spanning $100$ AU to $45{,}000$ AU: $1{,}239$ inner $< 1$ kAU, $1{,}164$ intermediate $1$–$10$ kAU, and $395$ outer $\ge 10$ kAU). Exact 3D ICRS spherical-geometry perspective subtraction using each binary's weighted mean parallax and systemic Gaia DR4 radial velocity reduces the raw outer-to-inner RMS ratio slightly from $1.203$ to $1.176$ (95% CI $[1.104, 1.252]$, $p < 0.0003$; median ratio $1.118$).
 
-Before fitting any physical gravity model, Table 4.5 presents the model-independent empirical decomposition
-        across distance shells, conservation laws, angular geometry, full DR4 non-single-star vetoes, and velocity
-        truncation. Splitting explicitly by heliocentric distance clarifies where the excess arises: inside the local
-        midplane shell ($d < 200$ pc, median $d = 111$ vs $140$ pc, $|Z| = 48$ vs $57$ pc, $n_{\rm in} = 1{,}011$,
-        $n_{\rm out} = 129$), the outer-to-inner RMS ratio is $1.115$ (95% CI $[1.022, 1.214]$, $p = 0.0070$; median
-        ratio $1.128$); inside the intermediate shell ($200 \le d < 450$ pc, median $d = 245$ vs $295$ pc, $|Z| =
-        127$ vs $135$ pc, $n_{\rm in} = 227$, $n_{\rm out} = 192$), the ratio is $1.084$ ($[0.982, 1.198]$, $p = 0.052$;
-        median ratio $1.083$); across the strictly distance-matched overlap range ($d < 450$ pc, $n_{\rm in} =
-        1{,}238$, $n_{\rm out} = 321$), the ratio is $1.113$ ($[1.047, 1.184]$, $p < 0.0003$). In the distant outer
-        shell ($d \ge 450$ pc, median $d = 541$ pc, median $|Z| = 171$ pc, $n_{\rm out} = 74$, where inner $s < 1$
-        kAU binaries fall below $2''$ resolution and only $n_{\rm in} = 1$ exists), outer RMS rises to $0.836$ overall
-        ($0.719$ for the $n = 69$ bound-core pairs with $\tilde{v} < 1.5$), reflecting both higher vertical height
-        $|Z|$ and 5 of the 7 outer pairs with $\tilde{v} \ge 1.5$. Both the full sample ($1.176$) and the strictly
-        distance-matched $d < 450$ pc sample ($1.113$) are carried forward through every model test below.
+Before fitting any physical gravity model, Table 4.5 presents the model-independent empirical decomposition across distance shells, conservation laws, angular geometry, full DR4 non-single-star vetoes, and velocity truncation. Splitting explicitly by heliocentric distance clarifies where the excess arises: inside the local midplane shell ($d < 200$ pc, median $d = 111$ vs $140$ pc, $|Z| = 48$ vs $57$ pc, $n_{\rm in} = 1{,}011$, $n_{\rm out} = 129$), the outer-to-inner RMS ratio is $1.115$ (95% CI $[1.022, 1.214]$, $p = 0.0070$; median ratio $1.128$); inside the intermediate shell ($200 \le d < 450$ pc, median $d = 245$ vs $295$ pc, $|Z| = 127$ vs $135$ pc, $n_{\rm in} = 227$, $n_{\rm out} = 192$), the ratio is $1.084$ ($[0.982, 1.198]$, $p = 0.052$; median ratio $1.083$); across the strictly distance-matched overlap range ($d < 450$ pc, $n_{\rm in} = 1{,}238$, $n_{\rm out} = 321$), the ratio is $1.113$ ($[1.047, 1.184]$, $p < 0.0003$). In the distant outer shell ($d \ge 450$ pc, median $d = 541$ pc, median $|Z| = 171$ pc, $n_{\rm out} = 74$, where inner $s < 1$ kAU binaries fall below $2''$ resolution and only $n_{\rm in} = 1$ exists), outer RMS rises to $0.836$ overall ($0.719$ for the $n = 69$ bound-core pairs with $\tilde{v} < 1.5$), reflecting both higher vertical height $|Z|$ and 5 of the 7 outer pairs with $\tilde{v} \ge 1.5$. Both the full sample ($1.176$) and the strictly distance-matched $d < 450$ pc sample ($1.113$) are carried forward through every model test below.
 
-Every orthogonal systematic and conservation control preserves the signal (Table 4.5). Decomposing
-        perspective-corrected sky-plane velocities into radial ($\hat{s}$) and tangential ($\hat{s}_\perp$) components
-        yields identical outer-to-inner ratios ($R_{\rm rad} = 1.177$, $p = 0.0003$; $R_{\rm tan} = 1.174$, $p =
-        0.0007$; isotropy ratio $R_{\rm rad}/R_{\rm tan} = 1.003$; position-velocity angle $\gamma$ median $41.4^\circ$
-        inner versus $43.0^\circ$ outer, KS $p = 0.478$), as expected for a central radial force enhancement rather than
-        unbound flybys. Holding on-sky angular separation fixed in $\theta \in [20'', 80'']$ still yields a $+16.5\%$
-        rise from $s < 5$ kAU ($n = 167$, RMS $0.616$) to $s \ge 10$ kAU ($n = 219$, RMS $0.717$; ratio $1.165$, $p =
-        0.0037$). Removing every binary with any component listed in any of the four Gaia DR4 Non-Single-Star tables
-        (`nss_acceleration_astro`, `nss_two_body_orbit`, `nss_non_linear_spectro`, and
-        `nss_resolved_pair`) leaves $n_{\rm in} = 669$, $n_{\rm out} = 373$ and yields RMS ratio $1.176$
-        ($[1.094, 1.260]$, $p < 0.0003$; and $1.118$, $[1.043, 1.196]$, $p = 0.0020$ inside $d < 450$ pc). Note
-        that `nss_resolved_pair` jointly processes resolved pairs within $4''$ and therefore catches the wide
-        binary pair itself at $s < 1$ kAU (accounting for the $46\%$ inner-sample reduction $1{,}239 \to 669$),
-        whereas Step 036's partner-matched five-channel audit distinguishes self-confirmed $<4''$ binary pairs ($1{,}479$ close pairs) from true third-star hierarchical triples ($127$ pairs). Intersecting that full DR4 NSS
-        veto with `ipd_frac_multi_peak` $= 0$, $\mathrm{RUWE} < 1.1$, $\mathrm{RV\text{-}GOF} < 2.0$,
-        and photometric non-variability ($n_{\rm in} = 264$, $n_{\rm out} = 203$) yields $1.199$ ($[1.082, 1.333]$, $p
-        < 0.0003$). Restricting strictly to the bound core ($\tilde{v} < 1.5$, excluding all 7 outer systems with
-        $\tilde{v} \ge 1.5$) retains $1.119$ overall ($p < 0.0003$) and $1.096$ inside $d < 450$ pc ($p =
-        0.0020$). Forward modeling under the exact $\tilde{v} < 1.5$ truncation confirms that Newtonian gravity
-        predicts $1.002$ ($0.00\%$ of outer pairs above $1.5$), Newtonian plus 20% filtered triples predicts $0.977$
-        (below unity, because triples inflate only the tail while depressing the core), and 3D-Galactic TEP predicts
-        $1.176$ (with a genuine boosted escape tail above $1.5$). Splitting by spectroscopic mass ($M_{\rm spec} <
-        2.0\,M_\odot$ versus $\ge 2.0\,M_\odot$) shifts the transition separation outward from $s \approx 6.5$ kAU to $s
-        \approx 8.6$ kAU while collapsing both branches onto one curve in internal acceleration $g_N = G M_{\rm
-        spec}/s^2$ ($\chi^2_3 = 0.96$, $p = 0.811$) centered on $g_t = 3.40 \times 10^{-10}\,\mathrm{m\,s^{-2}}$.
+Every orthogonal systematic and conservation control preserves the signal (Table 4.5). Decomposing perspective-corrected sky-plane velocities into radial ($\hat{s}$) and tangential ($\hat{s}_\perp$) components yields identical outer-to-inner ratios ($R_{\rm rad} = 1.177$, $p = 0.0003$; $R_{\rm tan} = 1.174$, $p = 0.0007$; isotropy ratio $R_{\rm rad}/R_{\rm tan} = 1.003$; position-velocity angle $\gamma$ median $41.4^\circ$ inner versus $43.0^\circ$ outer, KS $p = 0.478$), as expected for a central radial force enhancement rather than unbound flybys. Holding on-sky angular separation fixed in $\theta \in [20'', 80'']$ still yields a $+16.5\%$ rise from $s < 5$ kAU ($n = 167$, RMS $0.616$) to $s \ge 10$ kAU ($n = 219$, RMS $0.717$; ratio $1.165$, $p = 0.0037$). Removing every binary with any component listed in any of the four Gaia DR4 Non-Single-Star tables (`nss_acceleration_astro`, `nss_two_body_orbit`, `nss_non_linear_spectro`, and `nss_resolved_pair`) leaves $n_{\rm in} = 669$, $n_{\rm out} = 373$ and yields RMS ratio $1.176$ ($[1.094, 1.260]$, $p < 0.0003$; and $1.118$, $[1.043, 1.196]$, $p = 0.0020$ inside $d < 450$ pc). Note that `nss_resolved_pair` jointly processes resolved pairs within $4''$ and therefore catches the wide binary pair itself at $s < 1$ kAU (accounting for the $46\%$ inner-sample reduction $1{,}239 \to 669$), whereas Step 036's partner-matched five-channel audit distinguishes self-confirmed $<4''$ binary pairs ($1{,}479$ close pairs) from true third-star hierarchical triples ($127$ pairs). Intersecting that full DR4 NSS veto with `ipd_frac_multi_peak` $= 0$, $\mathrm{RUWE} < 1.1$, $\mathrm{RV\text{-}GOF} < 2.0$, and photometric non-variability ($n_{\rm in} = 264$, $n_{\rm out} = 203$) yields $1.199$ ($[1.082, 1.333]$, $p < 0.0003$). Restricting strictly to the bound core ($\tilde{v} < 1.5$, excluding all 7 outer systems with $\tilde{v} \ge 1.5$) retains $1.119$ overall ($p < 0.0003$) and $1.096$ inside $d < 450$ pc ($p = 0.0020$). Forward modeling under the exact $\tilde{v} < 1.5$ truncation confirms that Newtonian gravity predicts $1.002$ ($0.00\%$ of outer pairs above $1.5$), Newtonian plus 20% filtered triples predicts $0.977$ (below unity, because triples inflate only the tail while depressing the core), and 3D-Galactic TEP predicts $1.176$ (with a genuine boosted escape tail above $1.5$). Splitting by spectroscopic mass ($M_{\rm spec} < 2.0\,M_\odot$ versus $\ge 2.0\,M_\odot$) shifts the transition separation outward from $s \approx 6.5$ kAU to $s \approx 8.6$ kAU while collapsing both branches onto one curve in internal acceleration $g_N = G M_{\rm spec}/s^2$ ($\chi^2_3 = 0.96$, $p = 0.811$) centered on $g_t = 3.40 \times 10^{-10}\,\mathrm{m\,s^{-2}}$.
 
-**Table 4.5:** Model-independent distance-shell, conservation, geometry, full DR4 NSS multiplicity,
-        and bound-core controls on RV-confirmed Gaia DR4 `mass_flame_spec` wide binaries with exact 3D
-        spherical perspective subtraction (Step 035).
+**Table 4.5:** Model-independent distance-shell, conservation, geometry, full DR4 NSS multiplicity, and bound-core controls on RV-confirmed Gaia DR4 `mass_flame_spec` wide binaries with exact 3D spherical perspective subtraction (Step 035).
 
 | Control / Distance Shell | $n_{\rm in} / n_{\rm out}$ | Med. $d_{\rm in}/d_{\rm out}$ (pc) | Measured Statistic | 95% Bootstrap CI | $p$-value |
 | --- | --- | --- | --- | --- | --- |
@@ -613,55 +283,13 @@ Every orthogonal systematic and conservation control preserves the signal (Table
 | Fixed angular separation ($\theta \in [20'', 80'']$; $s<5$ vs $\ge 10$ kAU) | 167 / 219 | — | RMS ratio $1.165$ | $[1.044, 1.306]$ | $0.0037$ |
 | Mass-split acceleration collapse ($M < 2$ vs $\ge 2\,M_\odot$) | 1,400 / 1,398 | — | Common $g_N$ curve $\chi^2_3 = 0.96$ | $s_{\rm trans}: 6.5 \to 8.6$ kAU | $0.811$ (consistent) |
 
-Next, we evaluate competing physical models consistently using one unified parameterization of the ambient
-        Galactic scalar shear and explicit parameter counting ($k$, $\mathrm{AIC} = \chi^2 + 2k$). In the smoothly
-        screened two-branch TEP PDE operator (`data/theory/`), the uncalibrated Paper 0/13 Solar-circle
-        benchmark ($u_0 = 0.1629$, $k = 0$) reproduces the deeper `strat50k` sample (Section 4.3,
-        $\chi^2_{\rm cov} = 5.33$) but overpredicts the denser, higher-mass bright midplane sample ($1.302$ versus
-        $1.176$, $g_N$ $\chi^2_6 = 16.19$). Allowing a single calibrated midplane ambient normalization $u_{\rm mid} =
-        0.35$ at $|Z| = 47$ pc with the Paper 13 DR3 density-scaling exponent $p = 1/2$ fixed ($u_0(|Z|) = u_{\rm
-        mid}[\rho_b(|Z|)/\rho_b(47\text{ pc})]^{1/2}$, $k = 1$; or $k = 2$ if $p = 2/3$ is also counted as calibrated)
-        reconciles both the midplane acceleration profile and the vertical Galactic gradient simultaneously.
+Next, we evaluate competing physical models consistently using one unified parameterization of the ambient Galactic scalar shear and explicit parameter counting ($k$, $\mathrm{AIC} = \chi^2 + 2k$). In the smoothly screened two-branch TEP PDE operator (`data/theory/`), the uncalibrated Paper 0/13 Solar-circle benchmark ($u_0 = 0.1629$, $k = 0$) reproduces the deeper `strat50k` sample (Section 4.3, $\chi^2_{\rm cov} = 5.33$) but overpredicts the denser, higher-mass bright midplane sample ($1.302$ versus $1.176$, $g_N$ $\chi^2_6 = 16.19$). Allowing a single calibrated midplane ambient normalization $u_{\rm mid} = 0.35$ at $|Z| = 47$ pc with the Paper 13 DR3 density-scaling exponent $p = 1/2$ fixed ($u_0(|Z|) = u_{\rm mid}[\rho_b(|Z|)/\rho_b(47\text{ pc})]^{1/2}$, $k = 1$; or $k = 2$ if $p = 2/3$ is also counted as calibrated) reconciles both the midplane acceleration profile and the vertical Galactic gradient simultaneously.
 
-To perform a strictly non-overlapping joint comparison with zero double-counting of stars, Step 035 combines
-        exactly two disjoint Gaia DR4 channels: (i) Channel 1, the 6-bin baseline-normalized $g_N$ curve across all
-        2,798 RV-confirmed `mass_flame_spec` binaries (scored with the full $6 \times 6$ empirical bootstrap
-        covariance matrix, capturing the shared-baseline correlation, and repeated independently inside $d < 450$
-        pc); and (ii) Channel 2, the 3-bin matched environmental $|Z|$ difference-in-differences profile ($2$–$4$,
-        $4$–$8$, $8$–$16$ kAU) from `strat50k` after explicitly excluding all 355 `source_id`
-        pairs overlapping Channel 1 ($N_{\rm disjoint} = 4{,}774$ systems, observed DiD $+0.055, +0.079, +0.088$, mean
-        $+0.074$, scored with its full $3 \times 3$ empirical bootstrap covariance matrix). Table 4.6 and Figure 1
-        summarize the resulting 9-bin strictly disjoint comparison alongside the 5-statistic outer/inner
-        quantile-plus-RMS covariance $\chi^2_{\rm cov}$. Notice how reporting both 5-statistic quantile space and 9-bin
-        joint space resolves the hierarchical-triple behavior: while 20% filtered triples can raise outer RMS slightly
-        ($1.095$), they depress the outer median ($0.979$) and bound-core $\tilde{v} < 1.5$ ratio ($0.977$) below
-        unity, worsening the 5-statistic covariance fit to $\chi^2_{\rm cov} = 62.1$ (nearly twice Newtonian gravity's
-        $33.1$).
+To perform a strictly non-overlapping joint comparison with zero double-counting of stars, Step 035 combines exactly two disjoint Gaia DR4 channels: (i) Channel 1, the 6-bin baseline-normalized $g_N$ curve across all 2,798 RV-confirmed `mass_flame_spec` binaries (scored with the full $6 \times 6$ empirical bootstrap covariance matrix, capturing the shared-baseline correlation, and repeated independently inside $d < 450$ pc); and (ii) Channel 2, the 3-bin matched environmental $|Z|$ difference-in-differences profile ($2$–$4$, $4$–$8$, $8$–$16$ kAU) from `strat50k` after explicitly excluding all 355 `source_id` pairs overlapping Channel 1 ($N_{\rm disjoint} = 4{,}774$ systems, observed DiD $+0.055, +0.079, +0.088$, mean $+0.074$, scored with its full $3 \times 3$ empirical bootstrap covariance matrix). Table 4.6 and Figure 1 summarize the resulting 9-bin strictly disjoint comparison alongside the 5-statistic outer/inner quantile-plus-RMS covariance $\chi^2_{\rm cov}$. Notice how reporting both 5-statistic quantile space and 9-bin joint space resolves the hierarchical-triple behavior: while 20% filtered triples can raise outer RMS slightly ($1.095$), they depress the outer median ($0.979$) and bound-core $\tilde{v} < 1.5$ ratio ($0.977$) below unity, worsening the 5-statistic covariance fit to $\chi^2_{\rm cov} = 62.1$ (nearly twice Newtonian gravity's $33.1$).
 
-Separately (and without adding it into the 9-bin $\chi^2$ to avoid overlapping Channel 1), the equal-distance
-        ($200$–$450$ pc) RV-confirmed `mass_flame_spec` vertical $|Z|$ diagnostic provides an opposite-sign
-        test between MOND+EFE and TEP. Because the Galactic vertical force $K_z(|Z|)$ increases away from the midplane
-        symmetry plane $Z = 0$, the total Galactic external field $g_{\rm ext}(|Z|) = \sqrt{g_R^2 + K_z(|Z|)^2}$ rises
-        slightly between $|Z| < 100$ pc and $|Z| > 150$ pc, so MOND+EFE predicts a slightly negative vertical
-        shift ($\Delta\tilde{v}_{\rm rms} = -0.004$). Conversely, local baryonic density $\rho_b(|Z|)$ drops by a factor
-        of $\sim 3$, so 3D-Galactic TEP predicts a positive vertical shift ($\Delta\tilde{v}_{\rm rms} = +0.040$ for $p
-        = 1/2$, $+0.044$ for $p = 2/3$). At matched distance ($294$ versus $302$ pc) with identical inner baselines
-        ($0.626$ versus $0.626$) and zero $\tilde{v} \ge 1.5$ outliers, outer binaries rise from $0.600$ ($n = 78$, $|Z|
-        < 100$ pc) to $0.687$ ($n = 86$, $|Z| > 150$ pc), an observed shift of $+0.086$ ($p_{\rm boot} = 0.061$).
-        On the strictly non-overlapping 9-bin joint comparison (Table 4.6), the 1-parameter 3D-Galactic TEP PDE ($u_{\rm
-        mid} = 0.35$, DR3 $p = 1/2$, $k = 1$) achieves $\chi^2 = 3.95$ ($8$ dof, $p = 0.862$, $\mathrm{AIC} = 5.95$),
-        strongly favored over Newtonian gravity ($\chi^2 = 35.64$, $p = 4.6 \times 10^{-5}$, $\Delta\mathrm{AIC} =
-        +29.7$), Newtonian plus 20% filtered triples ($\chi^2 = 18.76$, $\Delta\mathrm{AIC} = +14.8$, 5-stat $\chi^2 =
-        62.1$), Solar-System-safe Standard-$\nu$ MOND+EFE ($\chi^2 = 26.85$, $p = 0.0015$, $\Delta\mathrm{AIC} =
-        +20.9$), McGaugh RAR MOND+EFE ($\chi^2 = 9.78$, $\Delta\mathrm{AIC} = +3.8$, plus opposite sign on the vertical
-        $|Z|$ diagnostic), and constant-$u_0$ unmodulated TEP ($\chi^2 = 8.04$, $\Delta\mathrm{AIC} = +4.1$). Inside the
-        strictly distance-matched $d < 450$ pc subset, 3D-Galactic TEP retains $\chi^2 = 7.48$ ($p = 0.485$) versus
-        $23.24$ ($p = 0.0057$) for Newton and $18.05$ ($p = 0.035$) for Standard-$\nu$ MOND+EFE.
+Separately (and without adding it into the 9-bin $\chi^2$ to avoid overlapping Channel 1), the equal-distance ($200$–$450$ pc) RV-confirmed `mass_flame_spec` vertical $|Z|$ diagnostic provides an opposite-sign test between MOND+EFE and TEP. Because the Galactic vertical force $K_z(|Z|)$ increases away from the midplane symmetry plane $Z = 0$, the total Galactic external field $g_{\rm ext}(|Z|) = \sqrt{g_R^2 + K_z(|Z|)^2}$ rises slightly between $|Z| < 100$ pc and $|Z| > 150$ pc, so MOND+EFE predicts a slightly negative vertical shift ($\Delta\tilde{v}_{\rm rms} = -0.004$). Conversely, local baryonic density $\rho_b(|Z|)$ drops by a factor of $\sim 3$, so 3D-Galactic TEP predicts a positive vertical shift ($\Delta\tilde{v}_{\rm rms} = +0.040$ for $p = 1/2$, $+0.044$ for $p = 2/3$). At matched distance ($294$ versus $302$ pc) with identical inner baselines ($0.626$ versus $0.626$) and zero $\tilde{v} \ge 1.5$ outliers, outer binaries rise from $0.600$ ($n = 78$, $|Z| < 100$ pc) to $0.687$ ($n = 86$, $|Z| > 150$ pc), an observed shift of $+0.086$ ($p_{\rm boot} = 0.061$). On the strictly non-overlapping 9-bin joint comparison (Table 4.6), the 1-parameter 3D-Galactic TEP PDE ($u_{\rm mid} = 0.35$, DR3 $p = 1/2$, $k = 1$) achieves $\chi^2 = 3.95$ ($8$ dof, $p = 0.862$, $\mathrm{AIC} = 5.95$), strongly favored over Newtonian gravity ($\chi^2 = 35.64$, $p = 4.6 \times 10^{-5}$, $\Delta\mathrm{AIC} = +29.7$), Newtonian plus 20% filtered triples ($\chi^2 = 18.76$, $\Delta\mathrm{AIC} = +14.8$, 5-stat $\chi^2 = 62.1$), Solar-System-safe Standard-$\nu$ MOND+EFE ($\chi^2 = 26.85$, $p = 0.0015$, $\Delta\mathrm{AIC} = +20.9$), McGaugh RAR MOND+EFE ($\chi^2 = 9.78$, $\Delta\mathrm{AIC} = +3.8$, plus opposite sign on the vertical $|Z|$ diagnostic), and constant-$u_0$ unmodulated TEP ($\chi^2 = 8.04$, $\Delta\mathrm{AIC} = +4.1$). Inside the strictly distance-matched $d < 450$ pc subset, 3D-Galactic TEP retains $\chi^2 = 7.48$ ($p = 0.485$) versus $23.24$ ($p = 0.0057$) for Newton and $18.05$ ($p = 0.035$) for Standard-$\nu$ MOND+EFE.
 
-**Table 4.6:** Strictly non-overlapping 9-bin Gaia DR4 model comparison (zero shared
-        `source_id` pairs: 6-bin $g_N$ curve with full $6 \times 6$ bootstrap covariance + 3-bin disjoint
-        environmental $|Z|$ DiD with full $3 \times 3$ bootstrap covariance; Step 035), together with the $d < 450$
-        pc distance-matched total and 5-statistic quantile+RMS covariance fit.
+**Table 4.6:** Strictly non-overlapping 9-bin Gaia DR4 model comparison (zero shared `source_id` pairs: 6-bin $g_N$ curve with full $6 \times 6$ bootstrap covariance + 3-bin disjoint environmental $|Z|$ DiD with full $3 \times 3$ bootstrap covariance; Step 035), together with the $d < 450$ pc distance-matched total and 5-statistic quantile+RMS covariance fit.
 
 | Physical Model | $k$ | $g_N$ (6 bin) | Disj. Env (3 bin) | Total $\chi^2$ | $p$-value | $\Delta\mathrm{AIC}$ | $d<450$ Total $\chi^2$ ($p$) | 5-Stat $\chi^2_{\rm cov}$ |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -678,105 +306,21 @@ Separately (and without adding it into the 9-bin $\chi^2$ to avoid overlapping C
 
 ![Multi-Model Gaia DR4 Validation](results/figures/step_035_multimodel_dr4_validation.png)
 
-**Figure 1:** Multi-model Gaia DR4 validation on 2,798 RV-confirmed
-            `mass_flame_spec` binaries with exact 3D perspective subtraction (Step 035). (a)
-            Baseline-normalized acceleration-domain curve versus Newtonian ($k=0$), MOND+EFE ($k=0$), and 1-parameter
-            3D-Galactic TEP PDE ($u_{\rm mid}=0.35$, DR3 $p=1/2$) predictions across four decades in $g_N$. (b)
-            Mass-split acceleration collapse ($\chi^2_3 = 0.96$, $p = 0.811$) showing that low- and high-mass binaries
-            transition at different physical separations ($6.5$ versus $8.6$ kAU) but the same internal acceleration
-            $g_t = 3.40 \times 10^{-10}\,\mathrm{m\,s^{-2}}$. (c) Conservation, geometry, full DR4 NSS veto, and
-            opposite-sign vertical $|Z|$ controls ($+0.086$ observed versus $+0.040$ TEP and $-0.004$ MOND+EFE). (d)
-            Strictly non-overlapping 9-bin Gaia DR4 AIC comparison using full empirical bootstrap covariance matrices
-            across zero shared systems.
+**Figure 1:** Multi-model Gaia DR4 validation on 2,798 RV-confirmed `mass_flame_spec` binaries with exact 3D perspective subtraction (Step 035). (a) Baseline-normalized acceleration-domain curve versus Newtonian ($k=0$), MOND+EFE ($k=0$), and 1-parameter 3D-Galactic TEP PDE ($u_{\rm mid}=0.35$, DR3 $p=1/2$) predictions across four decades in $g_N$. (b) Mass-split acceleration collapse ($\chi^2_3 = 0.96$, $p = 0.811$) showing that low- and high-mass binaries transition at different physical separations ($6.5$ versus $8.6$ kAU) but the same internal acceleration $g_t = 3.40 \times 10^{-10}\,\mathrm{m\,s^{-2}}$. (c) Conservation, geometry, full DR4 NSS veto, and opposite-sign vertical $|Z|$ controls ($+0.086$ observed versus $+0.040$ TEP and $-0.004$ MOND+EFE). (d) Strictly non-overlapping 9-bin Gaia DR4 AIC comparison using full empirical bootstrap covariance matrices across zero shared systems.
 
-### 4.6 Deep AP-XP FLAME Expansion, Five-Channel 66-Month Multiplicity Census, and Dust-Controlled Vertical $|Z|$
-        Discriminator (Step 036)
+### 4.6 Deep AP-XP FLAME Expansion, Five-Channel 66-Month Multiplicity Census, and Dust-Controlled Vertical $|Z|$ Discriminator (Step 036)
 
-Because `gaiadr4.ap_rvs` (`mass_flame_spec`) is restricted to bright stars ($G \lesssim
-        14$), Step 036 extends the RV-confirmed validation across the half-billion-star `gaiadr4.ap_xp`
-        (`mass_flame`, covering $\sim 5 \times 10^8$ stars) catalog under the exact single-star baseline
-        astrometric purity criteria of Step 001 ($\mathrm{RUWE} < 1.2$, `ipd_frac_multi_peak` $\le 2\%$,
-        parallax $\mathrm{S/N} > 20$, proper-motion $\mathrm{S/N} > 10$), simultaneously joining all 18,009 unique
-        stars against five live 66-month Gaia DR4 multiplicity channels: `nss_acceleration_astro`,
-        `nss_two_body_orbit`, exact partner-matched third-star `nss_resolved_pair` ($< 4''$,
-        explicitly distinguishing $1{,}479$ self-confirmed close binary pairs where the resolved partner is the binary
-        companion itself from $127$ genuine third-star hierarchical triples), `rvs_two_body_orbit`, and the
-        spectroscopic double-lined binary fraction `fraction_double_lined` in
-        `gaiadr4.all_source_rvs`. Across 12,526 overlapping stars with both catalogs,
-        `ap_xp.mass_flame` agrees tightly with `ap_rvs.mass_flame_spec` (median ratio $1.0164$,
-        MAD scatter $0.0684$, Pearson $r = 0.8961$), enlarging the exact 3D-perspective-corrected FLAME-mass RV binary
-        sample by $+56\%$ to $N = 4{,}354$ pairs ($1{,}790$ inner $<1$ kAU, $1{,}903$ intermediate $1$–$10$ kAU,
-        $661$ outer $\ge 10$ kAU).
+Because `gaiadr4.ap_rvs` (`mass_flame_spec`) is restricted to bright stars ($G \lesssim 14$), Step 036 extends the RV-confirmed validation across the half-billion-star `gaiadr4.ap_xp` (`mass_flame`, covering $\sim 5 \times 10^8$ stars) catalog under the exact single-star baseline astrometric purity criteria of Step 001 ($\mathrm{RUWE} < 1.2$, `ipd_frac_multi_peak` $\le 2\%$, parallax $\mathrm{S/N} > 20$, proper-motion $\mathrm{S/N} > 10$), simultaneously joining all 18,009 unique stars against five live 66-month Gaia DR4 multiplicity channels: `nss_acceleration_astro`, `nss_two_body_orbit`, exact partner-matched third-star `nss_resolved_pair` ($< 4''$, explicitly distinguishing $1{,}479$ self-confirmed close binary pairs where the resolved partner is the binary companion itself from $127$ genuine third-star hierarchical triples), `rvs_two_body_orbit`, and the spectroscopic double-lined binary fraction `fraction_double_lined` in `gaiadr4.all_source_rvs`. Across 12,526 overlapping stars with both catalogs, `ap_xp.mass_flame` agrees tightly with `ap_rvs.mass_flame_spec` (median ratio $1.0164$, MAD scatter $0.0684$, Pearson $r = 0.8961$), enlarging the exact 3D-perspective-corrected FLAME-mass RV binary sample by $+56\%$ to $N = 4{,}354$ pairs ($1{,}790$ inner $<1$ kAU, $1{,}903$ intermediate $1$–$10$ kAU, $661$ outer $\ge 10$ kAU).
 
-This live multi-table join yields three empirical tests of hidden triples, vertical screening, and
-        competing gravity models (Table 4.7; Figure 2). First, the empirical 66-month multiplicity incidence is lower in
-        wide outer binaries than in inner binaries: combining all five Gaia DR4 non-single-star and SB2 channels flags
-        $10.17\%$ ($182/1{,}790$) of inner binaries versus $8.17\%$ ($54/661$) of outer binaries ($-2.00$ percentage
-        points, Fisher exact $p = 0.143$; four-channel union $9.66\%$ versus $6.81\%$, $p = 0.0306$; individually
-        $2.35\%$ versus $0.30\%$ in `nss_acceleration_astro`, $7.49\%$ versus $6.35\%$ in
-        `nss_two_body_orbit`, $0.50\%$ versus $1.51\%$ in partner-matched $< 4''$
-        `nss_resolved_pair` third-star triples, $0.00\%$ versus $0.00\%$ in
-        `rvs_two_body_orbit`, and $0.61\%$ versus $1.82\%$ in RVS SB2). Removing every pair flagged in any of
-        the five channels ($N = 3{,}973$ pairs; $n_{\rm in} = 1{,}608$, $n_{\rm out} = 607$) raises the outer-to-inner
-        RMS boost from $1.177$ ($[1.122, 1.236]$) to $1.185$ ($[1.127, 1.246]$, $p < 0.0003$; $1.188$ under the
-        four-channel veto), with isotropic radial and tangential components ($R_{\rm rad} = 1.173$, $R_{\rm tan} =
-        1.200$, $R_{\rm rad}/R_{\rm tan} = 0.978$). Using pure `ap_xp.mass_flame` masses exclusively yields
-        $1.151$ ($[1.096, 1.207]$, $p < 0.0003$), imposing twelve simultaneous purity cuts yields $1.196$ ($n =
-        545/283$, $[1.104, 1.291]$, $p < 0.0003$; eleven-fold $1.198$), and amputating all $\tilde{v} \ge 1.5$
-        systems on top of the five-channel multiplicity veto leaves a zero-outlier bound-core boost of $1.132$ ($[1.082,
-        1.185]$, $n = 1{,}607/596$, $p < 0.0003$).
+This live multi-table join yields three empirical tests of hidden triples, vertical screening, and competing gravity models (Table 4.7; Figure 2). First, the empirical 66-month multiplicity incidence is lower in wide outer binaries than in inner binaries: combining all five Gaia DR4 non-single-star and SB2 channels flags $10.17\%$ ($182/1{,}790$) of inner binaries versus $8.17\%$ ($54/661$) of outer binaries ($-2.00$ percentage points, Fisher exact $p = 0.143$; four-channel union $9.66\%$ versus $6.81\%$, $p = 0.0306$; individually $2.35\%$ versus $0.30\%$ in `nss_acceleration_astro`, $7.49\%$ versus $6.35\%$ in `nss_two_body_orbit`, $0.50\%$ versus $1.51\%$ in partner-matched $< 4''$ `nss_resolved_pair` third-star triples, $0.00\%$ versus $0.00\%$ in `rvs_two_body_orbit`, and $0.61\%$ versus $1.82\%$ in RVS SB2). Removing every pair flagged in any of the five channels ($N = 3{,}973$ pairs; $n_{\rm in} = 1{,}608$, $n_{\rm out} = 607$) raises the outer-to-inner RMS boost from $1.177$ ($[1.122, 1.236]$) to $1.185$ ($[1.127, 1.246]$, $p < 0.0003$; $1.188$ under the four-channel veto), with isotropic radial and tangential components ($R_{\rm rad} = 1.173$, $R_{\rm tan} = 1.200$, $R_{\rm rad}/R_{\rm tan} = 0.978$). Using pure `ap_xp.mass_flame` masses exclusively yields $1.151$ ($[1.096, 1.207]$, $p < 0.0003$), imposing twelve simultaneous purity cuts yields $1.196$ ($n = 545/283$, $[1.104, 1.291]$, $p < 0.0003$; eleven-fold $1.198$), and amputating all $\tilde{v} \ge 1.5$ systems on top of the five-channel multiplicity veto leaves a zero-outlier bound-core boost of $1.132$ ($[1.082, 1.185]$, $n = 1{,}607/596$, $p < 0.0003$).
 
-Second, across the 3,973 five-channel-vetoed binaries, the outer-to-inner boost satisfies every geometric,
-        evolutionary, metallicity, and distance-shell invariance check (Table 4.7): Northern Galactic hemisphere ($b
-        > 0$, $n = 793/302$: $1.163$, $p = 0.0003$), Southern Galactic hemisphere ($b < 0$, $n = 815/305$:
-        $1.206$, $p < 0.0003$), pure main-sequence stars excluding all subgiants and giants
-        (`evolstage_flame` $< 360$ for both components, $n = 1{,}271/433$: $1.158$, $p < 0.0003$),
-        spectroscopic metallicity subsamples ($[\mathrm{M/H}] \ge -0.1$ thin disk, $n = 994/384$: $1.143$, $p <
-        0.0003$; $[\mathrm{M/H}] < -0.1$ thicker older disk, $n = 614/223$: $1.255$, $p < 0.0003$), and strict
-        distance shells ($d < 200$ pc, $n = 1{,}213/168$: $1.135$, $p = 0.0010$; $200$–$450$ pc, $n = 393/318$:
-        $1.125$, $p = 0.0017$; $d < 450$ pc, $n = 1{,}606/486$: $1.144$, $p < 0.0003$). Low- and high-mass
-        branches ($n = 1{,}916$ versus $2{,}057$) collapse onto one common $g_N$ curve ($\chi^2_3 = 2.98$, $p =
-        0.394$).
+Second, across the 3,973 five-channel-vetoed binaries, the outer-to-inner boost satisfies every geometric, evolutionary, metallicity, and distance-shell invariance check (Table 4.7): Northern Galactic hemisphere ($b > 0$, $n = 793/302$: $1.163$, $p = 0.0003$), Southern Galactic hemisphere ($b < 0$, $n = 815/305$: $1.206$, $p < 0.0003$), pure main-sequence stars excluding all subgiants and giants (`evolstage_flame` $< 360$ for both components, $n = 1{,}271/433$: $1.158$, $p < 0.0003$), spectroscopic metallicity subsamples ($[\mathrm{M/H}] \ge -0.1$ thin disk, $n = 994/384$: $1.143$, $p < 0.0003$; $[\mathrm{M/H}] < -0.1$ thicker older disk, $n = 614/223$: $1.255$, $p < 0.0003$), and strict distance shells ($d < 200$ pc, $n = 1{,}213/168$: $1.135$, $p = 0.0010$; $200$–$450$ pc, $n = 393/318$: $1.125$, $p = 0.0017$; $d < 450$ pc, $n = 1{,}606/486$: $1.144$, $p < 0.0003$). Low- and high-mass branches ($n = 1{,}916$ versus $2{,}057$) collapse onto one common $g_N$ curve ($\chi^2_3 = 2.98$, $p = 0.394$).
 
-In the equal-distance ($200$–$450$ pc) vertical $|Z|$ test, joining `gaiadr4.ap_xp.azero_gspphot`
-        isolates a subtle astrophysical bias in unfiltered photometric masses: midplane pairs ($|Z| < 100$ pc at $d
-        \approx 285$ pc, $|b| \approx 10^\circ$) traverse the Galactic dust layer, where GSP-Phot $T_{\rm eff}$–$A_0$
-        degeneracy biases faint `ap_xp`-only midplane masses downward relative to dust-immune RVS
-        spectroscopy and dilutes $\tilde{v}$ differentials. Removing $< 4''$ third-star triples and controlling for
-        midplane dust sharpens the opposite-sign vertical discriminator across every clean estimator: (i) on
-        five-channel-vetoed RVS-spectroscopic outer binaries ($n_{\rm low} = 69$ at median $291$ pc versus $n_{\rm high}
-        = 80$ at $302$ pc, zero $\tilde{v} \ge 1.5$ outliers, identical inner $<1$ kAU baselines $0.606$ versus
-        $0.610$), outer $\tilde{v}_{\rm rms}$ rises from $0.562$ to $0.682$, a shift of $\Delta = +0.120 \pm 0.053$ (95%
-        CI $[+0.013, +0.223]$, one-sided $p = 0.0147$, two-sided $p = 0.0295$), matching 3D-Galactic TEP ($+0.066$) and
-        disfavoring MOND+EFE ($-0.000$, single-channel $\Delta\chi^2 = +4.04$); (ii) on the completely mass-model-free
-        Kepler velocity invariant $\Delta v_{\rm pcorr}\sqrt{s / 10^4\,\mathrm{AU}}$ across dust-immune binaries
-        (`ap_rvs` or $A_0 < 0.10$ mag, $n = 73$ versus $90$), physical orbital speed rises from $0.258$ to
-        $0.294\,\mathrm{km\,s^{-1}}$ ($\Delta = +0.037 \pm 0.023\,\mathrm{km\,s^{-1}}$, $p_{\rm 1s} = 0.0553$) even
-        though median stellar mass is higher in the midplane ($2.24$ versus $2.11\,M_\odot$); and (iii) in normalized
-        velocity space, dust-immune outer binaries rise by $+0.078 \pm 0.055$ ($0.592 \to 0.670$, $p_{\rm 1s} = 0.0710$;
-        3-bin profile $0.612 \pm 0.047 \to 0.676 \pm 0.051 \to 0.673 \pm 0.037$ across $<80$, $80$–$160$, $>160$
-        pc) while unfiltered `ap_xp` outer binaries ($n = 126$ versus $133$) rise by $+0.066 \pm 0.042$
-        ($0.635 \to 0.701$, $p_{\rm 1s} = 0.0628$, $\Delta\chi^2 = +2.97$).
+In the equal-distance ($200$–$450$ pc) vertical $|Z|$ test, joining `gaiadr4.ap_xp.azero_gspphot` isolates a subtle astrophysical bias in unfiltered photometric masses: midplane pairs ($|Z| < 100$ pc at $d \approx 285$ pc, $|b| \approx 10^\circ$) traverse the Galactic dust layer, where GSP-Phot $T_{\rm eff}$–$A_0$ degeneracy biases faint `ap_xp`-only midplane masses downward relative to dust-immune RVS spectroscopy and dilutes $\tilde{v}$ differentials. Removing $< 4''$ third-star triples and controlling for midplane dust sharpens the opposite-sign vertical discriminator across every clean estimator: (i) on five-channel-vetoed RVS-spectroscopic outer binaries ($n_{\rm low} = 69$ at median $291$ pc versus $n_{\rm high} = 80$ at $302$ pc, zero $\tilde{v} \ge 1.5$ outliers, identical inner $<1$ kAU baselines $0.606$ versus $0.610$), outer $\tilde{v}_{\rm rms}$ rises from $0.562$ to $0.682$, a shift of $\Delta = +0.120 \pm 0.053$ (95% CI $[+0.013, +0.223]$, one-sided $p = 0.0147$, two-sided $p = 0.0295$), matching 3D-Galactic TEP ($+0.066$) and disfavoring MOND+EFE ($-0.000$, single-channel $\Delta\chi^2 = +4.04$); (ii) on the completely mass-model-free Kepler velocity invariant $\Delta v_{\rm pcorr}\sqrt{s / 10^4\,\mathrm{AU}}$ across dust-immune binaries (`ap_rvs` or $A_0 < 0.10$ mag, $n = 73$ versus $90$), physical orbital speed rises from $0.258$ to $0.294\,\mathrm{km\,s^{-1}}$ ($\Delta = +0.037 \pm 0.023\,\mathrm{km\,s^{-1}}$, $p_{\rm 1s} = 0.0553$) even though median stellar mass is higher in the midplane ($2.24$ versus $2.11\,M_\odot$); and (iii) in normalized velocity space, dust-immune outer binaries rise by $+0.078 \pm 0.055$ ($0.592 \to 0.670$, $p_{\rm 1s} = 0.0710$; 3-bin profile $0.612 \pm 0.047 \to 0.676 \pm 0.051 \to 0.673 \pm 0.037$ across $<80$, $80$–$160$, $>160$ pc) while unfiltered `ap_xp` outer binaries ($n = 126$ versus $133$) rise by $+0.066 \pm 0.042$ ($0.635 \to 0.701$, $p_{\rm 1s} = 0.0628$, $\Delta\chi^2 = +2.97$).
 
-Third, repeating the strictly pair-tuple-deduplicated 9-bin covariance comparison on the $+42\%$ larger
-        five-channel-vetoed sample ($N = 3{,}973$ RV-confirmed FLAME binaries in Channel 1 plus $N_{\rm disjoint} =
-        4{,}700$ zero-overlap environmental systems in Channel 2 after excluding all $532$ shared pair tuples; $8{,}673$
-        systems total; Table 4.8) cleanly separates 3D-Galactic TEP from every competitor under both symmetric
-        external-calibration parameter counting ($k_{\rm sym} = 0$, treating TEP's DR3-pre-registered vertical exponent
-        $p = 1/2$ and midplane scale on the same prior-fixed footing as MOND's SPARC-calibrated $a_0$ and $\nu_{\rm
-        RAR}$) and conservative $+1$ amplitude counting ($k_{\rm cons} = 1$). Under both conventions, 3D-Galactic TEP
-        ($u_{\rm mid} = 0.35$, DR3 $p = 1/2$) achieves the lowest total $\chi^2 = 10.03$ ($p_{\rm sym} = 0.348$, $p_{\rm
-        cons} = 0.263$, $\Delta\mathrm{AIC} = 0.0$; $p = 2/3$ yields $\chi^2 = 10.52$, $\Delta\mathrm{AIC} = +2.5$),
-        strongly outperforming Newtonian gravity ($\chi^2 = 54.79$, $p = 1.34 \times 10^{-8}$, $\Delta\mathrm{AIC}_{\rm
-        sym/cons} = +44.8 / +42.8$), Solar-System-safe Standard-$\nu$ MOND+EFE ($\chi^2 = 40.22$, $p = 6.9 \times
-        10^{-6}$, $\Delta\mathrm{AIC}_{\rm sym/cons} = +30.2 / +28.2$), Newtonian plus 20% filtered triples ($\chi^2 =
-        27.20$, $p = 0.00065$, $\Delta\mathrm{AIC}_{\rm sym/cons} = +19.2 / +17.2$), McGaugh RAR MOND+EFE ($\chi^2 =
-        17.30$, $p = 0.044$, $\Delta\mathrm{AIC}_{\rm sym/cons} = +7.3 / +5.3$), and constant-$u_0$ unmodulated TEP
-        ($\chi^2 = 13.19$, $\Delta\mathrm{AIC} = +3.2$).
+Third, repeating the strictly pair-tuple-deduplicated 9-bin covariance comparison on the $+42\%$ larger five-channel-vetoed sample ($N = 3{,}973$ RV-confirmed FLAME binaries in Channel 1 plus $N_{\rm disjoint} = 4{,}700$ zero-overlap environmental systems in Channel 2 after excluding all $532$ shared pair tuples; $8{,}673$ systems total; Table 4.8) using the same explicit parameter counting as Table 4.6 ($k = 1$ for $u_{\rm mid} = 0.35$ with DR3-fixed $p = 1/2$; $k = 2$ with $p = 2/3$) cleanly separates 3D-Galactic TEP from every competitor: 1-parameter 3D-Galactic TEP ($u_{\rm mid} = 0.35$, DR3 $p = 1/2$, $k = 1$) achieves the lowest total $\chi^2 = 10.03$ ($8$ dof, $p = 0.263$, $\Delta\mathrm{AIC} = 0.0$; $p = 2/3$, $k = 2$ yields $\chi^2 = 10.52$, $7$ dof, $p = 0.161$, $\Delta\mathrm{AIC} = +2.5$), strongly outperforming Newtonian gravity ($\chi^2 = 54.79$, $p = 1.34 \times 10^{-8}$, $\Delta\mathrm{AIC} = +42.8$), Solar-System-safe Standard-$\nu$ MOND+EFE ($\chi^2 = 40.22$, $p = 6.9 \times 10^{-6}$, $\Delta\mathrm{AIC} = +28.2$), Newtonian plus 20% filtered triples ($\chi^2 = 27.20$, $p = 0.00065$, $\Delta\mathrm{AIC} = +17.2$), McGaugh RAR MOND+EFE ($\chi^2 = 17.30$, $p = 0.044$, $\Delta\mathrm{AIC} = +5.3$), and constant-$u_0$ unmodulated TEP ($\chi^2 = 13.19$, $p = 0.106$, $\Delta\mathrm{AIC} = +3.2$).
 
-**Table 4.7:** Deep Gaia DR4 `ap_xp` FLAME-mass expansion ($N = 4{,}354$ RV-confirmed
-        binaries; $3{,}973$ five-channel-vetoed), invariance controls, dust-controlled vertical $|Z|$ discriminator, and
-        enlarged strictly disjoint 9-bin comparison (Step 036).
+**Table 4.7:** Deep Gaia DR4 `ap_xp` FLAME-mass expansion ($N = 4{,}354$ RV-confirmed binaries; $3{,}973$ five-channel-vetoed), invariance controls, dust-controlled vertical $|Z|$ discriminator, and enlarged strictly disjoint 9-bin comparison (Step 036).
 
 | Subset / Control (Step 036) | Sample ($n_{\rm in} / n_{\rm out}$) | Measured Statistic | 95% Bootstrap CI / Note | $p$-value |
 | --- | --- | --- | --- | --- |
@@ -791,37 +335,23 @@ Third, repeating the strictly pair-tuple-deduplicated 9-bin covariance compariso
 | Distance shells (5-ch vetoed): $d<200$ / $200$–$450$ / $d<450$ pc | 1213/168; 393/318; 1606/486 | $1.135$ / $1.125$ / $1.144$ | All shells strictly $> 1$ | $0.0010$ / $0.0017$ / $<0.0003$ |
 | Equal-distance ($200$–$450$ pc) 5-ch RVS-spec vertical $\|Z\|$ step | 69 low vs 80 high $\|Z\|$ | $0.562 \to 0.682$ ($\Delta = +0.120$) | $[+0.013, +0.223]$; TEP $+0.066$ vs MOND $-0.000$ | $0.0147$ (1-sided) |
 | Mass-free Kepler invariant $\Delta v\sqrt{s/10^4\,\mathrm{AU}}$ ($200$–$450$ pc) | 73 low vs 90 high $\|Z\|$ | $0.258 \to 0.294\,\mathrm{km\,s^{-1}}$ | $\Delta = +0.037 \pm 0.023\,\mathrm{km\,s^{-1}}$ ($M: 2.24\to 2.11\,M_\odot$) | $0.0553$ (1-sided) |
-| Enlarged disjoint 9-bin fit ($3{,}973 + 4{,}700$ systems): TEP vs competitors | 8,673 total | TEP $\chi^2 = 10.03$ ($p_{\rm sym}=0.348$) | Newton $54.79$ ($+44.8/+42.8$); RAR $17.30$ ($+7.3/+5.3$) | Newton $1.34\times 10^{-8}$; RAR $0.044$ |
+| Enlarged disjoint 9-bin fit ($3{,}973 + 4{,}700$ systems): TEP vs competitors | 8,673 total | TEP $\chi^2 = 10.03$ ($p=0.263$) | Newton $54.79$ ($\Delta\mathrm{AIC}=+42.8$); RAR $17.30$ ($+5.3$) | Newton $1.34\times 10^{-8}$; RAR $0.044$ |
 
-**Table 4.8:** Enlarged strictly non-overlapping 9-bin covariance comparison on the
-        five-channel-vetoed FLAME-mass sample ($N = 3{,}973$ Channel 1 + $N_{\rm disjoint} = 4{,}700$ zero-overlap
-        Channel 2 environmental systems after excluding all $532$ shared pair tuples; $8{,}673$ systems total, Step
-        036). Both symmetric prior-fixed parameter counting ($k_{\rm sym}$, where DR3-fixed TEP and SPARC-fixed MOND
-        both carry $k = 0$) and conservative $+1$ DR4-amplitude counting ($k_{\rm cons}$) are reported.
+**Table 4.8:** Enlarged strictly non-overlapping 9-bin covariance comparison on the five-channel-vetoed FLAME-mass sample ($N = 3{,}973$ Channel 1 + $N_{\rm disjoint} = 4{,}700$ zero-overlap Channel 2 environmental systems after excluding all $532$ shared pair tuples; $8{,}673$ systems total, Step 036), using the same parameter counting ($k$, $\mathrm{AIC} = \chi^2 + 2k$) as Table 4.6.
 
-| Model (Step 036 Disjoint 9-Bin) | $k_{\rm sym/cons}$ | Pred. Ratio | $\chi^2_{g_N}$ (6) | $\chi^2_{\rm Env}$ (3) | $\chi^2_{\rm Total}$ (9) | $p_{\rm sym/cons}$ | $\Delta\mathrm{AIC}_{\rm sym/cons}$ |
+| Model (Step 036 Disjoint 9-Bin) | $k$ | Pred. Ratio | $\chi^2_{g_N}$ (6) | $\chi^2_{\rm Env}$ (3) | $\chi^2_{\rm Total}$ (9) | $p$-value | $\Delta\mathrm{AIC}$ |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 3D-Galactic TEP PDE ($u_{\rm mid}=0.35$, DR3 $p=1/2$) | 0 / 1 | 1.185 | 8.40 | 1.64 | 10.03 | 0.348 / 0.263 | 0.0 / 0.0 |
-| 3D-Galactic TEP PDE ($u_{\rm mid}=0.35$, $p=2/3$) | 1 / 2 | 1.201 | 9.17 | 1.35 | 10.52 | 0.231 / 0.161 | +2.5 / +2.5 |
-| Constant-$u_0$ unmodulated TEP ($u_0=0.35$) | 0 / 1 | 1.154 | 7.62 | 5.56 | 13.19 | 0.154 / 0.106 | +3.2 / +3.2 |
-| MOND + EFE (McGaugh RAR $\nu$) | 0 / 0 | 1.116 | 12.18 | 5.11 | 17.30 | 0.044 | +7.3 / +5.3 |
-| Newtonian + 20% filtered triples | 1 / 1 | 1.107 | 22.22 | 4.99 | 27.20 | 0.00065 | +19.2 / +17.2 |
-| MOND + EFE (Standard $\nu$, Solar-System safe) | 0 / 0 | 1.030 | 35.45 | 4.77 | 40.22 | $6.9 \times 10^{-6}$ | +30.2 / +28.2 |
-| Newtonian gravity (thermal) | 0 / 0 | 1.004 | 48.96 | 5.83 | 54.79 | $1.34 \times 10^{-8}$ | +44.8 / +42.8 |
+| 3D-Galactic TEP PDE ($u_{\rm mid}=0.35$, DR3 $p=1/2$) | 1 | 1.185 | 8.40 | 1.64 | 10.03 | 0.263 | 0.0 |
+| 3D-Galactic TEP PDE ($u_{\rm mid}=0.35$, $p=2/3$) | 2 | 1.201 | 9.17 | 1.35 | 10.52 | 0.161 | +2.5 |
+| Constant-$u_0$ unmodulated TEP ($u_0=0.35$) | 1 | 1.154 | 7.62 | 5.56 | 13.19 | 0.106 | +3.2 |
+| MOND + EFE (McGaugh RAR $\nu$) | 0 | 1.116 | 12.18 | 5.11 | 17.30 | 0.044 | +5.3 |
+| Newtonian + 20% filtered triples | 1 | 1.107 | 22.22 | 4.99 | 27.20 | 0.00065 | +17.2 |
+| MOND + EFE (Standard $\nu$, Solar-System safe) | 0 | 1.030 | 35.45 | 4.77 | 40.22 | $6.9 \times 10^{-6}$ | +28.2 |
+| Newtonian gravity (thermal) | 0 | 1.004 | 48.96 | 5.83 | 54.79 | $1.34 \times 10^{-8}$ | +42.8 |
 
 ![Deep Gaia DR4 AP-XP Expansion, 5-Channel 66-Month Multiplicity Census, and Vertical |Z| Discriminator](results/figures/step_036_deep_apxp_multiplicity_and_z.png)
 
-**Figure 2:** Deep Gaia DR4 `ap_xp` FLAME-mass expansion and partner-matched
-            five-channel 66-month multiplicity audit across 4,354 RV-confirmed wide binaries (Step 036). (a)
-            Cross-validation of `ap_xp.mass_flame` versus `ap_rvs.mass_flame_spec` across 12,526
-            overlapping stars (median ratio $1.0164$, $r = 0.8961$). (b) Empirical 66-month multiplicity incidence
-            across all five Gaia DR4 channels including partner-matched $<4''$ `nss_resolved_pair` triples
-            (union $10.17\%$ inner versus $8.17\%$ outer, Fisher $p = 0.143$). (c) Outer-to-inner RMS boost under pure
-            `ap_xp` masses ($1.151$), five-channel multiplicity veto ($1.185$), twelve-fold maximum purity
-            ($1.196$), and zero-outlier bound core ($1.132$). (d) Equal-distance ($200$–$450$ pc) five-channel-vetoed
-            vertical $|Z|$ discriminator ($+0.120 \pm 0.053$, $p = 0.0147$ on RVS-spec; $+0.037 \pm
-            0.023\,\mathrm{km\,s^{-1}}$ mass-free invariant; 3-bin dust-immune $0.612 \to 0.676 \to 0.673$) compared
-            against 3D-Galactic TEP ($u_{\rm mid} = 0.35$, DR3 $p = 1/2$) and MOND+EFE.
+**Figure 2:** Deep Gaia DR4 `ap_xp` FLAME-mass expansion and partner-matched five-channel 66-month multiplicity audit across 4,354 RV-confirmed wide binaries (Step 036). (a) Cross-validation of `ap_xp.mass_flame` versus `ap_rvs.mass_flame_spec` across 12,526 overlapping stars (median ratio $1.0164$, $r = 0.8961$). (b) Empirical 66-month multiplicity incidence across all five Gaia DR4 channels including partner-matched $<4''$ `nss_resolved_pair` triples (union $10.17\%$ inner versus $8.17\%$ outer, Fisher $p = 0.143$). (c) Outer-to-inner RMS boost under pure `ap_xp` masses ($1.151$), five-channel multiplicity veto ($1.185$), twelve-fold maximum purity ($1.196$), and zero-outlier bound core ($1.132$). (d) Equal-distance ($200$–$450$ pc) five-channel-vetoed vertical $|Z|$ discriminator ($+0.120 \pm 0.053$, $p = 0.0147$ on RVS-spec; $+0.037 \pm 0.023\,\mathrm{km\,s^{-1}}$ mass-free invariant; 3-bin dust-immune $0.612 \to 0.676 \to 0.673$) compared against 3D-Galactic TEP ($u_{\rm mid} = 0.35$, DR3 $p = 1/2$) and MOND+EFE.
 
 ## 5. Time-Domain Astrometry: Extragalactic Proper-Motion Bounds and Prerelease Epoch Pipeline
 
@@ -829,7 +359,7 @@ Gaia DR4 includes transit-level astrometric measurements across a 66-month basel
 
 ## 5.1 Data Scope: Prerelease Transit Fixture and Live Full-Archive Census
 
-Our time-domain analysis combines two complementary Gaia DR4 components. First, Steps 010–014 implement the transit-level along-scan (AL) astrometric solver, cross-source coherence test, quadratic drift estimator, and orbital periodogram diagnostic, executed end-to-end on the 12-source June 2026 Gaia DR4 epoch-astrometry prerelease fixture (3 magnitude-benchmark single stars, 3 parallax-benchmark single stars, 3 extragalactic QSOs, and 3 known astrometric orbit systems: Gaia-4, HD 114762, and Gaia BH3). Second, because bulk downloads from the ESA DataLink `EPOCH_ASTROMETRY` endpoint experience intermittent post-release server timeouts, Steps 033–036 query the live full-archive Gaia DR4 66-month tables via TAP: a clean bright census of 1,884 DR4 quasars ($G < 19.0$, $\mathrm{RUWE} < 1.2$) drawn from `gaiadr4.vari_agn`, an upstream selection audit of `gaiadr4.nss_acceleration_astro`, and full four-table NSS multiplicity vetoes across the 2,798-binary spectroscopic-mass sample. Per-transit 2D Keplerian orbit modeling of individual wide binaries remains queued for ESA DataLink stability.
+Our time-domain analysis combines two complementary Gaia DR4 components. First, Steps 010–014 implement the transit-level along-scan (AL) astrometric solver, cross-source coherence test, quadratic drift estimator, and orbital periodogram diagnostic, executed end-to-end on the 12-source June 2026 Gaia DR4 epoch-astrometry prerelease fixture (3 magnitude-benchmark single stars, 3 parallax-benchmark single stars, 3 extragalactic QSOs, and 3 known astrometric orbit systems: Gaia-4, HD 114762, and Gaia BH3). Second, because bulk downloads from the ESA DataLink `EPOCH_ASTROMETRY` endpoint experience intermittent post-release server timeouts, Steps 033–036 query the live full-archive Gaia DR4 66-month tables via TAP: a clean bright census of 1,884 DR4 quasars ($G < 19.0$, $\mathrm{RUWE} < 1.2$) drawn from `gaiadr4.vari_agn`, an upstream selection audit of `gaiadr4.nss_acceleration_astro`, full four-table NSS multiplicity vetoes across the 2,798-binary spectroscopic-mass sample, and partner-matched five-channel multiplicity and SB2 vetoes across the 4,354-binary FLAME sample. Per-transit 2D Keplerian orbit modeling of individual wide binaries remains queued for ESA DataLink stability.
 
 ## 5.2 Per-Epoch Residual Structure (Step 011)
 
@@ -837,7 +367,7 @@ Step 011 fits the standard 5-parameter astrometric model ($\Delta\alpha^*, \Delt
 
 ## 5.3 Extragalactic Proper-Motion Bounds and DPAC Selection Audit (Steps 012 & 034)
 
-In the 12-source prerelease validation fixture (Step 012), the 3 QSOs return a null cross-source coherence signal (median QSO pairwise correlation $0.138$; median off-diagonal correlation across all source pairs $0.010$). To establish a live full-sky Gaia DR4 extragalactic bound, Step 034 analyzes 1,884 clean bright quasars ($G < 19.0$, $\mathrm{RUWE} < 1.2$) selected from `gaiadr4.vari_agn`. Across this sample, the median total proper motion is $0.105\,\mathrm{mas\,yr^{-1}}$ (consistent with median proper-motion uncertainty $0.131\,\mathrm{mas\,yr^{-1}}$), setting a median per-QSO 66-month acceleration floor of $0.083\,\mathrm{mas\,yr^{-2}}$ and a global coherent sky-acceleration upper bound of $3.30\,\mu\mathrm{as\,yr^{-2}}$. Neither astrometric excess noise (Spearman $\rho = +0.034$, $p = 0.144$) nor total proper motion ($\rho = -0.009$, $p = 0.703$) correlates significantly with Galactic latitude $|b|$, confirming that the Gaia DR4 extragalactic reference frame is free of spurious coherent shear at the few-$\mu\mathrm{as\,yr^{-2}}$ level, consistent with conformal invariance of photon propagation.
+In the 12-source prerelease validation fixture (Step 012), the 3 QSOs return a null cross-source coherence signal (median QSO pairwise correlation $0.138$; median off-diagonal correlation across all source pairs $0.010$). To establish a live full-sky Gaia DR4 extragalactic bound, Step 034 analyzes 1,884 clean bright quasars ($G < 19.0$, $\mathrm{RUWE} < 1.2$) selected from `gaiadr4.vari_agn`. Across this sample, the median total proper motion is $0.105\,\mathrm{mas\,yr^{-1}}$ (consistent with median proper-motion uncertainty $0.131\,\mathrm{mas\,yr^{-1}}$), setting a median per-QSO 66-month acceleration floor of $0.083\,\mathrm{mas\,yr^{-2}}$ and a global coherent sky-acceleration upper bound of $3.30\,\mu\mathrm{as\,yr^{-2}}$. Neither astrometric excess noise (Spearman $\rho = +0.034$, $p = 0.144$) nor total proper motion ($\rho = -0.009$, $p = 0.703$) correlates significantly with Galactic latitude $|b|$, confirming that the Gaia DR4 extragalactic reference frame is free of spurious coherent shear at the few-$\mu\mathrm{as\,yr^{-2}}$ level (Gaia Collaboration et al. 2026b), consistent with conformal invariance of photon propagation.
 
 As a cross-check, we audited cross-matches between `gaiadr4.nss_acceleration_astro` and both `gaiadr4.vari_agn` (1,966,371 quasars: zero matches) and the broader `gaiadr4.qso_candidates` catalog (5,370,820 candidates: 1,567 matches, $0.0292\%$). Inspecting a 1,000-source sample of `gaiadr4.nss_acceleration_astro` joined with `gaiadr4.gaia_source` shows that DPAC's astrometric acceleration pipeline targets bright stars ($G \in [7.19, 17.88]$, median $14.84$, $0.0\%$ with $G > 19$ or quasar probability $> 0.5$). The zero overlap in `vari_agn` (and $0.0292\%$ stellar-contaminant fraction in `qso_candidates`) therefore reflects DPAC's upstream source selection rather than an independent astrophysical null; the primary extragalactic bound is the direct proper-motion measurement ($3.30\,\mu\mathrm{as\,yr^{-2}}$) across the 1,884 clean bright QSOs.
 
@@ -922,7 +452,7 @@ Gaia DR4 directly tests the four principal systematics invoked to explain the DR
 
 Although both MOND+EFE and TEP predict an acceleration-dependent velocity boost near $g_N \sim 10^{-10}\,\mathrm{m\,s^{-2}}$ (explaining why low- and high-mass binaries collapse onto one curve in $g_N$, $\chi^2_3 = 0.96$, $p = 0.811$), Gaia DR4 separates the two frameworks along three independent axes:
 
-- Solar-System-safe interpolating functions: Smooth MOND interpolating functions (Simple $\nu$) violate planetary ephemeris constraints in the Solar System (Cassini Saturn perihelion precession), leaving sharper interpolating functions such as Standard $\nu$ as the Solar-System-safe benchmark. In Gaia DR4, Standard-$\nu$ MOND+EFE predicts an outer boost of only $1.029$–$1.030$ and is disfavored in both the 2,798-binary strictly disjoint 9-bin comparison ($\chi^2 = 26.85$, $p = 0.0015$, $\Delta\mathrm{AIC} = +20.9$; $\chi^2 = 18.05$, $p = 0.035$ inside $d < 450$ pc) and the enlarged 3,973+4,700 five-channel-vetoed 9-bin comparison ($\chi^2 = 40.22$, $p = 6.9 \times 10^{-6}$, $\Delta\mathrm{AIC}_{\rm sym/cons} = +30.2/+28.2$). Even the empirical McGaugh RAR interpolating function underpredicts the outer amplitude ($1.116$ versus $1.176$–$1.185$), trailing 3D-Galactic TEP by $\Delta\mathrm{AIC} = +3.8$ in Step 035 and reaching $\chi^2 = 17.30$ ($p = 0.044$, $\Delta\mathrm{AIC}_{\rm sym/cons} = +7.3/+5.3$) in the enlarged Step 036 comparison (alongside $\Delta\chi^2 = +540$ in the 341,315-system DR3 profile, Table 4.1).
+- Solar-System-safe interpolating functions: Smooth MOND interpolating functions (Simple $\nu$) violate planetary ephemeris constraints in the Solar System (Cassini Saturn perihelion precession), leaving sharper interpolating functions such as Standard $\nu$ as the Solar-System-safe benchmark. In Gaia DR4, Standard-$\nu$ MOND+EFE predicts an outer boost of only $1.029$–$1.030$ and is disfavored in both the 2,798-binary strictly disjoint 9-bin comparison ($\chi^2 = 26.85$, $p = 0.0015$, $\Delta\mathrm{AIC} = +20.9$; $\chi^2 = 18.05$, $p = 0.035$ inside $d < 450$ pc) and the enlarged 3,973+4,700 five-channel-vetoed 9-bin comparison ($\chi^2 = 40.22$, $p = 6.9 \times 10^{-6}$, $\Delta\mathrm{AIC} = +28.2$). Even the empirical McGaugh RAR interpolating function underpredicts the outer amplitude ($1.116$ versus $1.176$–$1.185$), trailing 1-parameter 3D-Galactic TEP by $\Delta\mathrm{AIC} = +3.8$ in Step 035 and reaching $\chi^2 = 17.30$ ($p = 0.044$, $\Delta\mathrm{AIC} = +5.3$) in the enlarged Step 036 comparison (alongside $\Delta\chi^2 = +540$ in the 341,315-system DR3 profile, Table 4.1).
 - Opposite-sign vertical Galactic-$|Z|$ dependence: Under MOND+EFE, screening is controlled by the total external gravitational field $g_{\rm ext}(|Z|) = \sqrt{g_R^2 + K_z(|Z|)^2}$. Because the vertical disk force $K_z(|Z|)$ increases away from the midplane $Z = 0$, $g_{\rm ext}$ rises slightly between $|Z| < 100$ pc and $|Z| > 150$ pc, so MOND+EFE predicts a near-zero or slightly negative vertical shift ($\Delta\tilde{v}_{\rm rms} = -0.010$ to $-0.000$). Under TEP, screening tracks the local baryonic density $\rho_b(|Z|)$, which falls by a factor of $\sim 3$ over the same height interval, predicting a positive vertical shift ($+0.038$ to $+0.066$). The strictly disjoint environmental DiD ($+0.055, +0.079, +0.088$ across $2$–$16$ kAU, $\chi^2_3 = 1.00$–$1.64$ for TEP ($p = 1/2$; $1.35$–$1.36$ for $p = 2/3$) versus $5.11$–$5.32$ for MOND+EFE RAR), the equal-distance $200$–$450$ pc five-channel-vetoed RVS-spectroscopic diagnostic ($+0.120 \pm 0.053$, $p_{\rm 1s} = 0.0147$, $\Delta\chi^2 = +4.04$), the mass-model-free Kepler velocity invariant ($+0.037 \pm 0.023\,\mathrm{km\,s^{-1}}$, $p_{\rm 1s} = 0.0553$), and the spectroscopic metallicity split (metal-poor thicker-disk $1.255$ versus metal-rich thin-disk $1.143$) all exhibit the positive environmental ordering predicted by TEP.
 - Cross-scale Solar System and exoplanet consistency: Gaia DR4 independently verifies deep screening at $g \sim 10^{-6}$–$10^{-1}\,\mathrm{m\,s^{-2}}$ across 194,141 Solar System transits ($G$-detrended ratio $0.96$–$1.03$, $|a_{\rm anom}| \le 8.43 \times 10^{-12}\,\mathrm{m\,s^{-2}}$ out to $96.2$ AU, excluding naive $n = 2$ inward extrapolation of $4.34 \times 10^{-10}\,\mathrm{m\,s^{-2}}$ by $>50\times$ and corroborating Paper 36's localization of the outer Solar System domain boundary beyond $r \gtrsim 150$–$250$ AU) and 4,177 astrometric exoplanet orbits (zero matched $|Z|$ GOF excess, $p = 0.297$).
 
@@ -953,7 +483,7 @@ Table 7.1 summarizes the primary Gaia DR4 and frozen DR3 systematic controls exe
 | Strictly `source_id`-disjoint 9-bin joint fit (Step 035) | Cross-channel overlap & MOND+EFE | TEP ($k=1$) $\chi^2 = 3.95$ ($p = 0.862$) vs Newton $35.64$, MOND Std $26.85$, RAR $9.78$ |
 | Equal-distance ($200$–$450$ pc) RV $\|Z\|$ diagnostic (Steps 035, 036) | Opposite-sign MOND+EFE vs TEP & midplane dust | 5-ch RVS-spec $+0.120 \pm 0.053$ ($p = 0.0147$); mass-free $\Delta v\sqrt{s}$ $+0.037\,\mathrm{km\,s^{-1}}$ ($p=0.055$) |
 | Deep `ap_xp` FLAME & 5-ch multiplicity/SB2 veto (Step 036) | RVS brightness cut, $<4''$ triples, SB2s, & triple rate | $N=4{,}354$; mult $10.17\%$ in vs $8.17\%$ out ($p=0.143$); vetoed $1.185$ (12-fold $1.196$, bound core $1.132$) |
-| Hemisphere, main-sequence, & metallicity invariance (Step 036) | Scan-law, stellar evolution, & $[\mathrm{M/H}]$ bias | N/S $1.163$/$1.206$; MS-only $1.158$; rich/poor $1.143$/$1.255$; 9-bin TEP $\chi^2=10.03$ vs Newton $54.79$ ($\Delta\mathrm{AIC}=+44.8/+42.8$) |
+| Hemisphere, main-sequence, & metallicity invariance (Step 036) | Scan-law, stellar evolution, & $[\mathrm{M/H}]$ bias | N/S $1.163$/$1.206$; MS-only $1.158$; rich/poor $1.143$/$1.255$; 9-bin TEP $\chi^2=10.03$ ($p=0.263$) vs Newton $54.79$ ($\Delta\mathrm{AIC}=+42.8$) |
 | Bright QSO proper-motion census (Step 034) | Coherent extragalactic shear artifact | $3.30\,\mu\mathrm{as\,yr^{-2}}$ across 1,884 QSOs; $\|b\|$ Spearman $p = 0.703$; $0.0292\%$ accel in 5.37M `qso_candidates` |
 | Solar System + exoplanet screened controls (Steps 015–018) | High-$g$ screening & Paper 36 boundary | SSO $G$-ratio $0.96$–$1.03$ ($\|a_{\rm anom}\| \le 8.43\times 10^{-12}$, naive $n=2$ excluded $>50\times$); exoplanet GOF $p = 0.297$ |
 | Frozen DR3 baseline scrambles & covariance refits (Paper 13) | Catalog noise & bin autocorrelation | 10,000 scrambles $p = 10^{-4}$; AR(1)/GP $\chi^2_\nu = 0.97$–$1.01$; 5-bin $\|Z\|$ $p = 0.50 \pm 0.03$ |
@@ -964,7 +494,7 @@ Extending the Gaia DR3 wide-binary baseline (Paper 13: 341,315 systems, $R_s = 2
 
 Expanding to 21,924 bright RV-eligible pairs joined with `gaiadr4.ap_rvs` and all four Gaia DR4 non-single-star tables confirms 3,633 physical binaries ($\ge 96.5\%$ purity) and empirically measures $\beta_{\rm MLR} = 0.484 \pm 0.009$ across 9,302 FLAME spectroscopic masses. Across 2,798 RV-confirmed binaries with direct `mass_flame_spec` stellar masses and exact 3D spherical perspective subtraction (Step 035), outer binaries exceed inner binaries by an RMS ratio of $1.176$ ($[1.104, 1.252]$, $p < 0.0003$; $1.113$, $p < 0.0003$ inside the strictly distance-matched $d < 450$ pc range; $1.115$, $p = 0.0070$ inside $d < 200$ pc). The boost persists after excluding every binary in `nss_acceleration_astro`, `nss_two_body_orbit`, `nss_non_linear_spectro`, and `nss_resolved_pair` ($1.176$ overall, $1.118$ for $d < 450$ pc; $1.199$ under seven simultaneous purity criteria) and within the $\tilde{v} < 1.5$ bound core ($1.119$, $p < 0.0003$, versus $1.002$ predicted by Newton and $0.977$ by 20% filtered triples). Extending further via half-billion-star `gaiadr4.ap_xp` FLAME masses (Step 036, $N = 4{,}354$ RV-confirmed binaries, cross-validated against `ap_rvs` across 12,526 stars at median ratio $1.0164$) confirms empirically that 66-month five-channel multiplicity (including partner-matched $<4''$ third-star `nss_resolved_pair` triples, `rvs_two_body_orbit`, and RVS double-lined SB2 flags) is lower in wide binaries ($10.17\%$ inner versus $8.17\%$ outer, Fisher $p = 0.143$); vetoing all five channels ($N = 3{,}973$) yields an outer-to-inner boost of $1.185$ ($p < 0.0003$; $1.196$ under twelve simultaneous cuts; $1.132$ in the $\tilde{v} < 1.5$ bound core) and sharpens the equal-distance ($200$–$450$ pc) five-channel RVS-spectroscopic vertical $|Z|$ jump to $+0.120 \pm 0.053$ ($p = 0.0147$; $+0.037 \pm 0.023\,\mathrm{km\,s^{-1}}$, $p = 0.0553$ on the mass-model-free Kepler velocity invariant). The boost is isotropic between radial ($1.177$) and tangential ($1.174$) sky-plane components ($R_{\rm rad}/R_{\rm tan} = 1.003$, $\gamma$-angle KS $p = 0.478$), persists at fixed angular separation ($\theta \in [20'', 80'']$: $1.165$, $p = 0.0037$), and collapses across low- and high-mass subsamples onto one curve in internal acceleration $g_N = G M_{\rm spec}/s^2$ ($\chi^2_3 = 0.96$, $p = 0.811$) near $g_t = 3.40 \times 10^{-10}\,\mathrm{m\,s^{-2}}$.
 
-In a strictly `source_id`-deduplicated 9-bin comparison combining the 6-bin $g_N$ curve (full $6 \times 6$ covariance) with a disjoint 3-bin matched Galactic-$|Z|$ environmental differential ($N_{\rm disjoint} = 4{,}774$, mean DiD $+0.074$, full $3 \times 3$ covariance), the 1-parameter 3D-Galactic TEP PDE ($u_{\rm mid} = 0.35$, DR3-fixed $p = 1/2$) achieves $\chi^2 = 3.95$ ($8$ dof, $p = 0.862$), strongly favored over Newtonian gravity ($\chi^2 = 35.64$, $p = 4.6 \times 10^{-5}$, $\Delta\mathrm{AIC} = +29.7$), Newtonian plus 20% filtered triples ($\chi^2 = 18.76$, $\Delta\mathrm{AIC} = +14.8$; 5-statistic $\chi^2_{\rm cov} = 62.1$), Solar-System-safe Standard-$\nu$ MOND+EFE ($\chi^2 = 26.85$, $\Delta\mathrm{AIC} = +20.9$), McGaugh RAR MOND+EFE ($\chi^2 = 9.78$, $\Delta\mathrm{AIC} = +3.8$), and constant-$u_0$ unmodulated TEP ($\chi^2 = 8.04$, $\Delta\mathrm{AIC} = +4.1$). Replicating the exact pair-disjoint 9-bin test on the enlarged 3,973 five-channel-vetoed FLAME binaries plus 4,700 zero-overlap environmental systems ($8{,}673$ systems total, Step 036) sharpens this preference further: 3D-Galactic TEP achieves $\chi^2 = 10.03$ ($p_{\rm sym} = 0.348$, $p_{\rm cons} = 0.263$, $\Delta\mathrm{AIC} = 0.0$) versus Newtonian gravity ($\chi^2 = 54.79$, $p = 1.34 \times 10^{-8}$, $\Delta\mathrm{AIC}_{\rm sym/cons} = +44.8/+42.8$), Standard-$\nu$ MOND+EFE ($\chi^2 = 40.22$, $p = 6.9 \times 10^{-6}$, $\Delta\mathrm{AIC} = +30.2/+28.2$), Newtonian plus 20% triples ($\chi^2 = 27.20$, $\Delta\mathrm{AIC} = +19.2/+17.2$), and McGaugh RAR MOND+EFE ($\chi^2 = 17.30$, $p = 0.044$, $\Delta\mathrm{AIC} = +7.3/+5.3$), while verifying invariance across Northern/Southern Galactic hemispheres ($1.163$/$1.206$), pure main-sequence stars ($1.158$), spectroscopic metallicity splits ($1.143$ metal-rich versus $1.255$ metal-poor), and distance shells ($1.135$ for $d < 200$ pc; $1.125$ for $200$–$450$ pc; $1.144$ for $d < 450$ pc). Inside the strictly distance-matched $d < 450$ pc subset of Step 035, 3D-Galactic TEP retains $\chi^2 = 7.48$ ($p = 0.485$) versus $23.24$ ($p = 0.0057$) for Newton and $18.05$ ($p = 0.035$) for Standard-$\nu$ MOND+EFE, while the equal-distance ($200$–$450$ pc) five-channel-vetoed RVS-spectroscopic vertical diagnostic shows a significant positive $|Z|$ shift ($+0.120 \pm 0.053$, $p = 0.0147$), matching the TEP sign ($+0.066$) and opposite to MOND+EFE ($-0.000$).
+In a strictly `source_id`-deduplicated 9-bin comparison combining the 6-bin $g_N$ curve (full $6 \times 6$ covariance) with a disjoint 3-bin matched Galactic-$|Z|$ environmental differential ($N_{\rm disjoint} = 4{,}774$, mean DiD $+0.074$, full $3 \times 3$ covariance), the 1-parameter 3D-Galactic TEP PDE ($u_{\rm mid} = 0.35$, DR3-fixed $p = 1/2$) achieves $\chi^2 = 3.95$ ($8$ dof, $p = 0.862$), strongly favored over Newtonian gravity ($\chi^2 = 35.64$, $p = 4.6 \times 10^{-5}$, $\Delta\mathrm{AIC} = +29.7$), Newtonian plus 20% filtered triples ($\chi^2 = 18.76$, $\Delta\mathrm{AIC} = +14.8$; 5-statistic $\chi^2_{\rm cov} = 62.1$), Solar-System-safe Standard-$\nu$ MOND+EFE ($\chi^2 = 26.85$, $\Delta\mathrm{AIC} = +20.9$), McGaugh RAR MOND+EFE ($\chi^2 = 9.78$, $\Delta\mathrm{AIC} = +3.8$), and constant-$u_0$ unmodulated TEP ($\chi^2 = 8.04$, $\Delta\mathrm{AIC} = +4.1$). Replicating the exact pair-disjoint 9-bin test on the enlarged 3,973 five-channel-vetoed FLAME binaries plus 4,700 zero-overlap environmental systems ($8{,}673$ systems total, Step 036) sharpens this preference further: 1-parameter 3D-Galactic TEP achieves $\chi^2 = 10.03$ ($8$ dof, $p = 0.263$, $\Delta\mathrm{AIC} = 0.0$) versus Newtonian gravity ($\chi^2 = 54.79$, $p = 1.34 \times 10^{-8}$, $\Delta\mathrm{AIC} = +42.8$), Standard-$\nu$ MOND+EFE ($\chi^2 = 40.22$, $p = 6.9 \times 10^{-6}$, $\Delta\mathrm{AIC} = +28.2$), Newtonian plus 20% triples ($\chi^2 = 27.20$, $\Delta\mathrm{AIC} = +17.2$), and McGaugh RAR MOND+EFE ($\chi^2 = 17.30$, $p = 0.044$, $\Delta\mathrm{AIC} = +5.3$), while verifying invariance across Northern/Southern Galactic hemispheres ($1.163$/$1.206$), pure main-sequence stars ($1.158$), spectroscopic metallicity splits ($1.143$ metal-rich versus $1.255$ metal-poor), and distance shells ($1.135$ for $d < 200$ pc; $1.125$ for $200$–$450$ pc; $1.144$ for $d < 450$ pc). Inside the strictly distance-matched $d < 450$ pc subset of Step 035, 3D-Galactic TEP retains $\chi^2 = 7.48$ ($p = 0.485$) versus $23.24$ ($p = 0.0057$) for Newton and $18.05$ ($p = 0.035$) for Standard-$\nu$ MOND+EFE, while the equal-distance ($200$–$450$ pc) five-channel-vetoed RVS-spectroscopic vertical diagnostic shows a significant positive $|Z|$ shift ($+0.120 \pm 0.053$, $p = 0.0147$), matching the TEP sign ($+0.066$) and opposite to MOND+EFE ($-0.000$).
 
 Orthogonal Gaia DR4 controls anchor the high-acceleration and extragalactic regimes across six orders of magnitude in $g_N$: 1,884 clean bright quasars bound global coherent sky acceleration to $3.30\,\mu\mathrm{as\,yr^{-2}}$ with zero Galactic-latitude trend; 194,141 per-transit orbital residuals across 752 Solar System bodies out to Eris ($r = 96.2$ AU) and Sedna ($a = 488$ AU) remain flat at $G$-detrended ratios of $0.96$–$1.03$ ($|a_{\rm anom}| \le 8.4 \times 10^{-12}\,\mathrm{m\,s^{-2}}$) with no intrusion of the Paper 36 (TEP-9) domain boundary inside $100$ AU; and 4,177 astrometric exoplanet orbits ($0.2$–$3$ AU) show zero matched Galactic-$|Z|$ goodness-of-fit excess ($p = 0.297$). Extending the validated 12-source stellar epoch-astrometry chain (Section 5) to full-archive 2D Keplerian fits once ESA DataLink `EPOCH_ASTROMETRY` endpoints stabilize will add direct per-transit orbital-phase tests to this four-channel Gaia DR4 framework.
 
@@ -984,6 +514,8 @@ Chae, K.-H. 2024a, ApJ, 960, 114. *Robust Evidence for the Breakdown of Standard
 
 Chae, K.-H. 2024b, ApJ, 972, 186. *Measurements of the Low-acceleration Gravitational Anomaly from the Normalized Velocity Profile of Gaia Wide Binary Stars and Statistical Testing of Newtonian and Milgromian Theories.*
 
+Dsilva, K., Jorissen, A., Sadowski, G., et al. 2026, A&A, accepted (arXiv:2612.05719). *Gaia DR4: Astrometric processing of resolved pairs.*
+
 El-Badry, K., Rix, H.-W., & Heintz, T. M. 2021, MNRAS, 506, 2269. *A million binaries from Gaia eDR3: sample selection and validation of Gaia parallax uncertainties.*
 
 Famaey, B. & Binney, J. 2005, MNRAS, 363, 603. *Modified Newtonian dynamics in the Milky Way.*
@@ -991,6 +523,10 @@ Famaey, B. & Binney, J. 2005, MNRAS, 363, 603. *Modified Newtonian dynamics in t
 Famaey, B. & McGaugh, S. S. 2012, Living Reviews in Relativity, 15, 10. *Modified Newtonian Dynamics (MOND): Observational Phenomenology and Relativistic Extensions.*
 
 Gaia Collaboration, Vallenari, A., Brown, A. G. A., et al. 2023, A&A, 674, A1. *Gaia Data Release 3. Summary of the content and survey properties.*
+
+Gaia Collaboration, Brown, A. G. A., Vallenari, A., et al. 2026a, A&A, accepted (arXiv:2612.06191). *Gaia Data Release 4. Content and Properties.*
+
+Gaia Collaboration, Klioner, S. A., Gerlach, E., et al. 2026b, A&A, accepted (arXiv:2612.06165). *Gaia Data Release 4: Global patterns in the quasar proper motions.*
 
 Hernandez, X. 2023, MNRAS, 525, 1401. *Internal kinematics of Gaia DR3 wide binaries: anomalous behaviour in the low acceleration regime.*
 
@@ -1054,43 +590,21 @@ Smawfield, M. L. (2026e). *Cosmological Voids vs Temporal Shear: An Empirical Fa
 
 Smawfield, M. L. (2026f). *TEP-9: An Outer Solar System Proper-Time Domain Boundary from Extreme Trans-Neptunian Objects and Oort-Spike Comets*. Preprint v0.3 (Addis Ababa). (Paper 36)
 
-Gaia Collaboration. 2026, A&A, in preparation. *Gaia Data Release 4. Summary of the content and survey properties.*
-
 ## Data Availability & Reproducibility
 
-            This work follows open-science practices. All results are fully reproducible from raw data
-            using the documented pipeline. All numerical results, figures, and statistics are generated by deterministic
-            Python scripts processing real observational data from the Gaia DR4 archive, with manuscript claims injected directly from pipeline outputs.
+This work follows open-science practices. All results are fully reproducible from raw data using the documented pipeline. All numerical results, figures, and statistics are generated by deterministic Python scripts processing real observational data from the Gaia DR4 archive, with manuscript claims injected directly from pipeline outputs.
 
-            *Note:* Gaia DR4 was publicly released on 2 December 2026. The stratified Gaia DR4 wide-binary
-            validation pipeline (Steps 000–002 and Block Ib Steps 026–032), the expanded bright RV-confirmed and
-            spectroscopic-mass validation (Step 033, 21,924 pairs joined with `gaiadr4.ap_rvs` and
-            `gaiadr4.nss_acceleration_astro`, `nss_two_body_orbit`,
-            `nss_non_linear_spectro`, and `nss_resolved_pair`), the multi-model
-            acceleration-domain and conservation validation (Step 035, 2,798 RV-confirmed
-            `mass_flame_spec` binaries with exact 3D perspective subtraction and strictly
-            deduplicated cross-channel covariance), the deep FLAME-mass expansion and partner-matched five-channel
-            66-month multiplicity/SB2 audit (Step 036, 4,354 RV-confirmed binaries; 3,973 five-channel-vetoed, joined with
-            `gaiadr4.ap_xp`, `gaiadr4.nss_resolved_pair`, `gaiadr4.rvs_two_body_orbit`, and
-            `gaiadr4.all_source_rvs`), the live 66-month extragalactic QSO proper-motion census
-            and DPAC selection audit (Step 034, 1,884 clean bright QSOs and 1,966,371 `vari_agn`
-            sources), and the live Solar System and exoplanet screening
-            pipelines (Block III Steps 015–019, covering 276,921 fitted SSOs, 194,141 per-transit residuals, and
-            9,581 DR4 exoplanet candidate hosts) have been executed end-to-end on real 66-month Gaia DR4 archive
-            data using vendored frozen PDE response tables (`data/theory/`), while the per-transit
-            stellar epoch-astrometry code path (Steps 010–014) is validated on the 12-source June 2026 prerelease
-            fixture pending ESA DataLink stability. No data is fabricated or synthesised.
+*Note:* Gaia DR4 was publicly released on 2 December 2026. The stratified Gaia DR4 wide-binary validation pipeline (Steps 000–002 and Block Ib Steps 026–032), the expanded bright RV-confirmed and spectroscopic-mass validation (Step 033, 21,924 pairs joined with `gaiadr4.ap_rvs` and `gaiadr4.nss_acceleration_astro`, `nss_two_body_orbit`, `nss_non_linear_spectro`, and `nss_resolved_pair`), the multi-model acceleration-domain and conservation validation (Step 035, 2,798 RV-confirmed `mass_flame_spec` binaries with exact 3D perspective subtraction and strictly deduplicated cross-channel covariance), the deep FLAME-mass expansion and partner-matched five-channel 66-month multiplicity/SB2 audit (Step 036, 4,354 RV-confirmed binaries; 3,973 five-channel-vetoed, joined with `gaiadr4.ap_xp`, `gaiadr4.nss_resolved_pair`, `gaiadr4.rvs_two_body_orbit`, and `gaiadr4.all_source_rvs`), the live 66-month extragalactic QSO proper-motion census and DPAC selection audit (Step 034, 1,884 clean bright QSOs and 1,966,371 `vari_agn` sources), and the live Solar System and exoplanet screening pipelines (Block III Steps 015–019, covering 276,921 fitted SSOs, 194,141 per-transit residuals, and 9,581 DR4 exoplanet candidate hosts) have been executed end-to-end on real 66-month Gaia DR4 archive data using vendored frozen PDE response tables (`data/theory/`), while the per-transit stellar epoch-astrometry code path (Steps 010–014) is validated on the 12-source June 2026 prerelease fixture pending ESA DataLink stability. No data is fabricated or synthesised.
 
 ### Repository & Code
 
-        **GitHub Repository:** github.com/matthewsmawfield/TEP-DR4
+**GitHub Repository:** github.com/matthewsmawfield/TEP-DR4
 
-        The repository contains a deterministic, version-controlled analysis pipeline for Gaia DR4 wide-binary
-        kinematics, extragalactic proper-motion bounds, prerelease epoch-astrometry validation, Solar System
-        residuals, and exoplanet orbital controls.
+The repository contains a deterministic, version-controlled analysis pipeline for Gaia DR4 wide-binary kinematics, extragalactic proper-motion bounds, prerelease epoch-astrometry validation, Solar System residuals, and exoplanet orbital controls.
 
 #### Repository Structure
 
+```
 TEP-DR4/
 ├── data/                          # Gaia DR4 catalogs, processed samples, and vendored PDE tables
 │   ├── raw/                       # Original Gaia data (auto-downloaded via ADQL)
@@ -1145,6 +659,7 @@ TEP-DR4/
 ├── site/
 │   └── components/                # HTML manuscript source
 └── requirements.txt               # Python dependencies
+```
 
 ### Data Provenance
 
@@ -1158,30 +673,24 @@ TEP-DR4/
 | XP FLAME masses & evolutionary stages | ESA/Gaia/DPAC (`gaiadr4.ap_xp`) | Gaia Archive ADQL (Step 036) | 2 December 2026 | DR4 XP APs |
 | RVS two-body orbits & SB2 flags | ESA/Gaia/DPAC (`gaiadr4.rvs_two_body_orbit`, `gaiadr4.all_source_rvs`) | Gaia Archive ADQL (Step 036) | 2 December 2026 | DR4 RVS & NSS |
 
-        **Note:** The pipeline downloads real Gaia DR4 archive tables automatically via IVOA TAP/ADQL queries during Steps 000, 015, 017, 033, 034, 035, and 036, caching parquet files locally under `data/raw/` and `data/processed/` for deterministic offline reruns.
+**Note:** The pipeline downloads real Gaia DR4 archive tables automatically via IVOA TAP/ADQL queries during Steps 000, 015, 017, 033, 034, 035, and 036, caching parquet files locally under `data/raw/` and `data/processed/` for deterministic offline reruns.
 
 #### DR4 Prerelease Validation
 
-        The DR4 epoch astrometry prerelease (12 sources, 26 June 2026) is automatically downloaded
-        and ingested by Step 010 as a pipeline validation fixture. The prerelease data is stored
-        locally in `data/raw/dr4_prerelease/` and processed to
-        `data/processed/dr4_prerelease_epoch_astrometry.parquet`. The epoch analysis
-        chain (Steps 010-014) runs end-to-end on this fixture, performing:
+The DR4 epoch astrometry prerelease (12 sources, 26 June 2026) is automatically downloaded and ingested by Step 010 as a pipeline validation fixture. The prerelease data is stored locally in `data/raw/dr4_prerelease/` and processed to `data/processed/dr4_prerelease_epoch_astrometry.parquet`. The epoch analysis chain (Steps 010-014) runs end-to-end on this fixture, performing:
 
 - 5-parameter astrometric model fitting using Gaia scan geometry (Step 011)
 - Cross-source coherence testing for TEP temporal shear signatures (Step 012)
 - Quadratic drift (temporal shear) measurement with screening environment comparison (Step 013)
 - Orbit-system Lomb-Scargle periodogram for shear-induced secular drift (Step 014)
 
-The 12-source sample is a pipeline validation fixture, not a scientifically representative
-        sample. Fitted parallaxes match ESA catalog values to within 6%, confirming the model
-        implementation is correct. The full DR4 release provides approximately 10^6 QSOs and
-        2 x 10^9 sources for statistically powerful TEP tests.
+The 12-source sample is a pipeline validation fixture, not a scientifically representative sample. Fitted parallaxes match ESA catalog values to within 6%, confirming the model implementation is correct. The full DR4 release provides approximately 10^6 QSOs and 2 x 10^9 sources for statistically powerful TEP tests.
 
 ### Reproduction Instructions
 
 #### Quick Start (Full Reproduction)
 
+```
 # 1. Clone repository
 git clone https://github.com/matthewsmawfield/TEP-DR4.git
 cd TEP-DR4
@@ -1195,9 +704,11 @@ python scripts/steps/run_all_steps.py
 
 # 4. Build manuscript
 npm run build:markdown --prefix site
+```
 
 #### Running Individual Blocks
 
+```
 python scripts/steps/run_all_steps.py --block ingestion              # Block 0: Data ingestion
 python scripts/steps/run_all_steps.py --block widebinary             # Block I: Wide-binary screening
 python scripts/steps/run_all_steps.py --block stratified_validation  # Block Ib: Stratified & expanded DR4 validation (Steps 026-036)
@@ -1206,6 +717,7 @@ python scripts/steps/run_all_steps.py --block solarsystem            # Block III
 python scripts/steps/run_all_steps.py --block hardening              # Block IV: Hardening + synthesis
 python scripts/steps/run_all_steps.py --step 031                     # Single step
 python scripts/steps/run_all_steps.py --continue-on-error            # Don't stop on failures
+```
 
 #### System Requirements
 

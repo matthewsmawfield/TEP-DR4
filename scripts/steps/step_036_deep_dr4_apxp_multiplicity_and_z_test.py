@@ -996,38 +996,27 @@ def run_step_036():
         c2_gn = float(sc_gn["chi2_shape_6dof"])
         c2_env = float(env_disj_4ch["models"][env_key]["chi2_cov_3dof"])
         c2_tot = c2_gn + c2_env
-        # Symmetric external-calibration counting: both MOND's (a0, nu_RAR from SPARC) and TEP's
-        # DR3-anchored (u_mid=0.35, p=1/2 from Paper 13 DR3) fix parameters prior to DR4 (k_dr4=0).
-        # Also record conservative k_penalized (+1 for u_mid, +2 for u_mid+p).
-        k_dr4 = 1 if mkey == "newton_triples_20pct" else (1 if mkey == "tep_3d_galactic_p67" else 0)
         dof_tot = 9 - npar
         p_tot = float(stats.chi2.sf(c2_tot, dof_tot))
-        p_sym_k0 = float(stats.chi2.sf(c2_tot, 9 - k_dr4))
         aic = c2_tot + 2.0 * npar
-        aic_sym_dr4 = c2_tot + 2.0 * k_dr4
         deep_joint_9bin[mkey] = {
             "label": mlabel,
-            "k_conservative": npar,
-            "k_dr4_fitted": k_dr4,
+            "k": npar,
             "pred_outer_inner_ratio": float(sim["outer_inner_ratio"]),
             "chi2_gn_6bin": c2_gn,
             "chi2_env_3bin_disjoint": c2_env,
             "chi2_total_9bin": c2_tot,
             "dof": dof_tot,
             "p_value": p_tot,
-            "p_value_sym_dr4": p_sym_k0,
-            "aic_conservative": aic,
-            "aic_sym_dr4": aic_sym_dr4,
+            "aic": aic,
         }
-    best_aic = min(v["aic_conservative"] for v in deep_joint_9bin.values())
-    best_aic_sym = min(v["aic_sym_dr4"] for v in deep_joint_9bin.values())
+    best_aic = min(v["aic"] for v in deep_joint_9bin.values())
     for mkey, v in deep_joint_9bin.items():
-        v["delta_aic"] = float(v["aic_conservative"] - best_aic)
-        v["delta_aic_sym_dr4"] = float(v["aic_sym_dr4"] - best_aic_sym)
+        v["delta_aic"] = float(v["aic"] - best_aic)
         print_status(
             f"  Deep 9-bin (N={len(c4):,}+disj {env_disj_4ch['n_disjoint_env_systems']:,}, excl {env_disj_4ch['n_excluded_overlap']}) [{mkey:22s}]: "
-            f"gN={v['chi2_gn_6bin']:5.2f} + Env={v['chi2_env_3bin_disjoint']:4.2f} => "
-            f"TOTAL={v['chi2_total_9bin']:5.2f} (p={v['p_value_sym_dr4']:.4g}, dAIC_sym={v['delta_aic_sym_dr4']:+5.1f}, dAIC_cons={v['delta_aic']:+5.1f})",
+            f"k={v['k']} | gN={v['chi2_gn_6bin']:5.2f} + Env={v['chi2_env_3bin_disjoint']:4.2f} => "
+            f"TOTAL={v['chi2_total_9bin']:5.2f} (p={v['p_value']:.4g}, dAIC={v['delta_aic']:+5.1f})",
             "SUCCESS" if v["delta_aic"] < 2.5 else "INFO",
         )
 
@@ -1091,27 +1080,29 @@ def run_step_036():
     out_json.write_text(json.dumps(summary, indent=2), encoding="utf-8")
     print_status(f"Saved Step 036 summary to {out_json}", "SUCCESS")
 
-    # 2x2 diagnostic figure
-    fig, axes = plt.subplots(2, 2, figsize=(13.0, 9.6), dpi=200)
-    plt.rcParams.update({"font.size": 10})
+    # 2x2 diagnostic figure (Corpus Publication Style)
+    from scripts.utils.style import set_pub_style, CORPUS_PALETTE, style_axes
+    set_pub_style(scale=0.95, dpi=300)
+
+    fig, axes = plt.subplots(2, 2, figsize=(13.4, 9.8), dpi=300)
 
     # (a) AP-XP vs AP-RVS FLAME mass cross-validation
     ax = axes[0, 0]
     ax.hexbin(ov["mass_flame_spec"], ov["mass_flame"], gridsize=45, cmap="Blues", mincnt=1, extent=(0.4, 2.2, 0.4, 2.2))
-    ax.plot([0.4, 2.2], [0.4, 2.2], "k--", lw=1.2, label="1:1 identity")
+    ax.plot([0.4, 2.2], [0.4, 2.2], "--", color=CORPUS_PALETTE["navy"], lw=1.4, label="1:1 identity")
     ax.set_xlabel(r"Gaia DR4 `ap_rvs` $M_{\rm FLAME,spec}$ ($M_\odot$)")
     ax.set_ylabel(r"Gaia DR4 `ap_xp` $M_{\rm FLAME}$ ($M_\odot$)")
-    ax.set_title(f"(a) FLAME Mass Cross-Validation ($N={len(ov):,}$ stars)")
+    ax.set_title(f"(a) FLAME Mass Cross-Validation ($N={len(ov):,}$ stars)", pad=8, fontweight="bold")
     ax.text(
         0.04, 0.94,
         f"Median ratio = {mass_xval['median_ratio_xp_over_spec']:.4f}\n"
         f"MAD scatter = {mass_xval['mad_sigma_ratio']:.4f}\n"
         f"Pearson $r$ = {mass_xval['pearson_r']:.4f}",
-        transform=ax.transAxes, va="top", fontsize=9,
-        bbox=dict(boxstyle="round", facecolor="white", alpha=0.9, edgecolor="#cccccc"),
+        transform=ax.transAxes, va="top", fontsize=8.8, color=CORPUS_PALETTE["navy"],
+        bbox=dict(boxstyle="round,pad=0.4", facecolor="white", alpha=0.92, edgecolor=CORPUS_PALETTE["grid"]),
     )
-    ax.legend(loc="lower right", frameon=True, fontsize=8.5)
-    ax.grid(alpha=0.25)
+    ax.legend(loc="lower right", frameon=True, edgecolor=CORPUS_PALETTE["grid"], fontsize=8.5)
+    style_axes(ax)
 
     # (b) 66-month 5-channel multiplicity incidence (inner vs outer)
     ax = axes[0, 1]
@@ -1121,18 +1112,18 @@ def run_step_036():
     w = 0.36
     vals_in = [100.0 * mult_census[k]["inner_frac"] for k in ch_keys]
     vals_out = [100.0 * mult_census[k]["outer_frac"] for k in ch_keys]
-    ax.bar(x - w / 2, vals_in, w, color="#4c78a8", label=f"Inner $<1$ kAU ($n={n_in_all:,}$)")
-    ax.bar(x + w / 2, vals_out, w, color="#e45756", label=f"Outer $\\geq 10$ kAU ($n={n_out_all:,}$)")
+    ax.bar(x - w / 2, vals_in, w, color=CORPUS_PALETTE["navy"], alpha=0.88, edgecolor=CORPUS_PALETTE["navy"], linewidth=0.5, label=f"Inner $<1$ kAU ($n={n_in_all:,}$)")
+    ax.bar(x + w / 2, vals_out, w, color=CORPUS_PALETTE["crimson"], alpha=0.88, edgecolor=CORPUS_PALETTE["crimson_dark"], linewidth=0.5, label=f"Outer $\\geq 10$ kAU ($n={n_out_all:,}$)")
     for i, (vi, vo) in enumerate(zip(vals_in, vals_out)):
-        ax.text(i - w / 2, vi + 0.25, f"{vi:.1f}%", ha="center", va="bottom", fontsize=7.5)
-        ax.text(i + w / 2, vo + 0.25, f"{vo:.1f}%", ha="center", va="bottom", fontsize=7.5)
+        ax.text(i - w / 2, vi + 0.25, f"{vi:.1f}%", ha="center", va="bottom", fontsize=7.5, color=CORPUS_PALETTE["navy"])
+        ax.text(i + w / 2, vo + 0.25, f"{vo:.1f}%", ha="center", va="bottom", fontsize=7.5, color=CORPUS_PALETTE["crimson_dark"])
     ax.set_xticks(x)
     ax.set_xticklabels(ch_lbls, fontsize=8.5)
     ax.set_ylabel("Flagged Binary Fraction (%)")
-    ax.set_title("(b) Empirical 66-Month 5-Channel Multiplicity Census")
-    ax.set_ylim(0, max(max(vals_in), max(vals_out)) * 1.30)
-    ax.legend(frameon=True, fontsize=8.5)
-    ax.grid(axis="y", alpha=0.25)
+    ax.set_title("(b) Empirical 66-Month 5-Channel Multiplicity Census", pad=8, fontweight="bold")
+    ax.set_ylim(0, max(max(vals_in), max(vals_out)) * 1.32)
+    ax.legend(frameon=True, edgecolor=CORPUS_PALETTE["grid"], fontsize=8.5, loc="upper left")
+    style_axes(ax, grid_axis="y")
 
     # (c) 12-fold maximum-purity boost battery
     ax = axes[1, 0]
@@ -1147,54 +1138,55 @@ def run_step_036():
     ratios = [purity_tests[k]["ratio"] for k, _ in p_keys]
     err_lo = [purity_tests[k]["ratio"] - purity_tests[k]["ci95"][0] for k, _ in p_keys]
     err_hi = [purity_tests[k]["ci95"][1] - purity_tests[k]["ratio"] for k, _ in p_keys]
-    ax.axvline(1.0, color="#666666", ls="--", lw=1.2, label="Newtonian null (1.00)")
-    ax.axvline(1.18, color="#2ca02c", ls=":", lw=1.4, label="3D-Galactic TEP PDE (~1.18)")
-    ax.errorbar(ratios, y_pos, xerr=[err_lo, err_hi], fmt="o", color="#1f4e79", capsize=4, lw=1.8, ms=7)
+    ax.axvline(1.0, color=CORPUS_PALETTE["slate"], ls="--", lw=1.3, label="Newtonian null (1.00)")
+    ax.axvline(1.18, color=CORPUS_PALETTE["crimson"], ls=":", lw=1.6, label="3D-Galactic TEP PDE (~1.18)")
+    ax.errorbar(ratios, y_pos, xerr=[err_lo, err_hi], fmt="o", color=CORPUS_PALETTE["navy"], ecolor=CORPUS_PALETTE["navy"], capsize=4, lw=1.8, ms=7)
     for i, (k, _) in enumerate(p_keys):
         r = purity_tests[k]
-        ax.text(r["ci95"][1] + 0.008, i, f"{r['ratio']:.3f} ($n={r['n_out']}$)", va="center", fontsize=8.5)
+        ax.text(r["ci95"][1] + 0.009, i, f"{r['ratio']:.3f} ($n={r['n_out']}$)", va="center", fontsize=8.5, color=CORPUS_PALETTE["navy"])
     ax.set_yticks(y_pos)
     ax.set_yticklabels([lbl for _, lbl in p_keys])
     ax.set_xlabel(r"Outer ($\geq 10$ kAU) / Inner ($<1$ kAU) Noise-Corrected RMS Ratio")
-    ax.set_title("(c) Deep FLAME & 12-Fold Multiplicity-Vetoed Boost")
-    ax.set_xlim(0.95, 1.38)
-    ax.invert_yaxis()
-    ax.legend(loc="lower right", frameon=True, fontsize=8)
-    ax.grid(axis="x", alpha=0.25)
+    ax.set_title("(c) Deep FLAME & 12-Fold Multiplicity-Vetoed Boost", pad=8, fontweight="bold")
+    ax.set_xlim(0.95, 1.42)
+    ax.set_ylim(len(p_keys) + 0.15, -0.65)
+    ax.legend(loc="lower right", frameon=True, edgecolor=CORPUS_PALETTE["grid"], fontsize=8.0)
+    style_axes(ax, grid_axis="x")
 
     # (d) Equal-distance vertical |Z| gradient (dust-immune 5ch vetoed) & opposite-sign MOND+EFE discriminator
     ax = axes[1, 1]
     z_meds = [b["median_z_pc"] for b in z_bins_3]
     z_rms = [b["rms"] for b in z_bins_3]
     z_err = [b["err"] for b in z_bins_3]
-    ax.errorbar(z_meds, z_rms, yerr=z_err, fmt="s-", color="#1f4e79", lw=2.0, ms=7, capsize=4, label="Gaia DR4 (200–450 pc, 5ch dust-immune)")
+    ax.errorbar(z_meds, z_rms, yerr=z_err, fmt="s-", color=CORPUS_PALETTE["navy"], ecolor=CORPUS_PALETTE["navy"], lw=2.0, ms=7, capsize=4, label="Gaia DR4 (200–450 pc, 5ch dust-immune)")
     for b in z_bins_3:
-        ax.annotate(f"n={b['n']}", (b["median_z_pc"], b["rms"] + b["err"] + 0.012), ha="center", fontsize=8.5)
+        ax.annotate(f"n={b['n']}", (b["median_z_pc"], b["rms"] + b["err"] + 0.009), ha="center", fontsize=8.5, color=CORPUS_PALETTE["navy"])
 
     z4 = z_tests["eqdist_200_450pc_5ch_dust_immune"]
     z_x = np.array([z_meds[0], z_meds[-1]])
     y0 = z_rms[0]
-    ax.plot(z_x, [y0, y0 + z4["predictions"]["tep_3d_galactic_p67"]["diff"]], "--", color="#2ca02c", lw=2.0,
+    ax.plot(z_x, [y0, y0 + z4["predictions"]["tep_3d_galactic_p67"]["diff"]], "--", color=CORPUS_PALETTE["crimson"], lw=2.2,
             label=f"3D-Galactic TEP ($p=2/3$): $\\Delta={z4['predictions']['tep_3d_galactic_p67']['diff']:+.3f}$")
-    ax.plot(z_x, [y0, y0 + z4["predictions"]["mond_efe_rar"]["diff"]], ":", color="#d62728", lw=2.2,
+    ax.plot(z_x, [y0, y0 + z4["predictions"]["mond_efe_rar"]["diff"]], ":", color=CORPUS_PALETTE["blue"], lw=2.2,
             label=f"MOND+EFE (RAR): $\\Delta={z4['predictions']['mond_efe_rar']['diff']:+.3f}$")
     ax.set_xlabel(r"Galactic Vertical Height $|Z|$ (pc)")
     ax.set_ylabel(r"Outer ($\geq 10$ kAU) Noise-Corrected $\tilde{v}_{\rm rms}$")
-    ax.set_title("(d) Dust-Immune Equal-Distance Vertical $|Z|$ Test")
+    ax.set_title("(d) Dust-Immune Equal-Distance Vertical $|Z|$ Test", pad=8, fontweight="bold")
+    ax.set_ylim(0.555, 0.795)
     ax.text(
-        0.04, 0.94,
+        0.04, 0.95,
         f"200–450 pc (5ch dust-immune): $\\Delta={z4['outer_ge10kAU']['diff']:+.3f}\\pm{z4['outer_ge10kAU']['se']:.3f}$\n"
         f"$p_{{\\rm 1s}}={z4['outer_ge10kAU']['p_one_sided_gt0']:.4f}$ ($n={z4['outer_ge10kAU']['n_low']}/{z4['outer_ge10kAU']['n_high']}$)\n"
         f"Mass-free $\\Delta v\\sqrt{{s}}$: ${mass_free_z_test['diff']:+.3f}$ km/s ($p_{{\\rm 1s}}={mass_free_z_test['p_one_sided_gt0']:.4f}$)",
-        transform=ax.transAxes, va="top", fontsize=8.5,
-        bbox=dict(boxstyle="round", facecolor="white", alpha=0.92, edgecolor="#cccccc"),
+        transform=ax.transAxes, va="top", fontsize=8.4, color=CORPUS_PALETTE["navy"],
+        bbox=dict(boxstyle="round,pad=0.4", facecolor="white", alpha=0.94, edgecolor=CORPUS_PALETTE["grid"]),
     )
-    ax.legend(loc="lower right", frameon=True, fontsize=8)
-    ax.grid(alpha=0.25)
+    ax.legend(loc="lower right", frameon=True, edgecolor=CORPUS_PALETTE["grid"], fontsize=8.0)
+    style_axes(ax)
 
-    plt.tight_layout()
+    plt.tight_layout(pad=1.6)
     fig_path = PROJECT_ROOT / "results" / "figures" / "step_036_deep_apxp_multiplicity_and_z.png"
-    fig.savefig(fig_path, dpi=200)
+    fig.savefig(fig_path, dpi=300, bbox_inches="tight")
     plt.close(fig)
     print_status(f"Saved Step 036 figure to {fig_path}", "SUCCESS")
 

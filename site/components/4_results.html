@@ -62,7 +62,7 @@
                 <td>partial</td>
                 <td>partial</td>
                 <td>opposite sign in $|Z|$</td>
-                <td>disfavored (DR3 $\Delta\chi^2 = +540$; DR4 $p \le 0.034$)</td>
+                <td>disfavored (DR3 $\Delta\chi^2 = +540$; DR4 $p \le 0.044$)</td>
             </tr>
             <tr>
                 <td>Triple contamination</td>
@@ -78,7 +78,7 @@
                 <td>yes</td>
                 <td>yes</td>
                 <td>yes</td>
-                <td>favored across DR3 &amp; DR4 ($p = 0.862$)</td>
+                <td>favored across DR3 &amp; DR4 (DR4 $p = 0.26$&ndash;$0.86$)</td>
             </tr>
         </tbody>
     </table>
@@ -95,16 +95,16 @@
     <p>Applying the methodology described above to the highly purified Gaia DR3 sample yields a clear and interpretable
         velocity profile $\tilde{v}$ with three recognizable regimes:</p>
     <ol>
-        <li><strong>The Screened Regime ($s &lt; 500$ AU):</strong> The velocity profile is consistent with pure
-            Keplerian expectations ($\langle \tilde{v} \rangle \approx 1$), deep within the screened regime.</li>
-        <li><strong>The Transition Regime ($s \sim 500 - 1{,}500$ AU):</strong> The profile begins a resolved,
-            statistically significant upward departure from the Keplerian baseline. By fitting the profile with the
-            canonical TEP generalized transition function, the analysis yields a best-fit screening scale of $R_s =
-            2{,}646 \pm 182$ AU, where the quoted uncertainty is the formal statistical fit error.</li>
-        <li><strong>The Large-Separation Regime ($s > 5{,}000$ AU):</strong> The velocity profile approaches a broad
-            plateau approximately 35% to 40% above the inner baseline ($\tilde{v}_{out}/\tilde{v}_{in} \approx 1.35$ to
-            $1.40$). This behavior is consistent with the fitted saturation amplitude $\alpha_{\rm sat} = 0.366 \pm
-            0.012$ and indicates that the anomaly remains bounded rather than diverging with separation.</li>
+        <li>The Screened Regime ($s &lt; 500$ AU): The velocity profile is consistent with pure Keplerian expectations
+            ($\langle \tilde{v} \rangle \approx 1$), deep within the screened regime.</li>
+        <li>The Transition Regime ($s \sim 500 - 1{,}500$ AU): The profile begins a resolved, statistically significant
+            upward departure from the Keplerian baseline. By fitting the profile with the canonical TEP generalized
+            transition function, the analysis yields a best-fit screening scale of $R_s = 2{,}646 \pm 182$ AU, where the
+            quoted uncertainty is the formal statistical fit error.</li>
+        <li>The Large-Separation Regime ($s > 5{,}000$ AU): The velocity profile approaches a broad plateau
+            approximately 35% to 40% above the inner baseline ($\tilde{v}_{out}/\tilde{v}_{in} \approx 1.35$ to $1.40$).
+            This behavior is consistent with the fitted saturation amplitude $\alpha_{\rm sat} = 0.366 \pm 0.012$ and
+            indicates that the anomaly remains bounded rather than diverging with separation.</li>
     </ol>
     <p>The canonical fit yields $\chi^2 = 86.3$ for 17 degrees of freedom (19 bins minus 2 parameters), giving a reduced
         $\chi^2_{\nu} = 5.1$. The elevated $\chi^2_{\nu}$ reflects bin-to-bin scatter beyond the diagonal error model. A
@@ -1023,7 +1023,8 @@
         ($[1.094, 1.260]$, $p &lt; 0.0003$; and $1.118$, $[1.043, 1.196]$, $p = 0.0020$ inside $d &lt; 450$ pc). Note
         that <code>nss_resolved_pair</code> jointly processes resolved pairs within $4''$ and therefore catches the wide
         binary pair itself at $s &lt; 1$ kAU (accounting for the $46\%$ inner-sample reduction $1{,}239 \to 669$),
-        whereas Step 036's partner-matched five-channel audit distinguishes self-confirmed $&lt;4''$ binary pairs ($1{,}479$ close pairs) from true third-star hierarchical triples ($127$ pairs). Intersecting that full DR4 NSS
+        whereas Step 036's partner-matched five-channel audit distinguishes self-confirmed $&lt;4''$ binary pairs
+        ($1{,}479$ close pairs) from true third-star hierarchical triples ($127$ pairs). Intersecting that full DR4 NSS
         veto with <code>ipd_frac_multi_peak</code> $= 0$, $\mathrm{RUWE} &lt; 1.1$, $\mathrm{RV\text{-}GOF} &lt; 2.0$,
         and photometric non-variability ($n_{\rm in} = 264$, $n_{\rm out} = 203$) yields $1.199$ ($[1.082, 1.333]$, $p
         &lt; 0.0003$). Restricting strictly to the bound core ($\tilde{v} &lt; 1.5$, excluding all 7 outer systems with
@@ -1383,7 +1384,8 @@
         $1.151$ ($[1.096, 1.207]$, $p &lt; 0.0003$), imposing twelve simultaneous purity cuts yields $1.196$ ($n =
         545/283$, $[1.104, 1.291]$, $p &lt; 0.0003$; eleven-fold $1.198$), and amputating all $\tilde{v} \ge 1.5$
         systems on top of the five-channel multiplicity veto leaves a zero-outlier bound-core boost of $1.132$ ($[1.082,
-        1.185]$, $n = 1{,}607/596$, $p &lt; 0.0003$).</p>
+        1.185]$, $n = 1{,}607/596$, $p &lt; 0.0003$).
+    </p>
 
     <p>Second, across the 3,973 five-channel-vetoed binaries, the outer-to-inner boost satisfies every geometric,
         evolutionary, metallicity, and distance-shell invariance check (Table 4.7): Northern Galactic hemisphere ($b
@@ -1420,18 +1422,16 @@
     <p>Third, repeating the strictly pair-tuple-deduplicated 9-bin covariance comparison on the $+42\%$ larger
         five-channel-vetoed sample ($N = 3{,}973$ RV-confirmed FLAME binaries in Channel 1 plus $N_{\rm disjoint} =
         4{,}700$ zero-overlap environmental systems in Channel 2 after excluding all $532$ shared pair tuples; $8{,}673$
-        systems total; Table 4.8) cleanly separates 3D-Galactic TEP from every competitor under both symmetric
-        external-calibration parameter counting ($k_{\rm sym} = 0$, treating TEP's DR3-pre-registered vertical exponent
-        $p = 1/2$ and midplane scale on the same prior-fixed footing as MOND's SPARC-calibrated $a_0$ and $\nu_{\rm
-        RAR}$) and conservative $+1$ amplitude counting ($k_{\rm cons} = 1$). Under both conventions, 3D-Galactic TEP
-        ($u_{\rm mid} = 0.35$, DR3 $p = 1/2$) achieves the lowest total $\chi^2 = 10.03$ ($p_{\rm sym} = 0.348$, $p_{\rm
-        cons} = 0.263$, $\Delta\mathrm{AIC} = 0.0$; $p = 2/3$ yields $\chi^2 = 10.52$, $\Delta\mathrm{AIC} = +2.5$),
-        strongly outperforming Newtonian gravity ($\chi^2 = 54.79$, $p = 1.34 \times 10^{-8}$, $\Delta\mathrm{AIC}_{\rm
-        sym/cons} = +44.8 / +42.8$), Solar-System-safe Standard-$\nu$ MOND+EFE ($\chi^2 = 40.22$, $p = 6.9 \times
-        10^{-6}$, $\Delta\mathrm{AIC}_{\rm sym/cons} = +30.2 / +28.2$), Newtonian plus 20% filtered triples ($\chi^2 =
-        27.20$, $p = 0.00065$, $\Delta\mathrm{AIC}_{\rm sym/cons} = +19.2 / +17.2$), McGaugh RAR MOND+EFE ($\chi^2 =
-        17.30$, $p = 0.044$, $\Delta\mathrm{AIC}_{\rm sym/cons} = +7.3 / +5.3$), and constant-$u_0$ unmodulated TEP
-        ($\chi^2 = 13.19$, $\Delta\mathrm{AIC} = +3.2$).</p>
+        systems total; Table 4.8) using the same explicit parameter counting as Table 4.6 ($k = 1$ for $u_{\rm mid} =
+        0.35$ with DR3-fixed $p = 1/2$; $k = 2$ with $p = 2/3$) cleanly separates 3D-Galactic TEP from every competitor:
+        1-parameter 3D-Galactic TEP ($u_{\rm mid} = 0.35$, DR3 $p = 1/2$, $k = 1$) achieves the lowest total $\chi^2 =
+        10.03$ ($8$ dof, $p = 0.263$, $\Delta\mathrm{AIC} = 0.0$; $p = 2/3$, $k = 2$ yields $\chi^2 = 10.52$, $7$ dof,
+        $p = 0.161$, $\Delta\mathrm{AIC} = +2.5$), strongly outperforming Newtonian gravity ($\chi^2 = 54.79$, $p =
+        1.34 \times 10^{-8}$, $\Delta\mathrm{AIC} = +42.8$), Solar-System-safe Standard-$\nu$ MOND+EFE ($\chi^2 =
+        40.22$, $p = 6.9 \times 10^{-6}$, $\Delta\mathrm{AIC} = +28.2$), Newtonian plus 20% filtered triples ($\chi^2 =
+        27.20$, $p = 0.00065$, $\Delta\mathrm{AIC} = +17.2$), McGaugh RAR MOND+EFE ($\chi^2 = 17.30$, $p = 0.044$,
+        $\Delta\mathrm{AIC} = +5.3$), and constant-$u_0$ unmodulated TEP ($\chi^2 = 13.19$, $p = 0.106$,
+        $\Delta\mathrm{AIC} = +3.2$).</p>
 
     <p><strong>Table 4.7:</strong> Deep Gaia DR4 <code>ap_xp</code> FLAME-mass expansion ($N = 4{,}354$ RV-confirmed
         binaries; $3{,}973$ five-channel-vetoed), invariance controls, dust-controlled vertical $|Z|$ discriminator, and
@@ -1529,8 +1529,8 @@
             <tr>
                 <td>Enlarged disjoint 9-bin fit ($3{,}973 + 4{,}700$ systems): TEP vs competitors</td>
                 <td>8,673 total</td>
-                <td>TEP $\chi^2 = 10.03$ ($p_{\rm sym}=0.348$)</td>
-                <td>Newton $54.79$ ($+44.8/+42.8$); RAR $17.30$ ($+7.3/+5.3$)</td>
+                <td>TEP $\chi^2 = 10.03$ ($p=0.263$)</td>
+                <td>Newton $54.79$ ($\Delta\mathrm{AIC}=+42.8$); RAR $17.30$ ($+5.3$)</td>
                 <td>Newton $1.34\times 10^{-8}$; RAR $0.044$</td>
             </tr>
         </tbody>
@@ -1539,92 +1539,91 @@
     <p><strong>Table 4.8:</strong> Enlarged strictly non-overlapping 9-bin covariance comparison on the
         five-channel-vetoed FLAME-mass sample ($N = 3{,}973$ Channel 1 + $N_{\rm disjoint} = 4{,}700$ zero-overlap
         Channel 2 environmental systems after excluding all $532$ shared pair tuples; $8{,}673$ systems total, Step
-        036). Both symmetric prior-fixed parameter counting ($k_{\rm sym}$, where DR3-fixed TEP and SPARC-fixed MOND
-        both carry $k = 0$) and conservative $+1$ DR4-amplitude counting ($k_{\rm cons}$) are reported.</p>
+        036), using the same parameter counting ($k$, $\mathrm{AIC} = \chi^2 + 2k$) as Table 4.6.</p>
 
     <table class="model-comparison">
         <thead>
             <tr>
                 <th>Model (Step 036 Disjoint 9-Bin)</th>
-                <th>$k_{\rm sym/cons}$</th>
+                <th>$k$</th>
                 <th>Pred. Ratio</th>
                 <th>$\chi^2_{g_N}$ (6)</th>
                 <th>$\chi^2_{\rm Env}$ (3)</th>
                 <th>$\chi^2_{\rm Total}$ (9)</th>
-                <th>$p_{\rm sym/cons}$</th>
-                <th>$\Delta\mathrm{AIC}_{\rm sym/cons}$</th>
+                <th>$p$-value</th>
+                <th>$\Delta\mathrm{AIC}$</th>
             </tr>
         </thead>
         <tbody>
             <tr>
                 <td>3D-Galactic TEP PDE ($u_{\rm mid}=0.35$, DR3 $p=1/2$)</td>
-                <td>0 / 1</td>
+                <td>1</td>
                 <td>1.185</td>
                 <td>8.40</td>
                 <td>1.64</td>
                 <td>10.03</td>
-                <td>0.348 / 0.263</td>
-                <td>0.0 / 0.0</td>
+                <td>0.263</td>
+                <td>0.0</td>
             </tr>
             <tr>
                 <td>3D-Galactic TEP PDE ($u_{\rm mid}=0.35$, $p=2/3$)</td>
-                <td>1 / 2</td>
+                <td>2</td>
                 <td>1.201</td>
                 <td>9.17</td>
                 <td>1.35</td>
                 <td>10.52</td>
-                <td>0.231 / 0.161</td>
-                <td>+2.5 / +2.5</td>
+                <td>0.161</td>
+                <td>+2.5</td>
             </tr>
             <tr>
                 <td>Constant-$u_0$ unmodulated TEP ($u_0=0.35$)</td>
-                <td>0 / 1</td>
+                <td>1</td>
                 <td>1.154</td>
                 <td>7.62</td>
                 <td>5.56</td>
                 <td>13.19</td>
-                <td>0.154 / 0.106</td>
-                <td>+3.2 / +3.2</td>
+                <td>0.106</td>
+                <td>+3.2</td>
             </tr>
             <tr>
                 <td>MOND + EFE (McGaugh RAR $\nu$)</td>
-                <td>0 / 0</td>
+                <td>0</td>
                 <td>1.116</td>
                 <td>12.18</td>
                 <td>5.11</td>
                 <td>17.30</td>
                 <td>0.044</td>
-                <td>+7.3 / +5.3</td>
+                <td>+5.3</td>
             </tr>
             <tr>
                 <td>Newtonian + 20% filtered triples</td>
-                <td>1 / 1</td>
+                <td>1</td>
                 <td>1.107</td>
                 <td>22.22</td>
                 <td>4.99</td>
                 <td>27.20</td>
                 <td>0.00065</td>
-                <td>+19.2 / +17.2</td>
+                <td>+17.2</td>
             </tr>
             <tr>
                 <td>MOND + EFE (Standard $\nu$, Solar-System safe)</td>
-                <td>0 / 0</td>
+                <td>0</td>
                 <td>1.030</td>
                 <td>35.45</td>
                 <td>4.77</td>
                 <td>40.22</td>
                 <td>$6.9 \times 10^{-6}$</td>
-                <td>+30.2 / +28.2</td>
+                <td>+28.2</td>
             </tr>
             <tr>
                 <td>Newtonian gravity (thermal)</td>
-                <td>0 / 0</td>
+                <td>0</td>
                 <td>1.004</td>
                 <td>48.96</td>
                 <td>5.83</td>
                 <td>54.79</td>
                 <td>$1.34 \times 10^{-8}$</td>
-                <td>+44.8 / +42.8</td>
+                <td>+42.8</td>
             </tr>
         </tbody>
     </table>
