@@ -91,3 +91,31 @@ def set_pub_style(scale=1.0, dpi=300, transparent=False):
     mpl.rcParams['axes.prop_cycle'] = mpl.cycler(color=[
         '#2563eb', '#64748b', '#60a5fa', '#1e3a8a', '#b43b4e'
     ])
+
+
+CORPUS_PALETTE = {
+    'navy': '#162638',         # Deep cosmic midnight (data / primary anchor)
+    'blue': '#1E4D6B',         # Deep steel blue (MOND RAR / secondary)
+    'sky': '#7FA4B0',          # Muted seafoam-teal (header ribbon, MOND Std)
+    'slate': '#6B7A86',        # Cool cosmic slate (Newtonian null)
+    'crimson': '#B8862D',      # Rich champagne bronze-gold (TEP primary, matches header ribbon)
+    'crimson_dark': '#8C6219', # Deep antique bronze (TEP secondary)
+    'amber': '#D1A44B',        # Luminous champagne gold (highlights / discovery window)
+    'teal': '#3B7A8C',         # Cosmic teal (conservation / geometry / outer)
+    'indigo': '#2B4C65',       # Midnight teal-blue (fixed-theta / controls)
+    'taupe': '#8C856E',        # Warm olive-taupe (#76765F in header)
+    'grid': '#CBD5E1',
+}
+
+
+def style_axes(ax, grid_axis='both', despine=True):
+    """Apply clean corpus publication styling to an Axes object."""
+    if despine:
+        ax.spines['top'].set_visible(False)
+        ax.spines['right'].set_visible(False)
+    ax.spines['left'].set_color('#475569')
+    ax.spines['bottom'].set_color('#475569')
+    ax.spines['left'].set_linewidth(1.0)
+    ax.spines['bottom'].set_linewidth(1.0)
+    ax.grid(True, axis=grid_axis, color='#94a3b8', linestyle='--', linewidth=0.6, alpha=0.32)
+    ax.tick_params(direction='out', length=4, width=1.0, colors='#0f172a')

@@ -76,16 +76,51 @@ def main():
     ].copy()
     print_status(f"Astrometric orbital exoplanet candidates with finite |Z| and GOF: {len(orb):,}", "INFO")
 
+    # Scan-law transit-count (N_good_obs_al) & ecliptic-latitude control
+    nobs_cache = proc_dir / "gaia_dr4_exoplanet_nobs_cache.parquet"
+    scan_law_diagnostics = {}
+    if nobs_cache.exists():
+        nobs_df = pd.read_parquet(nobs_cache)
+        orb = orb.merge(nobs_df, on="source_id", how="left")
+        from astropy.coordinates import SkyCoord
+        import astropy.units as u
+        sc = SkyCoord(ra=orb["ra"].to_numpy(float) * u.deg, dec=orb["dec"].to_numpy(float) * u.deg, frame="icrs")
+        orb["abs_ecl_lat_deg"] = np.abs(sc.barycentrictrueecliptic.lat.deg)
+        r_nobs, p_nobs = spearmanr(orb["astrometric_n_good_obs_al"], orb["goodness_of_fit"], nan_policy="omit")
+        r_ecl, p_ecl = spearmanr(orb["abs_ecl_lat_deg"], orb["goodness_of_fit"], nan_policy="omit")
+        r_zn, p_zn = spearmanr(orb["abs_z_pc"], orb["astrometric_n_good_obs_al"], nan_policy="omit")
+        q25_nobs, q75_nobs = np.nanpercentile(orb["astrometric_n_good_obs_al"], [25, 75])
+        scan_law_diagnostics = {
+            "n_good_obs_al_median": float(np.nanmedian(orb["astrometric_n_good_obs_al"])),
+            "n_good_obs_al_iqr": [float(q25_nobs), float(q75_nobs)],
+            "spearman_n_good_obs_al_vs_gof": {"rho": float(r_nobs), "p": float(p_nobs)},
+            "spearman_abs_ecl_lat_vs_gof": {"rho": float(r_ecl), "p": float(p_ecl)},
+            "spearman_abs_z_vs_n_good_obs_al": {"rho": float(r_zn), "p": float(p_zn)},
+        }
+        print_status(
+            f"Scan-law audit: Spearman(N_obs vs GOF) rho={r_nobs:+.4f} (p={p_nobs:.2e}), "
+            f"Spearman(|beta_ecl| vs GOF) rho={r_ecl:+.4f} (p={p_ecl:.2e}); N_obs IQR=[{q25_nobs:.0f}, {q75_nobs:.0f}]",
+            "INFO",
+        )
+
     # Test 1: Orbital goodness-of-fit across Galactic |Z| (all periods & long-period P > 500 d)
-    gof_tests = {}
-    for label, mask in [
+    test_specs = [
         ("all_orbital", np.ones(len(orb), dtype=bool)),
         ("long_period_gt_500d", orb["period"] > 500.0),
         ("very_long_period_gt_1000d", orb["period"] > 1000.0),
         ("distance_matched_100_400pc_gt_500d", (orb["period"] > 500.0) & orb["dist_pc"].between(100.0, 400.0)),
         ("matched_200_350pc_G11_13_gt_500d", (orb["period"] > 500.0) & orb["dist_pc"].between(200.0, 350.0) & orb["phot_g_mean_mag"].between(11.0, 13.0)),
         ("matched_200_350pc_G13_15_gt_500d", (orb["period"] > 500.0) & orb["dist_pc"].between(200.0, 350.0) & orb["phot_g_mean_mag"].between(13.0, 15.0)),
-    ]:
+    ]
+    if "astrometric_n_good_obs_al" in orb.columns:
+        q25_n, q75_n = scan_law_diagnostics["n_good_obs_al_iqr"]
+        nobs_iqr = orb["astrometric_n_good_obs_al"].between(q25_n, q75_n)
+        test_specs.extend([
+            ("matched_200_350pc_G11_13_NobsIQR_gt_500d", (orb["period"] > 500.0) & orb["dist_pc"].between(200.0, 350.0) & orb["phot_g_mean_mag"].between(11.0, 13.0) & nobs_iqr),
+            ("matched_200_350pc_G13_15_NobsIQR_gt_500d", (orb["period"] > 500.0) & orb["dist_pc"].between(200.0, 350.0) & orb["phot_g_mean_mag"].between(13.0, 15.0) & nobs_iqr),
+        ])
+    gof_tests = {}
+    for label, mask in test_specs:
         sub = orb[mask]
         low_z = sub[sub["abs_z_pc"] < 100.0]
         high_z = sub[sub["abs_z_pc"] > 150.0]
@@ -164,6 +199,7 @@ def main():
         "data_release": "Gaia DR4",
         "n_total_candidates": int(len(df)),
         "n_orbital_analyzed": int(len(orb)),
+        "scan_law_diagnostics": scan_law_diagnostics,
         "gof_environmental_tests": gof_tests,
         "non_keplerian_incidence_test": accel_test,
         "period_profile": p_rows,

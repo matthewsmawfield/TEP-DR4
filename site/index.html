@@ -778,14 +778,28 @@
             }
             .no-print { display: none !important; }
             
-            .abstract, .theorem, .principle {
+            figure, .abstract, .theorem, .principle {
                 break-inside: avoid;
+                page-break-inside: avoid;
             }
             .abstract {
                 break-inside: auto;
+                page-break-inside: auto;
             }
-            .abstract h2 {
+            h1, h2, h3, h4, .abstract h2 {
                 break-after: avoid;
+                page-break-after: avoid;
+            }
+            .data-provenance-table th:last-child,
+            .data-provenance-table td:last-child {
+                white-space: nowrap;
+                min-width: 118px;
+            }
+            .code-block pre {
+                font-size: 8.4pt;
+                line-height: 1.35;
+                white-space: pre;
+                overflow-x: visible;
             }
         }
     </style>

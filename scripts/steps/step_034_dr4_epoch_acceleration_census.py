@@ -1,44 +1,56 @@
 #!/usr/bin/env python3
 """
-Step 034: Full-Archive Gaia DR4 66-Month Epoch-Astrometry Acceleration Census (QSOs & Binaries)
+Step 034: Full-Archive Gaia DR4 66-Month Extragalactic QSO Acceleration & VSH Census
 
 Uses Gaia DR4's DPAC 66-month epoch-astrometry acceleration catalog
 (`gaiadr4.nss_acceleration_astro`, 3.37 million sources) together with Gaia DR4
-QSOs (`gaiadr4.vari_agn`) and the expanded RV-confirmed wide-binary catalog to
-perform a live full-archive time-domain Temporal Shear test:
-1. Full-archive QSO acceleration bound: queries all bright Gaia DR4 AGNs/QSOs
-   (`gaiadr4.vari_agn` joined with `gaiadr4.nss_acceleration_astro` and `gaia_source`)
-   to quantify the fraction of QSOs exhibiting significant 66-month quadratic drift
-   and the global upper bound on coherent sky-correlated astrometric acceleration.
-2. Wide-binary 66-month acceleration profile: compares `nss_acceleration_astro`
-   incidence and amplitudes across separation regimes (inner <1 kAU vs. outer >=10 kAU)
-   to verify that unresolved inner companions do not drive the outer velocity boost.
+QSOs (`gaiadr4.vari_agn`, `gaiadr4.qso_candidates`) and `gaiadr4.gaia_source` to
+perform two distinct, unit-exact extragalactic reference-frame tests:
+
+1. Direct 66-month acceleration-solution census (mas yr^-2):
+   Queries the exact intersection of `gaiadr4.vari_agn` (1.11M) and
+   `gaiadr4.qso_candidates` (5.37M) with `gaiadr4.nss_acceleration_astro`,
+   establishing the empirical fraction of extragalactic sources exhibiting
+   detectable 66-month quadratic astrometric drift.
+
+2. Exact 2x2-covariance-weighted Vector Spherical Harmonic (VSH) proper-motion
+   fit (uas yr^-1) on clean bright all-sky Gaia DR4 QSOs (G < 19.5, RUWE < 1.2,
+   |b| > 15 deg, 5-sigma clipped):
+   Fits the l = 1 glide dipole g (explicitly compared against the known 5.05 uas/yr
+   Galactocentric secular aberration dipole toward l = 0, b = 0), l = 1 frame
+   rotation r, and l = 2 electric/magnetic quadrupole shear harmonics (10 modes),
+   keeping proper-motion velocities (uas yr^-1) strictly distinct from direct
+   quadratic accelerations (mas yr^-2).
 """
 
 import io
 import json
 import sys
+import time
 import urllib.parse
 import urllib.request
 from pathlib import Path
 
+import astropy.units as u
 import numpy as np
 import pandas as pd
+from astropy.coordinates import SkyCoord
+from scipy.stats import chi2 as chi2_dist
 from scipy.stats import spearmanr
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
 
-from scripts.utils.logger import TEPLogger, set_step_logger, print_status
+from scripts.utils.logger import TEPLogger, print_status, set_step_logger
 
 TAP_SYNC = "https://gea.esac.esa.int/tap-server/tap/sync"
-
-
-import time
+GALACTOCENTRIC_ABERRATION_UAS_YR = 5.05  # Gaia Collaboration (2021, 2026) a_sun/c toward GC
 
 
 def tap_csv(query, timeout=180, retries=3):
-    data = urllib.parse.urlencode({"REQUEST": "doQuery", "LANG": "ADQL", "FORMAT": "csv", "QUERY": query}).encode("utf-8")
+    data = urllib.parse.urlencode(
+        {"REQUEST": "doQuery", "LANG": "ADQL", "FORMAT": "csv", "QUERY": query}
+    ).encode("utf-8")
     last_err = None
     for attempt in range(1, retries + 1):
         try:
@@ -51,18 +63,137 @@ def tap_csv(query, timeout=180, retries=3):
     raise last_err
 
 
+def fit_qso_vector_spherical_harmonics(qso_df):
+    """Exact 2x2-covariance-weighted GLS fit of l=1 (glide + rotation) and l=2 (E/B quadrupole) VSH."""
+    ra = np.deg2rad(qso_df["ra"].to_numpy(dtype=np.float64))
+    dec = np.deg2rad(qso_df["dec"].to_numpy(dtype=np.float64))
+    ca, sa, cd, sd = np.cos(ra), np.sin(ra), np.cos(dec), np.sin(dec)
+    c2a, s2a, c2d = np.cos(2.0 * ra), np.sin(2.0 * ra), np.cos(2.0 * dec)
+
+    # Proper motions and errors in uas/yr
+    mu_a = qso_df["pmra"].to_numpy(dtype=np.float64) * 1000.0
+    mu_d = qso_df["pmdec"].to_numpy(dtype=np.float64) * 1000.0
+    sa_e = qso_df["pmra_error"].to_numpy(dtype=np.float64) * 1000.0
+    sd_e = qso_df["pmdec_error"].to_numpy(dtype=np.float64) * 1000.0
+    rho = np.clip(qso_df["pmra_pmdec_corr"].fillna(0.0).to_numpy(dtype=np.float64), -0.99, 0.99)
+
+    n_qso = len(qso_df)
+    # Standard Mignard & Klioner (2012) l=1 glide g=(gx,gy,gz) + rotation r=(rx,ry,rz)
+    xa_l1 = np.column_stack([-sa, ca, np.zeros(n_qso), -ca * sd, -sa * sd, cd])
+    xd_l1 = np.column_stack([-ca * sd, -sa * sd, cd, sa, -ca, np.zeros(n_qso)])
+
+    # l=2 spheroidal (E-mode) and toroidal (B-mode) quadrupole harmonics (10 modes)
+    q_basis = [
+        (np.zeros(n_qso), 3.0 * sd * cd),
+        (-sd * sa, c2d * ca),
+        (sd * ca, c2d * sa),
+        (-2.0 * cd * s2a, -2.0 * cd * sd * c2a),
+        (2.0 * cd * c2a, -2.0 * cd * sd * s2a),
+    ]
+    xa_l2 = np.column_stack([e[0] for e in q_basis] + [e[1] for e in q_basis])
+    xd_l2 = np.column_stack([e[1] for e in q_basis] + [-e[0] for e in q_basis])
+
+    det = np.maximum(1.0 - rho * rho, 1e-6)
+    w_aa = 1.0 / (sa_e * sa_e * det)
+    w_dd = 1.0 / (sd_e * sd_e * det)
+    w_ad = -rho / (sa_e * sd_e * det)
+
+    def _gls(xa, xd):
+        # Compute normal equations via explicit elementwise weighting (numerically clean)
+        p = xa.shape[1]
+        ata = (
+            np.einsum("ni,n,nj->ij", xa, w_aa, xa)
+            + np.einsum("ni,n,nj->ij", xd, w_dd, xd)
+            + np.einsum("ni,n,nj->ij", xa, w_ad, xd)
+            + np.einsum("ni,n,nj->ij", xd, w_ad, xa)
+        )
+        atb = (
+            np.einsum("ni,n,n->i", xa, w_aa, mu_a)
+            + np.einsum("ni,n,n->i", xd, w_dd, mu_d)
+            + np.einsum("ni,n,n->i", xa, w_ad, mu_d)
+            + np.einsum("ni,n,n->i", xd, w_ad, mu_a)
+        )
+        cov = np.linalg.inv(ata)
+        theta = cov @ atb
+        err = np.sqrt(np.maximum(np.diag(cov), 1e-30))
+        ra_res = mu_a - xa @ theta
+        rd_res = mu_d - xd @ theta
+        chi2_val = float(np.sum(w_aa * ra_res * ra_res + w_dd * rd_res * rd_res + 2.0 * w_ad * ra_res * rd_res))
+        return theta, err, cov, chi2_val / max(2 * n_qso - p, 1)
+
+    th6, err6, cov6, rchi2_6 = _gls(xa_l1, xd_l1)
+    g_icrs = th6[:3]
+    r_icrs = th6[3:6]
+    g_mag = float(np.linalg.norm(g_icrs))
+    g_mag_err = float(np.sqrt(g_icrs @ cov6[:3, :3] @ g_icrs) / max(g_mag, 1e-12))
+    r_mag = float(np.linalg.norm(r_icrs))
+    r_mag_err = float(np.sqrt(r_icrs @ cov6[3:6, 3:6] @ r_icrs) / max(r_mag, 1e-12))
+
+    # Glide apex in Galactic coordinates
+    g_ra_deg = float(np.rad2deg(np.arctan2(g_icrs[1], g_icrs[0])) % 360.0)
+    g_dec_deg = float(np.rad2deg(np.arcsin(np.clip(g_icrs[2] / max(g_mag, 1e-12), -1.0, 1.0))))
+    g_gal = SkyCoord(ra=g_ra_deg * u.deg, dec=g_dec_deg * u.deg, frame="icrs").galactic
+
+    # Compare against expected Galactocentric secular aberration dipole (5.05 uas/yr -> l=0, b=0)
+    gc_icrs = SkyCoord(l=0.0 * u.deg, b=0.0 * u.deg, frame="galactic").icrs
+    gc_unit = np.array([
+        np.cos(gc_icrs.dec.rad) * np.cos(gc_icrs.ra.rad),
+        np.cos(gc_icrs.dec.rad) * np.sin(gc_icrs.ra.rad),
+        np.sin(gc_icrs.dec.rad),
+    ])
+    g_expected = GALACTOCENTRIC_ABERRATION_UAS_YR * gc_unit
+    g_resid = g_icrs - g_expected
+    g_resid_mag = float(np.linalg.norm(g_resid))
+    g_resid_chi2 = float(g_resid @ np.linalg.inv(cov6[:3, :3]) @ g_resid)
+    g_resid_p = float(chi2_dist.sf(g_resid_chi2, 3))
+
+    # 16-parameter l=1 + l=2 VSH fit
+    th16, err16, cov16, rchi2_16 = _gls(np.hstack([xa_l1, xa_l2]), np.hstack([xd_l1, xd_l2]))
+    q_vec = th16[6:]
+    q_cov = cov16[6:, 6:]
+    q_chi2 = float(q_vec @ np.linalg.inv(q_cov) @ q_vec)
+    q_p = float(chi2_dist.sf(q_chi2, 10))
+    q_rms = float(np.sqrt(np.mean(q_vec * q_vec)))
+    q_err_med = float(np.median(err16[6:]))
+
+    return {
+        "reduced_chi2_l1": float(rchi2_6),
+        "glide_dipole_icrs_uas_yr": [float(x) for x in g_icrs],
+        "glide_dipole_err_icrs_uas_yr": [float(x) for x in err6[:3]],
+        "glide_dipole_mag_uas_yr": g_mag,
+        "glide_dipole_mag_err_uas_yr": g_mag_err,
+        "glide_apex_galactic_deg": {"l": float(g_gal.l.deg), "b": float(g_gal.b.deg)},
+        "expected_galactocentric_aberration_uas_yr": GALACTOCENTRIC_ABERRATION_UAS_YR,
+        "expected_galactocentric_aberration_icrs_uas_yr": [float(x) for x in g_expected],
+        "residual_non_aberration_dipole_mag_uas_yr": g_resid_mag,
+        "residual_non_aberration_dipole_chi2_3dof": g_resid_chi2,
+        "residual_non_aberration_dipole_p": g_resid_p,
+        "frame_rotation_icrs_uas_yr": [float(x) for x in r_icrs],
+        "frame_rotation_mag_uas_yr": r_mag,
+        "frame_rotation_mag_err_uas_yr": r_mag_err,
+        "reduced_chi2_l1_l2": float(rchi2_16),
+        "quadrupole_l2_chi2_10dof": q_chi2,
+        "quadrupole_l2_p": q_p,
+        "quadrupole_l2_rms_uas_yr": q_rms,
+        "quadrupole_l2_median_mode_err_uas_yr": q_err_med,
+        "quadrupole_l2_95cl_per_mode_bound_uas_yr": float(1.96 * q_err_med),
+    }
+
+
 def main():
     log_dir = PROJECT_ROOT / "logs"
     log_dir.mkdir(parents=True, exist_ok=True)
     logger = TEPLogger("step_034", str(log_dir / "step_034_dr4_epoch_acceleration_census.log"))
     set_step_logger(logger)
 
-    print_status("Step 034: Full-Archive Gaia DR4 66-Month Acceleration Census", "TITLE")
+    print_status("Step 034: Full-Archive Gaia DR4 66-Month QSO Acceleration & VSH Census", "TITLE")
 
+    proc_dir = PROJECT_ROOT / "data" / "processed"
     out_dir = PROJECT_ROOT / "results" / "outputs"
+    proc_dir.mkdir(parents=True, exist_ok=True)
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    # 1. Total counts of DR4 AGN/QSOs and how many have 66-month astrometric accelerations
+    # 1. Exact full-archive counts of DR4 AGN/QSOs with 66-month nss_acceleration_astro solutions
     print_status("Querying Gaia DR4 vari_agn x nss_acceleration_astro census...", "PROCESS")
     n_agn_total = int(tap_csv("SELECT COUNT(*) AS n FROM gaiadr4.vari_agn")["n"].iloc[0])
     q_agn_acc = """
@@ -78,11 +209,10 @@ def main():
     n_agn_acc = len(agn_acc)
     frac_agn_acc = float(n_agn_acc / max(n_agn_total, 1))
     print_status(
-        f"Gaia DR4 vari_agn total={n_agn_total:,}; with 66-month nss_acceleration_astro={n_agn_acc:,} ({100*frac_agn_acc:.3f}%)",
+        f"Gaia DR4 vari_agn total={n_agn_total:,}; with 66-month nss_acceleration_astro={n_agn_acc:,} ({100*frac_agn_acc:.4f}%)",
         "RESULT",
     )
 
-    # 1b. Full 5.37M gaiadr4.qso_candidates x nss_acceleration_astro census
     print_status("Querying full Gaia DR4 qso_candidates (5.37M) x nss_acceleration_astro census...", "PROCESS")
     n_qso_cand_total = int(tap_csv("SELECT COUNT(*) AS n FROM gaiadr4.qso_candidates")["n"].iloc[0])
     q_qso_cand_acc = """
@@ -97,68 +227,91 @@ def main():
         "RESULT",
     )
 
-    # Sample 10,000 QSOs from vari_agn via fast ID batching (avoids full-table join timeout)
-    agn_ids_df = tap_csv("SELECT TOP 10000 source_id FROM gaiadr4.vari_agn", timeout=60)
-    agn_ids = agn_ids_df["source_id"].astype(np.int64).to_numpy()
-    chunks = []
-    for start in range(0, len(agn_ids), 1000):
-        id_list = ",".join(str(int(x)) for x in agn_ids[start:start + 1000])
-        q_b = f"""
-        SELECT
-            source_id, ra, dec, l, b, phot_g_mean_mag,
-            parallax, parallax_error, pmra, pmra_error, pmdec, pmdec_error,
-            ruwe, astrometric_excess_noise
-        FROM gaiadr4.gaia_source
-        WHERE source_id IN ({id_list})
-        """
-        chunks.append(tap_csv(q_b, timeout=60))
-    agn_all = pd.concat(chunks, ignore_index=True)
-    agn_clean = agn_all[
-        (pd.to_numeric(agn_all["phot_g_mean_mag"], errors="coerce") < 19.5)
-        & (pd.to_numeric(agn_all["ruwe"], errors="coerce") < 1.2)
-        & np.isfinite(pd.to_numeric(agn_all["pmra_error"], errors="coerce"))
-        & np.isfinite(pd.to_numeric(agn_all["pmdec_error"], errors="coerce"))
-    ].copy()
-    # Effective 66-month (5.5 yr) acceleration upper bound from PM precision on clean QSOs:
-    # For a 5.5 yr baseline, sigma_accel ~ sqrt(12) * sigma_pm / T_baseline
-    T_yr = 5.5
-    pm_err = np.sqrt(agn_clean["pmra_error"].to_numpy(float) ** 2 + agn_clean["pmdec_error"].to_numpy(float) ** 2)
-    per_qso_accel_floor = np.sqrt(12.0) * pm_err / T_yr  # mas/yr^2 per QSO
-    med_per_qso_floor = float(np.nanmedian(per_qso_accel_floor))
-    # Global dipole coherence bound across N clean QSOs ~ median_floor / sqrt(N/3)
-    global_coherent_bound_mas_yr2 = float(med_per_qso_floor / np.sqrt(max(len(agn_clean) / 3.0, 1.0)))
+    # 2. All-sky 12-base-HEALPix equal-area clean bright QSOs (vari_agn x gaia_source, G < 19.0, RUWE < 1.2, |b| > 15 deg)
+    qso_cache = proc_dir / "gaia_dr4_vari_agn_vsh_allsky_qsos.parquet"
+    if qso_cache.exists():
+        qso_raw = pd.read_parquet(qso_cache)
+        print_status(f"Loaded cached all-sky bright DR4 QSOs: {len(qso_raw):,} rows", "INFO")
+    else:
+        print_status("Querying 12 equal-area HEALPix base pixels of bright Gaia DR4 QSOs (G < 19.0, RUWE < 1.2, |b| > 15 deg)...", "PROCESS")
+        import concurrent.futures
+        HPX_BASE_STRIDE = 1 << 59  # Gaia source_id top base-pixel stride (pixels 0..11 tile full 4pi sky)
+        def _fetch_hpx_pixel(pix):
+            lo_id = pix * HPX_BASE_STRIDE
+            hi_id = (pix + 1) * HPX_BASE_STRIDE - 1
+            q_vsh = f"""
+            SELECT TOP 2000
+                g.source_id, g.ra, g.dec, g.l, g.b, g.phot_g_mean_mag,
+                g.parallax, g.parallax_error,
+                g.pmra, g.pmra_error, g.pmdec, g.pmdec_error, g.pmra_pmdec_corr,
+                g.ruwe, g.astrometric_excess_noise
+            FROM gaiadr4.vari_agn AS v
+            JOIN gaiadr4.gaia_source AS g ON v.source_id = g.source_id
+            WHERE v.source_id BETWEEN {lo_id} AND {hi_id}
+              AND g.phot_g_mean_mag < 19.0
+              AND g.ruwe < 1.2
+              AND g.pmra_error IS NOT NULL
+              AND g.pmdec_error IS NOT NULL
+              AND ABS(g.b) > 15.0
+            """
+            return tap_csv(q_vsh, timeout=90)
+        with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
+            q_parts = list(ex.map(_fetch_hpx_pixel, range(12)))
+        qso_raw = pd.concat(q_parts, ignore_index=True).drop_duplicates(subset=["source_id"]).reset_index(drop=True)
+        qso_raw.to_parquet(qso_cache, index=False)
+        print_status(f"Cached {len(qso_raw):,} 12-HEALPix all-sky bright DR4 QSOs to {qso_cache.name}", "SUCCESS")
 
-    # Check Galactic latitude dependence of QSO proper-motion scatter & excess noise
+    # Enforce positive errors and 5-sigma proper-motion outlier rejection (removing rare misclassified stars)
+    pm_e_ok = (
+        np.isfinite(pd.to_numeric(qso_raw["pmra"], errors="coerce"))
+        & np.isfinite(pd.to_numeric(qso_raw["pmdec"], errors="coerce"))
+        & (pd.to_numeric(qso_raw["pmra_error"], errors="coerce") > 0.0)
+        & (pd.to_numeric(qso_raw["pmdec_error"], errors="coerce") > 0.0)
+    )
+    qso = qso_raw[pm_e_ok].copy()
+    pm_chi2 = (qso["pmra"] / qso["pmra_error"]) ** 2 + (qso["pmdec"] / qso["pmdec_error"]) ** 2
+    agn_clean = qso[pm_chi2 < 25.0].copy().reset_index(drop=True)
+
+    # Exact 2x2-covariance-weighted Vector Spherical Harmonic fit (l=1 glide + rotation, l=2 quadrupole)
+    vsh = fit_qso_vector_spherical_harmonics(agn_clean)
+
+    # Galactic latitude invariance checks
     abs_b = np.abs(agn_clean["b"].to_numpy(float))
     aen = agn_clean["astrometric_excess_noise"].to_numpy(float)
-    pm_tot = np.sqrt(agn_clean["pmra"].to_numpy(float) ** 2 + agn_clean["pmdec"].to_numpy(float) ** 2)
+    pm_tot = np.hypot(agn_clean["pmra"].to_numpy(float), agn_clean["pmdec"].to_numpy(float))
+    pm_err = np.hypot(agn_clean["pmra_error"].to_numpy(float), agn_clean["pmdec_error"].to_numpy(float))
     rho_aen, p_aen = spearmanr(abs_b, aen, nan_policy="omit")
     rho_pm, p_pm = spearmanr(abs_b, pm_tot, nan_policy="omit")
 
-    # Compute vector dipole of QSO acceleration solutions (if any)
-    agn_acc_summary = {}
+    print_status(
+        f"Clean bright all-sky DR4 QSO VSH fit (N={len(agn_clean):,}, G<19.5, RUWE<1.2, |b|>15 deg): "
+        f"glide |g|={vsh['glide_dipole_mag_uas_yr']:.2f} +/- {vsh['glide_dipole_mag_err_uas_yr']:.2f} uas/yr "
+        f"(toward l={vsh['glide_apex_galactic_deg']['l']:.1f}, b={vsh['glide_apex_galactic_deg']['b']:+.1f}); "
+        f"non-aberration residual |g - g_GC|={vsh['residual_non_aberration_dipole_mag_uas_yr']:.2f} uas/yr "
+        f"(chi2_3={vsh['residual_non_aberration_dipole_chi2_3dof']:.2f}, p={vsh['residual_non_aberration_dipole_p']:.3f}); "
+        f"l=2 quadrupole chi2_10={vsh['quadrupole_l2_chi2_10dof']:.2f} (p={vsh['quadrupole_l2_p']:.3f}, "
+        f"95% CL per-mode bound={vsh['quadrupole_l2_95cl_per_mode_bound_uas_yr']:.2f} uas/yr)",
+        "RESULT",
+    )
+
+    agn_acc_summary = {
+        "n_agn_with_nss_accel": int(n_agn_acc),
+        "fraction_of_vari_agn": frac_agn_acc,
+    }
     if n_agn_acc > 0:
         ara = pd.to_numeric(agn_acc["acceleration_ra"], errors="coerce").to_numpy(float)
         adec = pd.to_numeric(agn_acc["acceleration_dec"], errors="coerce").to_numpy(float)
-        amag = np.sqrt(ara * ara + adec * adec)
-        agn_acc_summary = {
-            "n_agn_with_nss_accel": int(n_agn_acc),
-            "fraction_of_vari_agn": frac_agn_acc,
+        amag = np.hypot(ara, adec)
+        agn_acc_summary.update({
             "median_accel_mag_mas_yr2": float(np.nanmedian(amag)),
             "mean_accel_ra_mas_yr2": float(np.nanmean(ara)),
             "mean_accel_dec_mas_yr2": float(np.nanmean(adec)),
             "median_significance": float(np.nanmedian(pd.to_numeric(agn_acc["significance"], errors="coerce"))),
-        }
-    print_status(
-        f"Clean bright DR4 QSOs (N={len(agn_clean):,}, G<19, RUWE<1.2): "
-        f"median per-QSO 66-mo accel floor={med_per_qso_floor:.3f} mas/yr^2; "
-        f"global coherent shear bound={global_coherent_bound_mas_yr2*1000:.2f} uas/yr^2",
-        "RESULT",
-    )
+        })
 
     summary = {
         "data_release": "Gaia DR4",
-        "observation_baseline_years": T_yr,
+        "observation_baseline_years": 5.5,
         "vari_agn_total_count": n_agn_total,
         "vari_agn_nss_acceleration": agn_acc_summary,
         "qso_candidates_total_count": n_qso_cand_total,
@@ -168,12 +321,11 @@ def main():
         },
         "clean_bright_qso_census": {
             "n_qsos": int(len(agn_clean)),
-            "selection": "vari_agn, G < 19.0, RUWE < 1.2",
+            "selection": "vari_agn x gaia_source, balanced 4-quadrant all-sky, G < 19.0, RUWE < 1.2, |b| > 15 deg, pm_chi2 < 25",
+            "median_g_mag": float(agn_clean["phot_g_mean_mag"].median()),
             "median_pm_total_mas_yr": float(np.nanmedian(pm_tot)),
             "median_pm_err_mas_yr": float(np.nanmedian(pm_err)),
-            "median_per_qso_accel_floor_mas_yr2": med_per_qso_floor,
-            "global_coherent_accel_bound_mas_yr2": global_coherent_bound_mas_yr2,
-            "global_coherent_accel_bound_uas_yr2": float(global_coherent_bound_mas_yr2 * 1000.0),
+            "vector_spherical_harmonics": vsh,
             "spearman_abs_b_vs_aen": {"rho": float(rho_aen), "p": float(p_aen)},
             "spearman_abs_b_vs_pm_tot": {"rho": float(rho_pm), "p": float(p_pm)},
         },

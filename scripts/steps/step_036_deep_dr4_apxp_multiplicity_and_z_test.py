@@ -427,12 +427,30 @@ def apply_3d_perspective_apxp(df_in):
     dv_rad = np.abs(np.sum(dv_sky * s_hat, axis=-1))
     dv_tan = np.abs(np.sum(dv_sky * t_hat, axis=-1))
 
-    # Full proper-motion covariance noise variance
+    # Full 2x2 proper-motion covariance noise variance (and exact directional projections onto s_hat and t_hat)
     pmra_v1 = df["pmra_error1"].to_numpy(float) ** 2
     pmdec_v1 = df["pmdec_error1"].to_numpy(float) ** 2
     pmra_v2 = df["pmra_error2"].to_numpy(float) ** 2
     pmdec_v2 = df["pmdec_error2"].to_numpy(float) ** 2
-    v_noise_var = (K_KMS / plx_mean) ** 2 * (pmra_v1 + pmdec_v1 + pmra_v2 + pmdec_v2)
+    dpm_cov = (
+        df["pmra_pmdec_corr1"].fillna(0.0).to_numpy(float) * df["pmra_error1"].to_numpy(float) * df["pmdec_error1"].to_numpy(float)
+        + df["pmra_pmdec_corr2"].fillna(0.0).to_numpy(float) * df["pmra_error2"].to_numpy(float) * df["pmdec_error2"].to_numpy(float)
+    )
+    v_scale2 = (K_KMS / plx_mean) ** 2
+    var_ra_kms2 = v_scale2 * (pmra_v1 + pmra_v2)
+    var_dec_kms2 = v_scale2 * (pmdec_v1 + pmdec_v2)
+    cov_rd_kms2 = v_scale2 * dpm_cov
+    v_noise_var = var_ra_kms2 + var_dec_kms2
+
+    dra_raw = (ra2 - ra1 + np.pi) % (2.0 * np.pi) - np.pi
+    dec_m = 0.5 * (dec1 + dec2)
+    ds_ra = dra_raw * np.cos(dec_m)
+    ds_dec = dec2 - dec1
+    ds_norm = np.hypot(ds_ra, ds_dec)
+    u_ra = ds_ra / np.maximum(ds_norm, 1e-12)
+    u_dec = ds_dec / np.maximum(ds_norm, 1e-12)
+    var_rad_kms2 = np.maximum(u_ra * u_ra * var_ra_kms2 + u_dec * u_dec * var_dec_kms2 + 2.0 * u_ra * u_dec * cov_rd_kms2, 0.0)
+    var_tan_kms2 = np.maximum(u_dec * u_dec * var_ra_kms2 + u_ra * u_ra * var_dec_kms2 - 2.0 * u_ra * u_dec * cov_rd_kms2, 0.0)
 
     # Pure Gaia DR4 FLAME mass: prioritize ap_rvs mass_flame_spec when available, else ap_xp mass_flame
     m1_xp = df["mass_flame1"].to_numpy(float)
@@ -460,6 +478,8 @@ def apply_3d_perspective_apxp(df_in):
     df["sig_any"] = df["v_noise_kms"] / v_circ_any
     df["vt_rad_any"] = dv_rad / v_circ_any
     df["vt_tan_any"] = dv_tan / v_circ_any
+    df["sig_rad_any"] = np.sqrt(var_rad_kms2) / v_circ_any
+    df["sig_tan_any"] = np.sqrt(var_tan_kms2) / v_circ_any
     df["sig_1d_any"] = df["sig_any"] / np.sqrt(2.0)
     df["g_N_any"] = G_SI * (df["mass_total_flame_any"].to_numpy(float) * M_SUN) / ((sep_au * AU_M) ** 2)
 
@@ -670,18 +690,18 @@ def run_step_036():
             "SUCCESS",
         )
 
-    # Radial vs tangential conservation on 5-channel-vetoed deep sample
+    # Radial vs tangential conservation on 5-channel-vetoed deep sample (exact 2x2 projected PM covariance)
     c4 = cs[clean_5ch].copy()
     c4_in = c4[c4["sep_AU"] < 1000.0]
     c4_out = c4[c4["sep_AU"] >= 10000.0]
     rad_res = boot_ratio(
-        c4_in["vt_rad_any"].to_numpy(float), c4_in["sig_1d_any"].to_numpy(float),
-        c4_out["vt_rad_any"].to_numpy(float), c4_out["sig_1d_any"].to_numpy(float),
+        c4_in["vt_rad_any"].to_numpy(float), c4_in["sig_rad_any"].to_numpy(float),
+        c4_out["vt_rad_any"].to_numpy(float), c4_out["sig_rad_any"].to_numpy(float),
         rng,
     )
     tan_res = boot_ratio(
-        c4_in["vt_tan_any"].to_numpy(float), c4_in["sig_1d_any"].to_numpy(float),
-        c4_out["vt_tan_any"].to_numpy(float), c4_out["sig_1d_any"].to_numpy(float),
+        c4_in["vt_tan_any"].to_numpy(float), c4_in["sig_tan_any"].to_numpy(float),
+        c4_out["vt_tan_any"].to_numpy(float), c4_out["sig_tan_any"].to_numpy(float),
         rng,
     )
     isotropy = {
@@ -1051,6 +1071,82 @@ def run_step_036():
     )
 
     # =========================================================================
+    # 5c. GAIA DR4 CATALOG-TRAP & NOISE-INFLATION AUDIT (GRVS=11, plx bias, sig35, 1.25x/1.50x)
+    # =========================================================================
+    dr4_trap_audit = {
+        "noise_inflation_stress": {},
+        "cov_gn_6x6_condition_number": float(sc_gn["cov_condition_number"]),
+        "cov_gn_6x6_min_eigenvalue": float(sc_gn["cov_min_eigenvalue"]),
+        "cov_env_3x3_condition_number": float(env_disj_4ch["cov_condition_number"]),
+        "cov_env_3x3_min_eigenvalue": float(env_disj_4ch["cov_min_eigenvalue"]),
+    }
+    ed_stress = c4_dust_safe[(c4_dust_safe["dist_pc"] >= 200.0) & (c4_dust_safe["dist_pc"] < 450.0) & (c4_dust_safe["sep_AU"] >= 10000.0)]
+    for mult_k, mult_v in [("1p00x", 1.0), ("1p25x", 1.25), ("1p50x", 1.50)]:
+        ri_m = rms_noise_corr(c4_in["vt_any"].to_numpy(float), mult_v * c4_in["sig_any"].to_numpy(float))
+        ro_m = rms_noise_corr(c4_out["vt_any"].to_numpy(float), mult_v * c4_out["sig_any"].to_numpy(float))
+        lo_m = ed_stress[ed_stress["abs_z_pc"] < 100.0]
+        hi_m = ed_stress[ed_stress["abs_z_pc"] > 150.0]
+        dz_m = rms_noise_corr(hi_m["vt_any"].to_numpy(float), mult_v * hi_m["sig_any"].to_numpy(float)) - rms_noise_corr(lo_m["vt_any"].to_numpy(float), mult_v * lo_m["sig_any"].to_numpy(float))
+        dr4_trap_audit["noise_inflation_stress"][mult_k] = {
+            "rms_ratio": float(ro_m / ri_m),
+            "dust_immune_z_diff": float(dz_m),
+        }
+    audit_flags_path = PROJECT_ROOT / "data" / "processed" / "gaia_dr4_audit_flags_cache.parquet"
+    sig35_path = PROJECT_ROOT / "data" / "processed" / "gaia_dr4_sig35_cache.parquet"
+    if audit_flags_path.exists():
+        af = pd.read_parquet(audit_flags_path)
+        if sig35_path.exists():
+            af = af.merge(pd.read_parquet(sig35_path), on="source_id", how="left")
+        a1 = af.rename(columns={c: f"af_{c}1" for c in af.columns if c != "source_id"})
+        a2 = af.rename(columns={c: f"af_{c}2" for c in af.columns if c != "source_id"})
+        c4_af = c4.merge(a1, left_on="dr3_source_id1", right_on="source_id", how="left").drop(columns=["source_id"], errors="ignore")
+        c4_af = c4_af.merge(a2, left_on="dr3_source_id2", right_on="source_id", how="left").drop(columns=["source_id"], errors="ignore")
+        dr4_trap_audit["n_rv_invalid_nonzero"] = int(((c4_af["af_rv_invalid_reason1"].fillna(0) != 0) | (c4_af["af_rv_invalid_reason2"].fillna(0) != 0)).sum())
+        dr4_trap_audit["n_rv_origin_non_allsource"] = int(((c4_af["af_radial_velocity_origin1"] != "all_source_rvs") | (c4_af["af_radial_velocity_origin2"] != "all_source_rvs")).sum())
+        dr4_trap_audit["n_astro_origin_non_allsource"] = int(((c4_af["af_astrometry_origin1"] != "all_source_astrometry") | (c4_af["af_astrometry_origin2"] != "all_source_astrometry")).sum())
+        for g_lbl, g_m in [
+            ("grvs_le_11_epoch_med", (c4_af["af_external_apparent_grvs1"] <= 11.0) & (c4_af["af_external_apparent_grvs2"] <= 11.0)),
+            ("grvs_gt_11_combined_ccf", (c4_af["af_external_apparent_grvs1"] > 11.0) & (c4_af["af_external_apparent_grvs2"] > 11.0)),
+        ]:
+            sub_g = c4_af[g_m]
+            si_g, so_g = sub_g[sub_g["sep_AU"] < 1000.0], sub_g[sub_g["sep_AU"] >= 10000.0]
+            dr4_trap_audit[g_lbl] = {
+                "n_in": int(len(si_g)), "n_out": int(len(so_g)),
+                "rms_ratio": float(rms_noise_corr(so_g["vt_any"].to_numpy(float), so_g["sig_any"].to_numpy(float)) / rms_noise_corr(si_g["vt_any"].to_numpy(float), si_g["sig_any"].to_numpy(float))),
+            }
+        # tentative_parallax_bias correction: plx_corr = plx - bias
+        w1p = 1.0 / (c4_af["parallax_error1"].to_numpy(float) ** 2)
+        w2p = 1.0 / (c4_af["parallax_error2"].to_numpy(float) ** 2)
+        pm_o = (w1p * c4_af["parallax1"].to_numpy(float) + w2p * c4_af["parallax2"].to_numpy(float)) / (w1p + w2p)
+        pm_n = (w1p * (c4_af["parallax1"].to_numpy(float) - c4_af["af_tentative_parallax_bias1"].fillna(0.0).to_numpy(float)) + w2p * (c4_af["parallax2"].to_numpy(float) - c4_af["af_tentative_parallax_bias2"].fillna(0.0).to_numpy(float))) / (w1p + w2p)
+        sc_pb = (pm_o / pm_n) ** 1.5
+        c4_af["vt_pb"] = c4_af["vt_any"] * sc_pb
+        c4_af["sig_pb"] = c4_af["sig_any"] * sc_pb
+        si_pb, so_pb = c4_af[c4_af["sep_AU"] < 1000.0], c4_af[c4_af["sep_AU"] >= 10000.0]
+        ds_pb = (np.isfinite(c4_af["mass_flame_spec1"]) & np.isfinite(c4_af["mass_flame_spec2"])) | ((c4_af["azero_gspphot1"].fillna(99.0) < 0.10) & (c4_af["azero_gspphot2"].fillna(99.0) < 0.10))
+        ed_pb = c4_af[ds_pb & (c4_af["dist_pc"] >= 200.0) & (c4_af["dist_pc"] < 450.0) & (c4_af["sep_AU"] >= 10000.0)]
+        lo_pb, hi_pb = ed_pb[ed_pb["abs_z_pc"] < 100.0], ed_pb[ed_pb["abs_z_pc"] > 150.0]
+        dr4_trap_audit["tentative_parallax_bias_corrected"] = {
+            "median_bias_uas": float(1000.0 * np.nanmedian(c4_af["af_tentative_parallax_bias1"])),
+            "rms_ratio": float(rms_noise_corr(so_pb["vt_pb"].to_numpy(float), so_pb["sig_pb"].to_numpy(float)) / rms_noise_corr(si_pb["vt_pb"].to_numpy(float), si_pb["sig_pb"].to_numpy(float))),
+            "dust_immune_z_diff": float(rms_noise_corr(hi_pb["vt_pb"].to_numpy(float), hi_pb["sig_pb"].to_numpy(float)) - rms_noise_corr(lo_pb["vt_pb"].to_numpy(float), lo_pb["sig_pb"].to_numpy(float))),
+        }
+        if "af_astro_scanangle_sig351" in c4_af.columns:
+            s35_max = np.maximum(c4_af["af_astro_scanangle_sig351"].fillna(0.0), c4_af["af_astro_scanangle_sig352"].fillna(0.0))
+            for thr_lbl, thr_v in [("sig35_lt_5", 5.0), ("sig35_lt_3", 3.0)]:
+                sub_s = c4_af[s35_max < thr_v]
+                si_s, so_s = sub_s[sub_s["sep_AU"] < 1000.0], sub_s[sub_s["sep_AU"] >= 10000.0]
+                ds_s = (np.isfinite(sub_s["mass_flame_spec1"]) & np.isfinite(sub_s["mass_flame_spec2"])) | ((sub_s["azero_gspphot1"].fillna(99.0) < 0.10) & (sub_s["azero_gspphot2"].fillna(99.0) < 0.10))
+                ed_s = sub_s[ds_s & (sub_s["dist_pc"] >= 200.0) & (sub_s["dist_pc"] < 450.0) & (sub_s["sep_AU"] >= 10000.0)]
+                lo_s, hi_s = ed_s[ed_s["abs_z_pc"] < 100.0], ed_s[ed_s["abs_z_pc"] > 150.0]
+                dr4_trap_audit[thr_lbl] = {
+                    "n_total": int(len(sub_s)), "n_in": int(len(si_s)), "n_out": int(len(so_s)),
+                    "rms_ratio": float(rms_noise_corr(so_s["vt_any"].to_numpy(float), so_s["sig_any"].to_numpy(float)) / rms_noise_corr(si_s["vt_any"].to_numpy(float), si_s["sig_any"].to_numpy(float))),
+                    "dust_immune_z_diff_rms": float(rms_noise_corr(hi_s["vt_any"].to_numpy(float), hi_s["sig_any"].to_numpy(float)) - rms_noise_corr(lo_s["vt_any"].to_numpy(float), lo_s["sig_any"].to_numpy(float))),
+                    "dust_immune_z_diff_median": float(hi_s["vt_any"].median() - lo_s["vt_any"].median()),
+                }
+
+    # =========================================================================
     # 6. SAVE SUMMARY & PUBLICATION FIGURE
     # =========================================================================
     summary = {
@@ -1075,6 +1171,7 @@ def run_step_036():
         "vertical_z_discriminator": z_tests,
         "mass_free_kepler_invariant_z_test": mass_free_z_test,
         "vertical_z_3bin_gradient_200_450pc": z_bins_3,
+        "dr4_data_trap_and_noise_audit": dr4_trap_audit,
     }
     out_json = PROJECT_ROOT / "results" / "outputs" / "step_036_deep_apxp_multiplicity_summary.json"
     out_json.write_text(json.dumps(summary, indent=2), encoding="utf-8")
@@ -1090,8 +1187,8 @@ def run_step_036():
     ax = axes[0, 0]
     ax.hexbin(ov["mass_flame_spec"], ov["mass_flame"], gridsize=45, cmap="Blues", mincnt=1, extent=(0.4, 2.2, 0.4, 2.2))
     ax.plot([0.4, 2.2], [0.4, 2.2], "--", color=CORPUS_PALETTE["navy"], lw=1.4, label="1:1 identity")
-    ax.set_xlabel(r"Gaia DR4 `ap_rvs` $M_{\rm FLAME,spec}$ ($M_\odot$)")
-    ax.set_ylabel(r"Gaia DR4 `ap_xp` $M_{\rm FLAME}$ ($M_\odot$)")
+    ax.set_xlabel(r"Gaia DR4 AP-RVS $M_{\rm FLAME,spec}$ ($M_\odot$)")
+    ax.set_ylabel(r"Gaia DR4 AP-XP $M_{\rm FLAME}$ ($M_\odot$)")
     ax.set_title(f"(a) FLAME Mass Cross-Validation ($N={len(ov):,}$ stars)", pad=8, fontweight="bold")
     ax.text(
         0.04, 0.94,
@@ -1115,8 +1212,11 @@ def run_step_036():
     ax.bar(x - w / 2, vals_in, w, color=CORPUS_PALETTE["navy"], alpha=0.88, edgecolor=CORPUS_PALETTE["navy"], linewidth=0.5, label=f"Inner $<1$ kAU ($n={n_in_all:,}$)")
     ax.bar(x + w / 2, vals_out, w, color=CORPUS_PALETTE["crimson"], alpha=0.88, edgecolor=CORPUS_PALETTE["crimson_dark"], linewidth=0.5, label=f"Outer $\\geq 10$ kAU ($n={n_out_all:,}$)")
     for i, (vi, vo) in enumerate(zip(vals_in, vals_out)):
-        ax.text(i - w / 2, vi + 0.25, f"{vi:.1f}%", ha="center", va="bottom", fontsize=7.5, color=CORPUS_PALETTE["navy"])
-        ax.text(i + w / 2, vo + 0.25, f"{vo:.1f}%", ha="center", va="bottom", fontsize=7.5, color=CORPUS_PALETTE["crimson_dark"])
+        ax.text(i - w / 2, vi + 0.25, f"{vi:.1f}%", ha="center", va="bottom", fontsize=7.6, color=CORPUS_PALETTE["navy"])
+        ax.text(i + w / 2, vo + 0.25, f"{vo:.1f}%", ha="center", va="bottom", fontsize=7.6, color="#1f2937")
+    p_union = mult_census["union_all_5_channels"]["fisher_p_outer_vs_inner"]
+    ax.text(len(ch_keys) - 1, max(vals_in[-1], vals_out[-1]) + 1.15, f"Fisher $p={p_union:.3f}$",
+            ha="center", va="bottom", fontsize=8.0, color=CORPUS_PALETTE["navy"], style="italic")
     ax.set_xticks(x)
     ax.set_xticklabels(ch_lbls, fontsize=8.5)
     ax.set_ylabel("Flagged Binary Fraction (%)")
@@ -1129,7 +1229,7 @@ def run_step_036():
     ax = axes[1, 0]
     p_keys = [
         ("all_deep_flame", "All Deep FLAME\n(3D persp. corr.)"),
-        ("pure_apxp_mass_only", "Pure `ap_xp`\nMass Only"),
+        ("pure_apxp_mass_only", "Pure AP-XP\nMass Only"),
         ("veto_all_5ch_66m_incl_resolved_4arcsec", "5-Channel 66m\nMult. Vetoed"),
         ("twelve_fold_maximum_purity_5ch", "12-Fold Max.\nPurity Veto"),
         ("zero_outlier_bound_core_5ch_vetoed", "Bound Core\n($\\tilde{v}<1.5$, 5ch)"),
@@ -1143,7 +1243,7 @@ def run_step_036():
     ax.errorbar(ratios, y_pos, xerr=[err_lo, err_hi], fmt="o", color=CORPUS_PALETTE["navy"], ecolor=CORPUS_PALETTE["navy"], capsize=4, lw=1.8, ms=7)
     for i, (k, _) in enumerate(p_keys):
         r = purity_tests[k]
-        ax.text(r["ci95"][1] + 0.009, i, f"{r['ratio']:.3f} ($n={r['n_out']}$)", va="center", fontsize=8.5, color=CORPUS_PALETTE["navy"])
+        ax.text(r["ci95"][1] + 0.009, i, f"{r['ratio']:.3f} ($n_{{\\rm out}}={r['n_out']}$)", va="center", fontsize=8.4, color=CORPUS_PALETTE["navy"])
     ax.set_yticks(y_pos)
     ax.set_yticklabels([lbl for _, lbl in p_keys])
     ax.set_xlabel(r"Outer ($\geq 10$ kAU) / Inner ($<1$ kAU) Noise-Corrected RMS Ratio")
@@ -1163,23 +1263,25 @@ def run_step_036():
         ax.annotate(f"n={b['n']}", (b["median_z_pc"], b["rms"] + b["err"] + 0.009), ha="center", fontsize=8.5, color=CORPUS_PALETTE["navy"])
 
     z4 = z_tests["eqdist_200_450pc_5ch_dust_immune"]
+    z_rvs = z_tests["eqdist_200_450pc_5ch_rvs_spec_only"]
     z_x = np.array([z_meds[0], z_meds[-1]])
     y0 = z_rms[0]
-    ax.plot(z_x, [y0, y0 + z4["predictions"]["tep_3d_galactic_p67"]["diff"]], "--", color=CORPUS_PALETTE["crimson"], lw=2.2,
-            label=f"3D-Galactic TEP ($p=2/3$): $\\Delta={z4['predictions']['tep_3d_galactic_p67']['diff']:+.3f}$")
+    ax.plot(z_x, [y0, y0 + z4["predictions"]["tep_3d_galactic_p50"]["diff"]], "--", color=CORPUS_PALETTE["crimson"], lw=2.2,
+            label=f"3D-Galactic TEP (DR3 $p=1/2$): $\\Delta={z4['predictions']['tep_3d_galactic_p50']['diff']:+.3f}$")
     ax.plot(z_x, [y0, y0 + z4["predictions"]["mond_efe_rar"]["diff"]], ":", color=CORPUS_PALETTE["blue"], lw=2.2,
             label=f"MOND+EFE (RAR): $\\Delta={z4['predictions']['mond_efe_rar']['diff']:+.3f}$")
     ax.set_xlabel(r"Galactic Vertical Height $|Z|$ (pc)")
     ax.set_ylabel(r"Outer ($\geq 10$ kAU) Noise-Corrected $\tilde{v}_{\rm rms}$")
     ax.set_title("(d) Dust-Immune Equal-Distance Vertical $|Z|$ Test", pad=8, fontweight="bold")
-    ax.set_ylim(0.555, 0.795)
+    ax.set_ylim(0.555, 0.825)
     ax.text(
-        0.04, 0.95,
-        f"200–450 pc (5ch dust-immune): $\\Delta={z4['outer_ge10kAU']['diff']:+.3f}\\pm{z4['outer_ge10kAU']['se']:.3f}$\n"
-        f"$p_{{\\rm 1s}}={z4['outer_ge10kAU']['p_one_sided_gt0']:.4f}$ ($n={z4['outer_ge10kAU']['n_low']}/{z4['outer_ge10kAU']['n_high']}$)\n"
-        f"Mass-free $\\Delta v\\sqrt{{s}}$: ${mass_free_z_test['diff']:+.3f}$ km/s ($p_{{\\rm 1s}}={mass_free_z_test['p_one_sided_gt0']:.4f}$)",
-        transform=ax.transAxes, va="top", fontsize=8.4, color=CORPUS_PALETTE["navy"],
-        bbox=dict(boxstyle="round,pad=0.4", facecolor="white", alpha=0.94, edgecolor=CORPUS_PALETTE["grid"]),
+        0.035, 0.96,
+        f"200–450 pc ($|Z|<100$ vs $>150$ pc, 5ch):\n"
+        f"Dust-immune: $\\Delta={z4['outer_ge10kAU']['diff']:+.3f}\\pm{z4['outer_ge10kAU']['se']:.3f}$ ($p_{{\\rm 1s}}={z4['outer_ge10kAU']['p_one_sided_gt0']:.3f}$, $n={z4['outer_ge10kAU']['n_low']}/{z4['outer_ge10kAU']['n_high']}$)\n"
+        f"RVS-spec only: $\\Delta={z_rvs['outer_ge10kAU']['diff']:+.3f}\\pm{z_rvs['outer_ge10kAU']['se']:.3f}$ ($p_{{\\rm 1s}}={z_rvs['outer_ge10kAU']['p_one_sided_gt0']:.3f}$, $n={z_rvs['outer_ge10kAU']['n_low']}/{z_rvs['outer_ge10kAU']['n_high']}$)\n"
+        f"Mass-free $\\Delta v\\sqrt{{s}}$: ${mass_free_z_test['diff']:+.3f}$ km/s ($p_{{\\rm 1s}}={mass_free_z_test['p_one_sided_gt0']:.3f}$)",
+        transform=ax.transAxes, va="top", fontsize=7.8, color=CORPUS_PALETTE["navy"],
+        bbox=dict(boxstyle="round,pad=0.38", facecolor="white", alpha=0.95, edgecolor=CORPUS_PALETTE["grid"]),
     )
     ax.legend(loc="lower right", frameon=True, edgecolor=CORPUS_PALETTE["grid"], fontsize=8.0)
     style_axes(ax)

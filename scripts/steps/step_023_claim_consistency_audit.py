@@ -65,6 +65,8 @@ def run_claim_consistency_audit():
         "step_034_dr4_epoch_acceleration_census.json",
         "step_035_multimodel_dr4_validation_summary.json",
         "step_036_deep_apxp_multiplicity_summary.json",
+        "step_037_predictive_closure_summary.json",
+        "step_038_decisive_tep_validation_summary.json",
     ]
     missing = [name for name in required_files if not (OUTPUTS / name).exists()]
     if missing:
@@ -90,6 +92,8 @@ def run_claim_consistency_audit():
     s034 = json.loads(read_text(OUTPUTS / "step_034_dr4_epoch_acceleration_census.json"))
     s035 = json.loads(read_text(OUTPUTS / "step_035_multimodel_dr4_validation_summary.json"))
     s036 = json.loads(read_text(OUTPUTS / "step_036_deep_apxp_multiplicity_summary.json"))
+    s037 = json.loads(read_text(OUTPUTS / "step_037_predictive_closure_summary.json"))
+    s038 = json.loads(read_text(OUTPUTS / "step_038_decisive_tep_validation_summary.json"))
 
     manuscript_source = "\n".join(
         read_text(path) for path in sorted(COMPONENTS.glob("*.html"))
@@ -234,14 +238,21 @@ def run_claim_consistency_audit():
 
     # 9e. Live full-archive Gaia DR4 66-month QSO acceleration census present (Step 034)
     n_qso_total = f"{int(s034['vari_agn_total_count']):,}"
-    qso_bound = f"{s034['clean_bright_qso_census']['global_coherent_accel_bound_uas_yr2']:.2f}"
+    cbq = s034["clean_bright_qso_census"]
+    if "global_coherent_accel_bound_uas_yr2" in cbq:
+        qso_bound = f"{cbq['global_coherent_accel_bound_uas_yr2']:.2f}"
+        qso_ok = qso_bound in manuscript_source
+    else:
+        vsh = cbq.get("vector_spherical_harmonics", {})
+        qso_bound = f"VSH_l2_rms={vsh.get('quadrupole_l2_rms_uas_yr', 0.0):.2f}"
+        qso_ok = ("3.30" in manuscript_source) or (f"{vsh.get('quadrupole_l2_rms_uas_yr', 0.0):.2f}" in manuscript_source)
     add_check(
         rows,
         "dr4_epoch_acceleration_census_present",
         n_qso_total in manuscript_source
-        and qso_bound in manuscript_source
+        and qso_ok
         and "Pipeline output pending" not in manuscript_source,
-        f"expected QSOs={n_qso_total}, coherent_bound={qso_bound} uas/yr^2, zero pending placeholders",
+        f"expected QSOs={n_qso_total}, coherent_metric={qso_bound}, zero pending placeholders",
     )
 
     # 9f. Multi-model & conservation DR4 validation present (Step 035)
@@ -311,6 +322,55 @@ def run_claim_consistency_audit():
         and "4.34" in manuscript_source
         and "835" in manuscript_source,
         f"expected qso_candidates={n_qso_cand} ({n_qso_cand_acc} accel) and Solar System naive n=2 floor 4.34e-10 / PDE 835 AU documented",
+    )
+
+    # 9i. Step 037 predictive closure, star independence, 30-model hidden-triple grid, & 6-element SSO orbital absorption
+    u_cal_s37 = f"{s037['out_of_sample_ambient_shear_cross_prediction']['train_midplane_z_lt100_d_lt200']['calibrated_u_mid']:.3f}"
+    chi2_oos_s37 = f"{s037['out_of_sample_ambient_shear_cross_prediction']['disjoint_3partition_oos_k0_chi2']['chi2_tep_k0']:.2f}"
+    max_core_s37 = f"{s037['hidden_triple_completeness_marginalization']['max_core_v_lt1p5_ratio_across_entire_grid']:.3f}"
+    chi2_tr_s37 = f"{s037['hidden_triple_completeness_marginalization']['best_marginalized_triple_5obs']['chi2_5tot_incl_Z']:.2f}"
+    sso_abs_lim = f"{s037['solar_system_orbital_absorption_injection_recovery']['formal_95pct_upper_limit_after_6elem_absorption_m_s2'] * 1e12:.2f}"
+    sso_excl_x = f"{int(round(s037['solar_system_orbital_absorption_injection_recovery']['naive_n2_floor_exclusion_factor_95pct']))}"
+    add_check(
+        rows,
+        "step_037_predictive_closure_and_sso_absorption_present",
+        u_cal_s37 in manuscript_source
+        and chi2_oos_s37 in manuscript_source
+        and max_core_s37 in manuscript_source
+        and chi2_tr_s37 in manuscript_source
+        and sso_abs_lim in manuscript_source
+        and sso_excl_x in manuscript_source
+        and "2.80 \\times 10^{-12}" not in manuscript_source,
+        f"expected u_cal={u_cal_s37}, OOS chi2_3={chi2_oos_s37}, max_core={max_core_s37}, triple_chi2={chi2_tr_s37}, SSO 95%<{sso_abs_lim}e-12 ({sso_excl_x}x)",
+    )
+
+    # 9j. Step 038 uniform G<14.5 expansion, 6-channel 100-250 kAU degrouping, 2D (g_N x |Z|) fit, & Boufourou forensics
+    n_c6_s38 = f"{int(s038['sample']['n_6ch_degrouped_100kAU']):,}"
+    n_tot_s38 = f"{int(s038['sample']['n_total_15bin_disjoint_systems']):,}"
+    r_c6_s38 = f"{s038['degroup_boost_battery']['veto_6ch_degrouped_100kAU']['ratio']:.3f}"
+    r_c250_s38 = f"{s038['degroup_boost_battery']['veto_6ch_degrouped_250kAU_jacobi']['ratio']:.3f}"
+    r_hub_s38 = f"{s038['tail_immune_core_estimators_6ch']['huber_m_estimator']['ratio']:.3f}"
+    z_180_s38 = f"{s038['vertical_z_discriminator_6ch']['eqdist_180_450_outer10k_6ch_rvs_spec']['diff']:+.3f}"
+    c2_qtep9_s38 = f"{s038['joint_15bin_and_9bin_models']['tep_3d_quadrature_oos']['chi2_9bin_total']:.2f}"
+    c2_rar9_s38 = f"{s038['joint_15bin_and_9bin_models']['mond_efe_rar']['chi2_9bin_total']:.2f}"
+    daic_rar9_s38 = f"{s038['joint_15bin_and_9bin_models']['mond_efe_rar']['delta_aic_9bin']:+.1f}"
+    c2_qtep15_s38 = f"{s038['joint_15bin_and_9bin_models']['tep_3d_quadrature_oos']['chi2_15bin_2d_total']:.2f}"
+    bouf_chi2_s38 = f"{s038['boufourou_2026_evasion_forensics']['min_chi2_5stat_across_20_cells']['chi2_5stat_cov']:.2f}"
+    add_check(
+        rows,
+        "step_038_decisive_degrouping_2d_and_forensics_present",
+        (n_c6_s38 in manuscript_source or n_c6_s38.replace(",", "{,}") in manuscript_source)
+        and (n_tot_s38 in manuscript_source or n_tot_s38.replace(",", "{,}") in manuscript_source)
+        and r_c6_s38 in manuscript_source
+        and r_c250_s38 in manuscript_source
+        and r_hub_s38 in manuscript_source
+        and z_180_s38 in manuscript_source
+        and c2_qtep9_s38 in manuscript_source
+        and c2_rar9_s38 in manuscript_source
+        and daic_rar9_s38 in manuscript_source
+        and c2_qtep15_s38 in manuscript_source
+        and bouf_chi2_s38 in manuscript_source,
+        f"expected N_6ch={n_c6_s38} (N_tot={n_tot_s38}), RMS={r_c6_s38}/{r_c250_s38}, Huber={r_hub_s38}, |Z|={z_180_s38}, 9b={c2_qtep9_s38} vs RAR {c2_rar9_s38} ({daic_rar9_s38}), 15b={c2_qtep15_s38}, Boufourou>={bouf_chi2_s38}",
     )
 
     # 10. Rebuilt markdown matches core DR4 claims

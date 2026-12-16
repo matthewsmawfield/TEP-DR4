@@ -185,6 +185,23 @@ class EmbeddedResponse:
         ypair = self._interpolate_stack_vector(self.us_pair, self.ip_pair, x, u0)
         return (2.0 / 3.0) * yperp + (1.0 / 3.0) * ypair
 
+    def y_oriented_screened_vector(self, x, u0):
+        """Canonical smoothly screened two-branch embedded PDE response (single source of truth).
+
+        Below the two-center PDE table lower boundary x_floor (0.5 for u0 <= 0.35, 1.0 above),
+        scales y_pair proportionally to the resolved perpendicular branch y_perp so inner
+        screened pairs (r << r_*) recover y -> 0 smoothly without flat left-clamping artifacts.
+        Velocity boost is always sqrt(1 + 2 * y).
+        """
+        xarr, uarr = np.broadcast_arrays(np.asarray(x, dtype=float), np.asarray(u0, dtype=float))
+        yperp = self._interpolate_stack_vector(self.us_perp, self.ip_perp, xarr, uarr)
+        x_floor = np.where(uarr > 0.35, 1.0, 0.5)
+        ypair_raw = self._interpolate_stack_vector(self.us_pair, self.ip_pair, np.maximum(xarr, x_floor), uarr)
+        yperp_floor = self._interpolate_stack_vector(self.us_perp, self.ip_perp, x_floor, uarr)
+        scale_low = np.where(xarr < x_floor, np.clip(yperp / np.maximum(yperp_floor, 1e-30), 0.0, 1.0), 1.0)
+        ypair = ypair_raw * scale_low
+        return (2.0 / 3.0) * yperp + (1.0 / 3.0) * ypair
+
 
 def add_embedded_mass_columns(systems, valid):
     out = dict(systems)

@@ -18,7 +18,12 @@
             deduplicated cross-channel covariance), the deep FLAME-mass expansion and partner-matched five-channel
             66-month multiplicity/SB2 audit (Step 036, 4,354 RV-confirmed binaries; 3,973 five-channel-vetoed, joined with
             <code>gaiadr4.ap_xp</code>, <code>gaiadr4.nss_resolved_pair</code>, <code>gaiadr4.rvs_two_body_orbit</code>, and
-            <code>gaiadr4.all_source_rvs</code>), the live 66-month extragalactic QSO proper-motion census
+            <code>gaiadr4.all_source_rvs</code>), the predictive-closure, star-level independence,
+            30-model hidden-triple completeness, continuous $\rho_b$ versus $|g_{\rm ext}|$, and Solar System
+            6-element orbital-absorption injection suite (Step 037), the uniform $G_{\max} &lt; 14.5$ all-separation
+            expansion, live 100&ndash;250 kAU wide-field degrouping across 1,221,272 Gaia DR4 field stars ($N = 6{,}240$
+            six-channel-degrouped binaries; $10{,}848$ disjoint systems), coupled Milky Way quadrature screening 15-bin
+            2D $(g_N \times |Z|)$ surface fit, and 20-model estimator-forensics control (Step 038), the live 66-month extragalactic QSO proper-motion census
             and DPAC selection audit (Step 034, 1,884 clean bright QSOs and 1,966,371 <code>vari_agn</code>
             sources), and the live Solar System and exoplanet screening
             pipelines (Block III Steps 015–019, covering 276,921 fitted SSOs, 194,141 per-transit residuals, and
@@ -43,17 +48,17 @@
     <div class="code-block">
 <pre>
 TEP-DR4/
-├── data/                          # Gaia DR4 catalogs, processed samples, and vendored PDE tables
-│   ├── raw/                       # Original Gaia data (auto-downloaded via ADQL)
-│   ├── interim/                   # Intermediate processing outputs
-│   ├── processed/                 # Cleaned binary samples and epoch time series
-│   └── theory/                    # Vendored frozen two-branch PDE response tables + SHA256 MANIFEST
-├── logs/                          # Execution logs
+├── data/                  # Gaia DR4 catalogs, processed data, vendored PDE tables
+│   ├── raw/               # Original Gaia data (auto-downloaded via ADQL)
+│   ├── interim/           # Intermediate processing outputs
+│   ├── processed/         # Cleaned binary samples and epoch time series
+│   └── theory/            # Vendored frozen PDE response tables + SHA256 MANIFEST
+├── logs/                  # Execution logs
 ├── results/
-│   ├── outputs/                   # JSON/CSV analytical outputs
-│   └── figures/                   # PNG figures
+│   ├── outputs/           # JSON/CSV analytical outputs
+│   └── figures/           # PNG figures
 ├── scripts/
-│   ├── steps/                     # Sequential analysis pipeline (37 steps)
+│   ├── steps/             # Sequential analysis pipeline (39 steps)
 │   │   ├── step_000_catalog_ingestion.py
 │   │   ├── step_001_sample_selection.py
 │   │   ├── step_002_kinematic_analysis.py
@@ -91,6 +96,8 @@ TEP-DR4/
 │   │   ├── step_034_dr4_epoch_acceleration_census.py
 │   │   ├── step_035_multimodel_dr4_validation.py
 │   │   ├── step_036_deep_dr4_apxp_multiplicity_and_z_test.py
+│   │   ├── step_037_predictive_closure_and_completeness.py
+│   │   ├── step_038_decisive_dr4_degrouping_and_2d_test.py
 │   │   └── run_all_steps.py       # Master pipeline runner
 │   └── utils/                     # Shared analysis utilities
 ├── site/
@@ -163,7 +170,7 @@ TEP-DR4/
         </tbody>
     </table>
     <p>
-        <strong>Note:</strong> The pipeline downloads real Gaia DR4 archive tables automatically via IVOA TAP/ADQL queries during Steps 000, 015, 017, 033, 034, 035, and 036, caching parquet files locally under <code>data/raw/</code> and <code>data/processed/</code> for deterministic offline reruns.
+        <strong>Note:</strong> The pipeline downloads real Gaia DR4 archive tables automatically via IVOA TAP/ADQL queries during Steps 000, 015, 017, 033, 034, 035, 036, and 038, caching parquet files locally under <code>data/raw/</code> and <code>data/processed/</code> for deterministic offline reruns.
     </p>
 
     <h4>DR4 Prerelease Validation</h4>
@@ -183,8 +190,8 @@ TEP-DR4/
     <p>
         The 12-source sample is a pipeline validation fixture, not a scientifically representative
         sample. Fitted parallaxes match ESA catalog values to within 6%, confirming the model
-        implementation is correct. The full DR4 release provides approximately 10^6 QSOs and
-        2 x 10^9 sources for statistically powerful TEP tests.
+        implementation is correct. The full DR4 release provides approximately $10^6$ QSOs and
+        $2 \times 10^9$ sources for statistically powerful TEP tests.
     </p>
 
     <h3>Reproduction Instructions</h3>
@@ -211,14 +218,14 @@ npm run build:markdown --prefix site
     <h4>Running Individual Blocks</h4>
     <div class="code-block">
 <pre>
-python scripts/steps/run_all_steps.py --block ingestion              # Block 0: Data ingestion
-python scripts/steps/run_all_steps.py --block widebinary             # Block I: Wide-binary screening
-python scripts/steps/run_all_steps.py --block stratified_validation  # Block Ib: Stratified & expanded DR4 validation (Steps 026-036)
-python scripts/steps/run_all_steps.py --block epoch                  # Block II: Epoch astrometry & QSO census (Steps 010-014, 034)
-python scripts/steps/run_all_steps.py --block solarsystem            # Block III: Solar-system + exoplanet
-python scripts/steps/run_all_steps.py --block hardening              # Block IV: Hardening + synthesis
-python scripts/steps/run_all_steps.py --step 031                     # Single step
-python scripts/steps/run_all_steps.py --continue-on-error            # Don't stop on failures
+python scripts/steps/run_all_steps.py --block ingestion             # Block 0: Ingestion
+python scripts/steps/run_all_steps.py --block widebinary            # Block I: Wide binaries
+python scripts/steps/run_all_steps.py --block stratified_validation # Block Ib: Steps 026-038
+python scripts/steps/run_all_steps.py --block epoch                 # Block II: Epoch & QSOs
+python scripts/steps/run_all_steps.py --block solarsystem           # Block III: SSO & exoplanets
+python scripts/steps/run_all_steps.py --block hardening             # Block IV: Hardening
+python scripts/steps/run_all_steps.py --step 031                    # Single step
+python scripts/steps/run_all_steps.py --continue-on-error           # Continue on error
 </pre>
     </div>
 

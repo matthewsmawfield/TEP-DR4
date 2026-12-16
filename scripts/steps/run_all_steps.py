@@ -17,7 +17,7 @@ Pipeline Blocks:
     - Audit, supplemental controls, injection-recovery
     - Advanced diagnostics (triple contamination, fine stratification)
 
-  Block Ib (Steps 026-035): Stratified & Expanded DR4 Validation
+  Block Ib (Steps 026-038): Stratified & Expanded DR4 Validation
     - Chance-alignment selection-function correction
     - Noise-corrected second-moment screening analysis
     - Independent radial-velocity confirmation
@@ -82,6 +82,8 @@ BLOCKS = {
         "step_034_dr4_epoch_acceleration_census.py",
         "step_035_multimodel_dr4_validation.py",
         "step_036_deep_dr4_apxp_multiplicity_and_z_test.py",
+        "step_037_predictive_closure_and_completeness.py",
+        "step_038_decisive_dr4_degrouping_and_2d_test.py",
     ],
     "epoch": [
         "step_010_epoch_ingestion.py",

@@ -121,26 +121,48 @@ def apply_exact_3d_perspective_correction(df):
     v3d_2 = rv_sys[:, None] * r2_hat + v_ra2[:, None] * era2 + v_dec2[:, None] * edec2
     dv3d = v3d_2 - v3d_1
 
-    dra_raw = (ra2 - ra1 + np.pi) % (2.0 * np.pi) - np.pi
-    ra_m = ra1 + 0.5 * dra_raw
-    dec_m = 0.5 * (dec1 + dec2)
-    eram, edecm = e_ra(ra_m), e_dec(ra_m, dec_m)
-
-    dv_ra_corr = np.sum(dv3d * eram, axis=-1)
-    dv_dec_corr = np.sum(dv3d * edecm, axis=-1)
-    dv_2d_corr = np.hypot(dv_ra_corr, dv_dec_corr)
+    # Exact geodesic midpoint projection onto the sky plane (machine-precision 1e-14 km/s at all dec)
+    rmid = r1_hat + r2_hat
+    rmid /= np.linalg.norm(rmid, axis=-1, keepdims=True)
+    dv_sky = dv3d - np.sum(dv3d * rmid, axis=-1, keepdims=True) * rmid
+    dv_2d_corr = np.linalg.norm(dv_sky, axis=-1)
     dv_2d_raw = np.hypot(v_ra2 - v_ra1, v_dec2 - v_dec1)
 
+    s_vec = r2_hat - r1_hat
+    s_sky = s_vec - np.sum(s_vec * rmid, axis=-1, keepdims=True) * rmid
+    s_hat = s_sky / np.maximum(np.linalg.norm(s_sky, axis=-1, keepdims=True), 1e-12)
+    t_hat = np.cross(rmid, s_hat)
+    t_hat /= np.maximum(np.linalg.norm(t_hat, axis=-1, keepdims=True), 1e-12)
+    v_rad_sky = np.abs(np.sum(dv_sky * s_hat, axis=-1))
+    v_tan_sky = np.abs(np.sum(dv_sky * t_hat, axis=-1))
+    gamma_deg = np.rad2deg(np.arctan2(v_tan_sky, v_rad_sky))
+    cos_th = np.clip(np.sum(r1_hat * r2_hat, axis=-1), -1.0, 1.0)
+    theta_rad = np.arccos(cos_th)
+    theta_arcsec = np.rad2deg(theta_rad) * 3600.0
+
+    # Exact 2x2 PM covariance projected onto radial (s_hat) and tangential (t_hat) axes
+    dra_raw = (ra2 - ra1 + np.pi) % (2.0 * np.pi) - np.pi
+    dec_m = 0.5 * (dec1 + dec2)
     ds_ra = dra_raw * np.cos(dec_m)
     ds_dec = dec2 - dec1
     ds_norm = np.hypot(ds_ra, ds_dec)
-    u_rad_ra = ds_ra / np.maximum(ds_norm, 1e-12)
-    u_rad_dec = ds_dec / np.maximum(ds_norm, 1e-12)
+    u_ra = ds_ra / np.maximum(ds_norm, 1e-12)
+    u_dec = ds_dec / np.maximum(ds_norm, 1e-12)
+    v_scale = K_KMS / plx_mean
+    var_ra_kms2 = df["dpm_var_ra"].to_numpy(float) * (v_scale ** 2)
+    var_dec_kms2 = df["dpm_var_dec"].to_numpy(float) * (v_scale ** 2)
+    cov_rd_kms2 = df["dpm_cov_ra_dec"].to_numpy(float) * (v_scale ** 2)
+    var_rad_kms2 = np.maximum(u_ra * u_ra * var_ra_kms2 + u_dec * u_dec * var_dec_kms2 + 2.0 * u_ra * u_dec * cov_rd_kms2, 0.0)
+    var_tan_kms2 = np.maximum(u_dec * u_dec * var_ra_kms2 + u_ra * u_ra * var_dec_kms2 - 2.0 * u_ra * u_dec * cov_rd_kms2, 0.0)
 
-    v_rad_sky = np.abs(dv_ra_corr * u_rad_ra + dv_dec_corr * u_rad_dec)
-    v_tan_sky = np.abs(-dv_ra_corr * u_rad_dec + dv_dec_corr * u_rad_ra)
-    gamma_deg = np.rad2deg(np.arctan2(v_tan_sky, v_rad_sky))
-    theta_arcsec = np.rad2deg(ds_norm) * 3600.0
+    # Full uncertainty propagation including parallax (vt ~ plx^-3/2) & systemic RV perspective variance
+    sig_plx_mean = 1.0 / np.sqrt(w_plx1 + w_plx2)
+    var_rv_sys = 1.0 / (w_rv1 + w_rv2)
+    vc_arr = df["v_circ_spec"].to_numpy(float)
+    vt_arr = dv_2d_corr / vc_arr
+    var_pm_vt = df["v_noise_variance_kms2"].to_numpy(float) / (vc_arr ** 2)
+    var_plx_vt = (1.5 * (sig_plx_mean / plx_mean) * vt_arr) ** 2
+    var_persp_vt = (var_rv_sys * (theta_rad ** 2)) / (vc_arr ** 2)
 
     out = df.copy()
     out["dv_2d_corr"] = dv_2d_corr
@@ -149,8 +171,11 @@ def apply_exact_3d_perspective_correction(df):
     out["v_tan_sky"] = v_tan_sky
     out["gamma_deg"] = gamma_deg
     out["theta_arcsec"] = theta_arcsec
-    out["vt_spec_pcorr"] = dv_2d_corr / out["v_circ_spec"]
-    out["sig_vt_spec"] = np.sqrt(out["v_noise_variance_kms2"]) / out["v_circ_spec"]
+    out["vt_spec_pcorr"] = vt_arr
+    out["sig_vt_spec"] = np.sqrt(np.maximum(var_pm_vt, 0.0))
+    out["sig_vt_spec_full"] = np.sqrt(np.maximum(var_pm_vt + var_plx_vt + var_persp_vt, 0.0))
+    out["sig_rad_spec"] = np.sqrt(var_rad_kms2) / vc_arr
+    out["sig_tan_spec"] = np.sqrt(var_tan_kms2) / vc_arr
     out["sig_1d_spec"] = np.sqrt(0.5 * out["v_noise_variance_kms2"]) / out["v_circ_spec"]
     out["vt_rad"] = v_rad_sky / out["v_circ_spec"]
     out["vt_tan"] = v_tan_sky / out["v_circ_spec"]
@@ -164,15 +189,8 @@ def rms_noise_corr(v, s):
 
 
 def y_oriented_screened_vec(resp, x, u0):
-    """Smoothly screened embedded two-branch PDE response."""
-    xarr, uarr = np.broadcast_arrays(np.asarray(x, dtype=float), np.asarray(u0, dtype=float))
-    yperp = resp._interpolate_stack_vector(resp.us_perp, resp.ip_perp, xarr, uarr)
-    x_floor = np.where(uarr > 0.35, 1.0, 0.5)
-    ypair_raw = resp._interpolate_stack_vector(resp.us_pair, resp.ip_pair, np.maximum(xarr, x_floor), uarr)
-    yperp_floor = resp._interpolate_stack_vector(resp.us_perp, resp.ip_perp, x_floor, uarr)
-    scale_low = np.where(xarr < x_floor, np.clip(yperp / np.maximum(yperp_floor, 1e-30), 0.0, 1.0), 1.0)
-    ypair = ypair_raw * scale_low
-    return (2.0 / 3.0) * yperp + (1.0 / 3.0) * ypair
+    """Delegate to the single canonical screened two-branch PDE lookup on EmbeddedResponse."""
+    return resp.y_oriented_screened_vector(x, u0)
 
 
 def mcmillan_g_ext_si(z_pc):
@@ -517,19 +535,22 @@ def score_ratio_profile(pred, obs, boot_mat, n_params=0, ref_bins=(0, 1)):
         "p_cov": p_cov,
         "p_boot": p_boot,
         "cov_condition_number": float(np.linalg.cond(cov_u)),
+        "cov_min_eigenvalue": float(np.linalg.eigvalsh(cov_u)[0]),
     }
 
 
-def compute_strictly_disjoint_env_channel(ids_exclude, step031, step032, templates, resp, n_boot=3000):
+def compute_strictly_disjoint_env_channel(ids_exclude, step031, step032, templates, resp, n_boot=3000, templates_super=None):
     """Channel 2: Strictly source_id-deduplicated Step 029/032 matched environmental |Z|
-    differential (2-4, 4-8, 8-16 kAU) on strat50k with ZERO pairs overlapping Step 035.
+    differential (2-4, 4-8, 8-16 kAU) on strat50k with ZERO pairs or stars overlapping Step 035.
     Computes exact 3x3 empirical bootstrap covariance matrix AND forward-simulates every
     model through the exact disjoint carrier sample."""
     strat = pd.read_parquet(PROJECT_ROOT / "data" / "processed" / "kinematic_results.parquet")
     id1 = "dr3_source_id1" if "dr3_source_id1" in strat.columns else "source_id1"
     id2 = "dr3_source_id2" if "dr3_source_id2" in strat.columns else "source_id2"
+    pair_excl = {frozenset((int(a), int(b))) for a, b in ids_exclude}
+    star_excl = {int(s) for pair in ids_exclude for s in pair}
     is_ov = np.array([
-        ((int(a), int(b)) in ids_exclude) or ((int(b), int(a)) in ids_exclude)
+        (frozenset((int(a), int(b))) in pair_excl) or (int(a) in star_excl) or (int(b) in star_excl)
         for a, b in zip(strat[id1], strat[id2])
     ])
     sd = strat[~is_ov].copy()
@@ -615,19 +636,20 @@ def compute_strictly_disjoint_env_channel(ids_exclude, step031, step032, templat
     m_lk_u = [z_lo_u & (sep_u >= ENV_EDGES[i]) & (sep_u < ENV_EDGES[i + 1]) for i in range(3)]
     m_hk_u = [z_hi_u & (sep_u >= ENV_EDGES[i]) & (sep_u < ENV_EDGES[i + 1]) for i in range(3)]
 
-    def sim_env_did(boost_fn_u, seed_u):
+    def sim_env_did(boost_fn_u, seed_u, tpl_use=None):
+        tpl_cur = templates if tpl_use is None else tpl_use
         rgen = np.random.default_rng(seed_u)
         nu = len(sep_u)
-        ntpl = len(templates["qx"])
+        ntpl = len(tpl_cur["qx"])
         x2_acc = np.zeros(nu)
         n_rep = 64
         for _ in range(n_rep):
             idx = rgen.integers(0, ntpl, nu)
-            r3 = sep_u * templates["r3_over_s"][idx]
+            r3 = sep_u * tpl_cur["r3_over_s"][idx]
             b = boost_fn_u(r3)
             z1, z2 = rgen.standard_normal(nu), rgen.standard_normal(nu)
-            vx = b * templates["qx"][idx] * vcirc_u + l11 * z1
-            vy = b * templates["qy"][idx] * vcirc_u + l21 * z1 + l22 * z2
+            vx = b * tpl_cur["qx"][idx] * vcirc_u + l11 * z1
+            vy = b * tpl_cur["qy"][idx] * vcirc_u + l21 * z1 + l22 * z2
             vt = np.hypot(vx, vy) / vcirc_u
             x2_acc += np.where(vt < 5.0, vt * vt - sig_u * sig_u, 0.0)
         x2_m = x2_acc / n_rep
@@ -646,7 +668,7 @@ def compute_strictly_disjoint_env_channel(ids_exclude, step031, step032, templat
 
     env_preds = {
         "newton_thermal": sim_env_did(lambda r3: np.ones_like(r3), RANDOM_SEED + 901),
-        "newton_superthermal": sim_env_did(lambda r3: np.ones_like(r3), RANDOM_SEED + 902),
+        "newton_superthermal": sim_env_did(lambda r3: np.ones_like(r3), RANDOM_SEED + 902, tpl_use=templates_super),
         "newton_triples_20pct": sim_env_did(lambda r3: np.ones_like(r3), RANDOM_SEED + 903),
         "mond_efe_standard": sim_env_did(lambda r3: mond_efe_velocity_boost(G_SI * (mtot_u * M_SUN) / ((r3 * AU_M) ** 2), gext_u, "standard", True), RANDOM_SEED + 904),
         "mond_efe_rar": sim_env_did(lambda r3: mond_efe_velocity_boost(G_SI * (mtot_u * M_SUN) / ((r3 * AU_M) ** 2), gext_u, "rar", True), RANDOM_SEED + 905),
@@ -678,6 +700,7 @@ def compute_strictly_disjoint_env_channel(ids_exclude, step031, step032, templat
         "obs_err_2_4_8_16kAU": np.sqrt(np.diag(cov_did)).tolist(),
         "obs_mean_2to16kAU": float(np.mean(obs_did)),
         "cov_condition_number": float(np.linalg.cond(cov_did)),
+        "cov_min_eigenvalue": float(np.linalg.eigvalsh(cov_did)[0]),
         "models": env_scores,
     }
 
@@ -691,8 +714,9 @@ def run_step_035():
     df_raw = pd.read_parquet(PROJECT_ROOT / "data" / "processed" / "kinematic_results_expanded_rv.parquet")
     df = apply_exact_3d_perspective_correction(df_raw)
 
-    # Merge live DR4 NSS multiplicity flags (nss_two_body_orbit, nss_non_linear_spectro, nss_resolved_pair)
+    # Merge live DR4 NSS multiplicity flags (nss_two_body_orbit, nss_non_linear_spectro, and true third-star nss_resolved_pair)
     nss_path = PROJECT_ROOT / "data" / "processed" / "gaia_dr4_spec_rv_nss_flags.parquet"
+    rp_pairs_path = PROJECT_ROOT / "data" / "processed" / "gaia_dr4_deep_nss_rp_pairs_cache.parquet"
     if nss_path.exists():
         df_nss = pd.read_parquet(nss_path)
         tbo_set = set(df_nss.loc[df_nss["in_nss_two_body_orbit"], "source_id"].astype(np.int64))
@@ -700,6 +724,12 @@ def run_step_035():
         rp_set = set(df_nss.loc[df_nss["in_nss_resolved_pair"], "source_id"].astype(np.int64))
     else:
         tbo_set, nls_set, rp_set = set(), set(), set()
+    rp_partners = {}
+    if rp_pairs_path.exists():
+        rp_df = pd.read_parquet(rp_pairs_path)
+        for a_id, b_id in zip(rp_df["source_id"].astype(np.int64), rp_df["source_id_secondary"].astype(np.int64)):
+            rp_partners.setdefault(int(a_id), set()).add(int(b_id))
+            rp_partners.setdefault(int(b_id), set()).add(int(a_id))
 
     rv_ok = (
         np.isfinite(df["radial_velocity1"]) & np.isfinite(df["radial_velocity2"])
@@ -724,7 +754,13 @@ def run_step_035():
     id2_s = cs["dr3_source_id2"].astype(np.int64)
     cs["in_tbo"] = id1_s.isin(tbo_set) | id2_s.isin(tbo_set)
     cs["in_nls"] = id1_s.isin(nls_set) | id2_s.isin(nls_set)
-    cs["in_rp"] = id1_s.isin(rp_set) | id2_s.isin(rp_set)
+    if rp_partners:
+        cs["in_rp"] = [
+            bool(len(rp_partners.get(int(a), set()) - {int(b)}) > 0 or len(rp_partners.get(int(b), set()) - {int(a)}) > 0)
+            for a, b in zip(id1_s, id2_s)
+        ]
+    else:
+        cs["in_rp"] = id1_s.isin(rp_set) | id2_s.isin(rp_set)
     cs["in_accel"] = (cs["nss_accel_sig1"].fillna(0) > 0) | (cs["nss_accel_sig2"].fillna(0) > 0)
     ids_35 = set(zip(id1_s, id2_s))
 
@@ -843,7 +879,7 @@ def run_step_035():
     # CHANNEL 2: STRICTLY SOURCE_ID-DEDUPLICATED ENVIRONMENTAL |Z| (ZERO OVERLAP!)
     # =========================================================================
     print_status("Computing strictly source_id-deduplicated environmental |Z| channel (zero overlap with Step 035)...", "INFO")
-    disjoint_env = compute_strictly_disjoint_env_channel(ids_35, step031, step032, tpl_thermal, resp, n_boot=3000)
+    disjoint_env = compute_strictly_disjoint_env_channel(ids_35, step031, step032, tpl_thermal, resp, n_boot=3000, templates_super=tpl_super)
     print_status(
         f"Disjoint Env Channel: excluded {disjoint_env['n_excluded_overlap']} overlapping pairs, "
         f"N_disjoint={disjoint_env['n_disjoint_env_systems']:,}, obs DiD={disjoint_env['obs_did_2_4_8_16kAU']} "
@@ -937,11 +973,11 @@ def run_step_035():
         "bound_core_v1p5_d450": eval_subset(cs[(cs["vt_spec_pcorr"] < 1.5) & (cs["dist_pc"] < 450.0)], "Bound-core subset (v_tilde < 1.5) inside d < 450 pc"),
     }
 
-    # Radial vs tangential conservation
+    # Radial vs tangential conservation (using exact 2x2 PM covariance projected onto radial & tangential axes)
     inn = cs[cs["sep_AU"] < 1000.0]
     out = cs[cs["sep_AU"] >= 10000.0]
-    rad_res = boot_ratio(inn["vt_rad"].to_numpy(float), inn["sig_1d_spec"].to_numpy(float), out["vt_rad"].to_numpy(float), out["sig_1d_spec"].to_numpy(float))
-    tan_res = boot_ratio(inn["vt_tan"].to_numpy(float), inn["sig_1d_spec"].to_numpy(float), out["vt_tan"].to_numpy(float), out["sig_1d_spec"].to_numpy(float))
+    rad_res = boot_ratio(inn["vt_rad"].to_numpy(float), inn["sig_rad_spec"].to_numpy(float), out["vt_rad"].to_numpy(float), out["sig_rad_spec"].to_numpy(float))
+    tan_res = boot_ratio(inn["vt_tan"].to_numpy(float), inn["sig_tan_spec"].to_numpy(float), out["vt_tan"].to_numpy(float), out["sig_tan_spec"].to_numpy(float))
     iso_boot = rad_res["boot"] / tan_res["boot"]
     ks_gamma = stats.ks_2samp(inn["gamma_deg"].to_numpy(float), out["gamma_deg"].to_numpy(float))
     radial_tangential_test = {
@@ -1097,6 +1133,23 @@ def run_step_035():
             "SUCCESS" if "3d_galactic" in mkey else "INFO",
         )
 
+    # DR4 noise-inflation & full-variance completeness check
+    noise_stress = {}
+    for lbl_n, s_col in [
+        ("1p00x_pm", cs["sig_vt_spec"].to_numpy(float)),
+        ("1p00x_full_pm_plx_rvpersp", cs["sig_vt_spec_full"].to_numpy(float)),
+        ("1p25x_pm", 1.25 * cs["sig_vt_spec"].to_numpy(float)),
+        ("1p50x_pm", 1.50 * cs["sig_vt_spec"].to_numpy(float)),
+    ]:
+        m_i = (cs["sep_AU"] < 1000.0).to_numpy()
+        m_o = (cs["sep_AU"] >= 10000.0).to_numpy()
+        vt_all = cs["vt_spec_pcorr"].to_numpy(float)
+        noise_stress[lbl_n] = {
+            "rms_in": rms_noise_corr(vt_all[m_i], s_col[m_i]),
+            "rms_out": rms_noise_corr(vt_all[m_o], s_col[m_o]),
+            "rms_ratio": float(rms_noise_corr(vt_all[m_o], s_col[m_o]) / rms_noise_corr(vt_all[m_i], s_col[m_i])),
+        }
+
     summary = {
         "sample": {
             "n_total": int(len(cs)),
@@ -1107,6 +1160,7 @@ def run_step_035():
             "nss_star_matches": {"nss_two_body_orbit": len(tbo_set), "nss_non_linear_spectro": len(nls_set), "nss_resolved_pair": len(rp_set)},
             "obs_frac_out_ge1p5": float((out["vt_spec_pcorr"] >= 1.5).mean()),
         },
+        "noise_completeness_and_inflation_audit": noise_stress,
         "observed_sep_profile": {"edges_AU": SEP_EDGES.tolist(), "median_sep_AU": med_sep.tolist(), "counts": cnt_sep.tolist(), "rms": obs_sep.tolist(), "rms_err": err_sep.tolist()},
         "observed_gn_profile": {"edges_si": GN_EDGES.tolist(), "median_gN_si": med_gn.tolist(), "counts": cnt_gn.tolist(), "rms": obs_gn.tolist(), "rms_err": err_gn.tolist()},
         "observed_five_ratios": {k: float(obs_5stat[i]) for i, k in enumerate(STAT_NAMES)},
@@ -1126,55 +1180,58 @@ def run_step_035():
     print_status(f"Saved Step 035 summary to {out_json}", "SUCCESS")
 
     # =========================================================================
-    # 4-PANEL PUBLICATION FIGURE
+    # 4-PANEL PUBLICATION FIGURE (Corpus Publication Style)
     # =========================================================================
-    fig, axes = plt.subplots(2, 2, figsize=(13.6, 10.6), dpi=180)
-    plt.rcParams.update({"font.size": 10})
+    from scripts.utils.style import set_pub_style, CORPUS_PALETTE, style_axes
+    set_pub_style(scale=0.95, dpi=300)
+
+    fig, axes = plt.subplots(2, 2, figsize=(13.6, 10.4), dpi=300)
 
     # Panel A: Acceleration-Domain Curve (full sample vs models)
     ax = axes[0, 0]
     rel_obs_gn = np.array(models_out["newton_thermal"]["fit_gn_shape_6dof"]["obs_rel"])
     rel_err_gn = np.array(models_out["newton_thermal"]["fit_gn_shape_6dof"]["err_rel"])
-    ax.errorbar(med_gn, rel_obs_gn, yerr=rel_err_gn, fmt="ko", markersize=6.5, capsize=3.5, lw=1.6,
-                label="Gaia DR4 RV + mass_flame_spec (3D persp-corr)", zorder=10)
-    ax.plot(med_gn, models_out["newton_thermal"]["fit_gn_shape_6dof"]["pred_rel"], "--", color="#4a5568", lw=2.0,
+    ax.errorbar(med_gn, rel_obs_gn, yerr=rel_err_gn, fmt="o", color=CORPUS_PALETTE["navy"],
+                markersize=6.5, capsize=3.5, lw=1.6, ecolor=CORPUS_PALETTE["navy"],
+                label="Gaia DR4 RV + FLAME-Spec (3D persp-corr)", zorder=10)
+    ax.plot(med_gn, models_out["newton_thermal"]["fit_gn_shape_6dof"]["pred_rel"], "--", color=CORPUS_PALETTE["slate"], lw=2.0,
             label=f"Newtonian ($k=0$, $\\chi^2_6={models_out['newton_thermal']['fit_gn_shape_6dof']['chi2_shape_6dof']:.1f}$)")
-    ax.plot(med_gn, models_out["mond_efe_standard"]["fit_gn_shape_6dof"]["pred_rel"], ":", color="#2b6cb0", lw=2.0,
+    ax.plot(med_gn, models_out["mond_efe_standard"]["fit_gn_shape_6dof"]["pred_rel"], ":", color=CORPUS_PALETTE["sky"], lw=2.2,
             label=f"MOND+EFE Standard ($k=0$, $\\chi^2_6={models_out['mond_efe_standard']['fit_gn_shape_6dof']['chi2_shape_6dof']:.1f}$)")
-    ax.plot(med_gn, models_out["mond_efe_rar"]["fit_gn_shape_6dof"]["pred_rel"], "-.", color="#3182ce", lw=2.0,
+    ax.plot(med_gn, models_out["mond_efe_rar"]["fit_gn_shape_6dof"]["pred_rel"], "-.", color=CORPUS_PALETTE["blue"], lw=2.0,
             label=f"MOND+EFE RAR ($k=0$, $\\chi^2_6={models_out['mond_efe_rar']['fit_gn_shape_6dof']['chi2_shape_6dof']:.1f}$)")
-    ax.plot(med_gn, models_out["tep_3d_galactic_p50"]["fit_gn_shape_6dof"]["pred_rel"], "-", color="#c53030", lw=2.6,
+    ax.plot(med_gn, models_out["tep_3d_galactic_p50"]["fit_gn_shape_6dof"]["pred_rel"], "-", color=CORPUS_PALETTE["crimson"], lw=2.6,
             label=f"3D-Galactic TEP ($k=1$, $\\chi^2_6={models_out['tep_3d_galactic_p50']['fit_gn_shape_6dof']['chi2_shape_6dof']:.1f}$)")
-    ax.axvline(G_T_TEP, color="#c53030", alpha=0.35, ls=":", lw=1.6)
-    ax.text(G_T_TEP * 1.15, 0.935, "$g_t = 3.4\\times 10^{-10}$", color="#c53030", fontsize=8.5, ha="left")
+    ax.axvline(G_T_TEP, color=CORPUS_PALETTE["crimson"], alpha=0.45, ls=":", lw=1.6)
+    ax.text(G_T_TEP * 1.15, 0.935, "$g_t = 3.4\\times 10^{-10}$", color=CORPUS_PALETTE["crimson"], fontsize=8.5, ha="left")
     ax.set_xscale("log")
     ax.invert_xaxis()
-    ax.set_xlabel("Internal Newtonian Acceleration $g_N = GM_{\\rm spec}/s^2$ [$\\mathrm{m\\,s^{-2}}$]")
+    ax.set_xlabel("Internal Newtonian Acceleration $g_N = GM_{\\rm spec}/s^2$ ($\\mathrm{m\\,s^{-2}}$)")
     ax.set_ylabel("Normalized RMS $\\tilde{v}_{\\rm rms}(g_N) / \\tilde{v}_{\\rm rms,inner}$")
-    ax.set_title("(a) Acceleration-Domain Curve (RV + mass_flame_spec)")
+    ax.set_title("(a) Acceleration-Domain Curve (RV + FLAME-Spec)", pad=8, fontweight="bold")
     ax.set_ylim(0.91, 1.33)
-    ax.grid(True, alpha=0.25)
-    ax.legend(fontsize=8.0, loc="upper left", frameon=True)
+    style_axes(ax)
+    ax.legend(fontsize=8.0, loc="upper left", frameon=True, edgecolor=CORPUS_PALETTE["grid"])
 
     # Panel B: Mass-Split Acceleration Collapse
     ax = axes[0, 1]
     lm, hm = mass_collapse["low_mass_lt2"], mass_collapse["high_mass_ge2"]
     gx_lm = [np.sqrt(b["g_N_range"][0] * b["g_N_range"][1]) for b in lm]
     gx_hm = [np.sqrt(b["g_N_range"][0] * b["g_N_range"][1]) * 1.15 for b in hm]
-    ax.errorbar(gx_lm, [b["rel_rms"] for b in lm], yerr=[b["rel_err"] for b in lm], fmt="s-", color="#d97706", lw=2.1, capsize=3.5,
+    ax.errorbar(gx_lm, [b["rel_rms"] for b in lm], yerr=[b["rel_err"] for b in lm], fmt="s-", color=CORPUS_PALETTE["amber"], lw=2.1, capsize=3.5,
                 label="$M_{\\rm spec} < 2.0\\,M_\\odot$ ($s_{\\rm trans} \\approx 6.5$ kAU)")
-    ax.errorbar(gx_hm, [b["rel_rms"] for b in hm], yerr=[b["rel_err"] for b in hm], fmt="o-", color="#2563eb", lw=2.1, capsize=3.5,
+    ax.errorbar(gx_hm, [b["rel_rms"] for b in hm], yerr=[b["rel_err"] for b in hm], fmt="o-", color=CORPUS_PALETTE["blue"], lw=2.1, capsize=3.5,
                 label="$M_{\\rm spec} \\geq 2.0\\,M_\\odot$ ($s_{\\rm trans} \\approx 8.6$ kAU)")
-    ax.axhline(1.0, color="#555555", ls="--", lw=1.2)
-    ax.axvline(G_T_TEP, color="#c53030", ls=":", lw=1.8, label="$g_t = cH_{\\rm drift}/2$")
+    ax.axhline(1.0, color=CORPUS_PALETTE["slate"], ls="--", lw=1.2)
+    ax.axvline(G_T_TEP, color=CORPUS_PALETTE["crimson"], ls=":", lw=1.8, label="$g_t = cH_{\\rm drift}/2$")
     ax.set_xscale("log")
     ax.invert_xaxis()
-    ax.set_xlabel("Internal Newtonian Acceleration $g_N = GM_{\\rm spec}/s^2$ [$\\mathrm{m\\,s^{-2}}$]")
+    ax.set_xlabel("Internal Newtonian Acceleration $g_N = GM_{\\rm spec}/s^2$ ($\\mathrm{m\\,s^{-2}}$)")
     ax.set_ylabel("Normalized RMS $\\tilde{v}_{\\rm rms}(g_N) / \\tilde{v}_{\\rm rms,inner}$")
-    ax.set_title(f"(b) Mass-Split Acceleration Collapse ($\\chi^2_3={chi2_collapse:.2f}$, $p={mass_collapse['collapse_p_value']:.2f}$)")
+    ax.set_title(f"(b) Mass-Split Acceleration Collapse ($\\chi^2_3={chi2_collapse:.2f}$, $p={mass_collapse['collapse_p_value']:.2f}$)", pad=8, fontweight="bold")
     ax.set_ylim(0.92, 1.32)
-    ax.grid(True, alpha=0.25)
-    ax.legend(fontsize=8.2, loc="upper left", frameon=True)
+    style_axes(ax)
+    ax.legend(fontsize=8.2, loc="upper left", frameon=True, edgecolor=CORPUS_PALETTE["grid"])
 
     # Panel C: Conservation, Geometry, Distance-Matched & Full-NSS Controls
     ax = axes[1, 0]
@@ -1184,44 +1241,54 @@ def run_step_035():
     lo_errs = [diff_z_obs - equal_dist_z_test["outer_ge10k"]["ci95"][0], rad_res["observed"] - rad_res["ci95"][0], tan_res["observed"] - tan_res["ci95"][0], th_br["observed"] - th_br["ci95"][0], nss_sub["rms_ratio"] - nss_sub["ci95"][0]]
     hi_errs = [equal_dist_z_test["outer_ge10k"]["ci95"][1] - diff_z_obs, rad_res["ci95"][1] - rad_res["observed"], tan_res["ci95"][1] - tan_res["observed"], th_br["ci95"][1] - th_br["observed"], nss_sub["ci95"][1] - nss_sub["rms_ratio"]]
     xpos = np.arange(len(cats))
-    ax.bar(xpos, obs_vals, width=0.52, color=["#c53030", "#2f855a", "#2f855a", "#805ad5", "#b7791f"], alpha=0.84)
-    ax.errorbar(xpos, obs_vals, yerr=[lo_errs, hi_errs], fmt="none", ecolor="black", capsize=4, lw=1.5)
+    bar_colors_c = [CORPUS_PALETTE["crimson"], CORPUS_PALETTE["teal"], CORPUS_PALETTE["teal"], CORPUS_PALETTE["indigo"], CORPUS_PALETTE["amber"]]
+    ax.bar(xpos, obs_vals, width=0.52, color=bar_colors_c, alpha=0.86, edgecolor=CORPUS_PALETTE["navy"], linewidth=0.6)
+    ax.errorbar(xpos, obs_vals, yerr=[lo_errs, hi_errs], fmt="none", ecolor=CORPUS_PALETTE["navy"], capsize=4, lw=1.5)
     mond_z_p = equal_dist_z_test["outer_ge10k"]["mond_efe_rar_predicted_diff"]
     tep_z_p = equal_dist_z_test["outer_ge10k"]["tep_3d_p50_predicted_diff"]
-    ax.scatter([0], [mond_z_p], marker="v", s=95, color="#1f77b4", zorder=12, label=f"MOND+EFE $|Z|$ prediction (${mond_z_p:+.3f}$)")
-    ax.scatter([0], [tep_z_p], marker="*", s=140, color="gold", edgecolor="black", zorder=12, label=f"3D-Galactic TEP $|Z|$ prediction (${tep_z_p:+.3f}$)")
-    ax.axhline(0.0, color="black", lw=1.0)
+    ax.scatter([0], [mond_z_p], marker="v", s=95, color=CORPUS_PALETTE["blue"], edgecolor="white", linewidth=0.6, zorder=12, label=f"MOND+EFE $|Z|$ prediction (${mond_z_p:+.3f}$)")
+    ax.scatter([0], [tep_z_p], marker="*", s=160, color="#fbbf24", edgecolor=CORPUS_PALETTE["navy"], linewidth=0.7, zorder=12, label=f"3D-Galactic TEP $|Z|$ prediction (${tep_z_p:+.3f}$)")
+    ax.axhline(0.0, color=CORPUS_PALETTE["navy"], lw=1.0)
+    ax.axvline(0.5, color=CORPUS_PALETTE["slate"], ls="--", lw=1.0, alpha=0.65)
     ax.set_xticks(xpos)
     ax.set_xticklabels(cats, fontsize=8.4)
     ax.set_ylabel("Measured Fractional Excess / $\\Delta$ RMS")
-    ax.set_ylim(-0.045, 0.365)
-    ax.set_title("(c) Conservation, Geometry, NSS Veto, & $|Z|$ Controls")
-    ax.grid(True, axis="y", alpha=0.25)
-    ax.legend(fontsize=8.0, loc="upper left", frameon=True)
+    ax.set_ylim(-0.045, 0.39)
+    ax.set_title("(c) Conservation, Geometry, NSS Veto, & $|Z|$ Controls", pad=8, fontweight="bold")
+    style_axes(ax, grid_axis="y")
+    ax.legend(fontsize=8.0, loc="upper left", frameon=True, edgecolor=CORPUS_PALETTE["grid"])
 
     # Panel D: Strictly Non-Overlapping 9-Bin Joint AIC/chi2 Comparison
     ax = axes[1, 1]
     m_keys = ["newton_thermal", "mond_efe_standard", "mond_efe_rar", "tep_constant_u0_0p35", "tep_3d_galactic_p50", "tep_3d_galactic_p67"]
     m_labels = ["Newtonian\nGravity ($k=0$)", "MOND+EFE\nStandard ($k=0$)", "MOND+EFE\nRAR ($k=0$)", "Constant-$u_0$\nTEP ($k=1$)", "3D-Galactic\nTEP $p=1/2$ ($k=1$)", "3D-Galactic\nTEP $p=2/3$ ($k=2$)"]
     aic_vals = [joint_9dof[k]["aic"] for k in m_keys]
-    colors_d = ["#4a5568", "#2b6cb0", "#3182ce", "#dd6b20", "#c53030", "#9b2c2c"]
-    bars = ax.barh(np.arange(len(m_keys)), aic_vals, color=colors_d, alpha=0.88)
+    colors_d = [CORPUS_PALETTE["slate"], CORPUS_PALETTE["sky"], CORPUS_PALETTE["blue"], CORPUS_PALETTE["amber"], CORPUS_PALETTE["crimson"], CORPUS_PALETTE["crimson_dark"]]
+    bars = ax.barh(np.arange(len(m_keys)), aic_vals, color=colors_d, alpha=0.88, edgecolor=CORPUS_PALETTE["navy"], linewidth=0.6)
     for idx_b, (bar, val) in enumerate(zip(bars, aic_vals)):
         mk = m_keys[idx_b]
         c2v = joint_9dof[mk]["chi2_total_9bin"]
         pv = joint_9dof[mk]["p_value"]
-        ax.text(val + 0.8, bar.get_y() + bar.get_height() / 2.0, f"$\\mathrm{{AIC}}={val:.1f}$ ($\\chi^2={c2v:.1f}$, $p={pv:.2g}$)", va="center", fontsize=8.0)
+        if pv < 1e-3:
+            exp_p = int(np.floor(np.log10(pv)))
+            mant_p = pv / (10.0 ** exp_p)
+            p_str = f"{mant_p:.1f} \\times 10^{{{exp_p}}}"
+        elif pv < 0.01:
+            p_str = f"{pv:.4f}"
+        else:
+            p_str = f"{pv:.3f}"
+        ax.text(val + 0.8, bar.get_y() + bar.get_height() / 2.0, f"$\\mathrm{{AIC}}={val:.2f}$ ($\\chi^2={c2v:.2f}$, $p={p_str}$)", va="center", fontsize=7.8, color=CORPUS_PALETTE["navy"])
     ax.set_yticks(np.arange(len(m_keys)))
     ax.set_yticklabels(m_labels, fontsize=8.5)
     ax.invert_yaxis()
     ax.set_xlabel("Strictly Non-Overlapping 9-Bin Gaia DR4 AIC ($g_N$ 6-bin + Disjoint Env 3-bin)")
-    ax.set_title("(d) Disjoint Joint Model Comparison (Full Covariance)")
-    ax.set_xlim(0, max(aic_vals) * 1.72)
-    ax.grid(True, axis="x", alpha=0.25)
+    ax.set_title("(d) Disjoint Joint Model Comparison (Full Covariance)", pad=8, fontweight="bold")
+    ax.set_xlim(0, max(aic_vals) * 1.92)
+    style_axes(ax, grid_axis="x")
 
-    plt.tight_layout()
+    plt.tight_layout(pad=1.6)
     fig_path = PROJECT_ROOT / "results" / "figures" / "step_035_multimodel_dr4_validation.png"
-    fig.savefig(fig_path, bbox_inches="tight")
+    fig.savefig(fig_path, dpi=300, bbox_inches="tight")
     plt.close(fig)
     print_status(f"Saved validation figure to {fig_path}", "SUCCESS")
 

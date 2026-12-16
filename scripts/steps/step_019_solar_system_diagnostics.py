@@ -47,74 +47,78 @@ def main():
     diagnostics = {"figures_generated": []}
 
     if sso_csv.exists() and sso_json.exists():
+        from scripts.utils.style import set_pub_style, CORPUS_PALETTE, style_axes
+        set_pub_style(scale=1.0, dpi=300)
+
         df = pd.read_csv(sso_csv)
         s16 = json.loads(sso_json.read_text(encoding="utf-8"))
 
         curve_csv = out_dir / "step_016_tep_solar_screening_curve.csv"
         has_curve = curve_csv.exists()
         ncols = 3 if has_curve else 2
-        fig, axes = plt.subplots(1, ncols, figsize=(15.4 if has_curve else 11.2, 4.6))
+        fig, axes = plt.subplots(1, ncols, figsize=(14.4 if has_curve else 10.6, 5.2), dpi=300)
         ax = axes[0]
         radial = pd.DataFrame(s16["radial_profile"])
-        ax.scatter(df["a_au"], df["al_rms_excess_ratio"], s=10, alpha=0.25, color="#6c757d", label="Individual DR4 SSOs")
-        ax.plot(radial["median_a_au"], radial["median_g_detrended_ratio"], "o-", color="#b2182b", linewidth=2.0, markersize=7, label="Radial bin median")
-        ax.axhline(1.0, color="black", linestyle="--", linewidth=0.9, alpha=0.6)
-        # Highlight Sedna and Eris
-        for mp_num, name, color in [(90377, "Sedna", "#1f77b4"), (136199, "Eris", "#2ca02c")]:
-            hit = df[df["number_mp"] == mp_num]
+        ax.scatter(df["a_au"], df["al_rms_excess_ratio"], s=11, alpha=0.28, color="#94a3b8", label="Individual DR4 SSOs")
+        ax.plot(radial["median_a_au"], radial["median_g_detrended_ratio"], "o-", color=CORPUS_PALETTE["crimson"], linewidth=2.2, markersize=7.0, label="Radial bin median")
+        ax.axhline(1.0, color=CORPUS_PALETTE["navy"], linestyle="--", linewidth=0.9, alpha=0.65)
+        for mp_num, name, color in [(136472, "Makemake", CORPUS_PALETTE["navy"]), (136199, "Eris", CORPUS_PALETTE["blue"])]:
+            hit = df[(df["number_mp"] == mp_num) & df["al_rms_excess_ratio"].notna()]
             if len(hit):
                 h = hit.iloc[0]
-                ax.scatter([h["a_au"]], [h["al_rms_excess_ratio"]], s=65, color=color, edgecolor="black", zorder=5, label=f"{name} (r={h['r_au']:.0f} AU)")
+                ax.scatter([h["a_au"]], [h["al_rms_excess_ratio"]], s=72, color=color, edgecolor="white", linewidth=0.8, zorder=5, label=f"{name} ($r={h['r_au']:.0f}$ AU)")
         ax.set_xscale("log")
         ax.set_yscale("log")
         ax.set_xlabel("Semi-major axis $a$ (AU)")
-        ax.set_ylabel("G-detrended AL orbital residual ratio")
-        ax.set_title("(a) Gaia DR4 Radial Screened-Regime Profile")
-        ax.legend(frameon=False, fontsize=7.5)
-        ax.grid(alpha=0.2)
+        ax.set_ylabel("$G$-detrended AL orbital residual ratio")
+        ax.set_title("(a) Gaia DR4 Radial Screened-Regime Profile", pad=8, fontweight="bold")
+        ax.legend(frameon=True, edgecolor=CORPUS_PALETTE["grid"], facecolor="white", framealpha=0.95, fontsize=8.2, loc="upper right")
+        style_axes(ax)
 
         ax = axes[1]
         outer = df[df["a_au"] >= 10.0].copy()
         in_cap = outer[outer["in_tep9_pos_cap"]]
         out_cap = outer[~outer["in_tep9_pos_cap"]]
-        ax.scatter(out_cap["theta_pos_tep9_deg"], out_cap["al_rms_excess_ratio"], s=18, alpha=0.55, color="#1f77b4", label=f"Out of TEP-9 cap (n={len(out_cap)})")
-        ax.scatter(in_cap["theta_pos_tep9_deg"], in_cap["al_rms_excess_ratio"], s=24, alpha=0.75, color="#d62728", label=f"Inside TEP-9 60° cap (n={len(in_cap)})")
-        ax.axvline(60.0, color="black", linestyle=":", linewidth=1.0, label="TEP-9 60° boundary")
-        ax.axhline(1.0, color="black", linestyle="--", linewidth=0.9, alpha=0.6)
+        ax.scatter(out_cap["theta_pos_tep9_deg"], out_cap["al_rms_excess_ratio"], s=22, alpha=0.65, color=CORPUS_PALETTE["blue"], label=f"Out of TEP-9 cap ($n={len(out_cap)}$)")
+        ax.scatter(in_cap["theta_pos_tep9_deg"], in_cap["al_rms_excess_ratio"], s=28, alpha=0.82, color=CORPUS_PALETTE["crimson"], label=f"Inside TEP-9 $60^\\circ$ cap ($n={len(in_cap)}$)")
+        ax.axvline(60.0, color=CORPUS_PALETTE["navy"], linestyle=":", linewidth=1.2, label="TEP-9 $60^\\circ$ boundary")
+        ax.axhline(1.0, color=CORPUS_PALETTE["navy"], linestyle="--", linewidth=0.9, alpha=0.65)
         ax.set_yscale("log")
+        ax.set_ylim(0.48, 2.95)
         ax.set_xlabel(r"Angular separation from TEP-9 axis $\theta_{\rm TEP9}$ (deg)")
-        ax.set_ylabel("G-detrended AL orbital residual ratio")
-        ax.set_title(r"(b) Outer SSOs ($a \geq 10$ AU) vs. TEP-9 Axis")
-        ax.legend(frameon=False, fontsize=7.5)
-        ax.grid(alpha=0.2)
+        ax.set_ylabel("$G$-detrended AL orbital residual ratio")
+        ax.set_title(r"(b) Outer SSOs ($a \geq 10$ AU) vs. TEP-9 Axis", pad=8, fontweight="bold")
+        ax.legend(frameon=True, edgecolor=CORPUS_PALETTE["grid"], facecolor="white", framealpha=0.95, fontsize=8.2, loc="upper right")
+        style_axes(ax)
 
         if has_curve:
             ax = axes[2]
             cdf = pd.read_csv(curve_csv)
-            ax.plot(cdf["r_au"], cdf["a_pde_resolved_m_s2"], color="#1b7837", lw=2.6, label=r"Solved TEP PDE ($r \geq 835$ AU)")
-            ax.plot(cdf["r_au"], cdf["a_tep_exp_core_m_s2"], color="#2ca02c", ls="--", lw=1.9, label="Continuous TEP core suppression")
-            ax.plot(cdf["r_au"], cdf["a_naive_n2_extrap_m_s2"], color="#999999", ls="-.", lw=1.4, label=r"Unscreened $n=2$ floor (excluded $>50\times$)")
+            ax.plot(cdf["r_au"], cdf["a_pde_resolved_m_s2"], color=CORPUS_PALETTE["navy"], lw=2.6, label=r"TEP PDE ($r \geq 835$ AU)")
+            ax.plot(cdf["r_au"], cdf["a_tep_exp_core_m_s2"], color=CORPUS_PALETTE["blue"], ls="--", lw=2.0, label="TEP core suppression")
+            ax.plot(cdf["r_au"], cdf["a_naive_n2_extrap_m_s2"], color=CORPUS_PALETTE["slate"], ls="-.", lw=1.6, label=r"Naive $n=2$ (excl. $204\times$)")
             ax.errorbar(
                 radial["median_r_au"], radial["median_abs_anom_accel_m_s2"],
                 yerr=0.35 * radial["median_abs_anom_accel_m_s2"], uplims=True,
-                fmt="v", color="#b2182b", ms=6.5, lw=1.4, zorder=6, label="Gaia DR4 66-mo upper bounds"
+                fmt="v", color=CORPUS_PALETTE["crimson"], ms=7.0, lw=1.5, zorder=6, label="Gaia DR4 upper bounds"
             )
-            ax.scatter([9.5], [1.0e-14], marker="v", s=55, color="#1f77b4", zorder=6, label=r"Cassini Saturn ($\sim 10^{-14}$)")
-            ax.axvspan(250.0, 1500.0, color="#ff7f0e", alpha=0.12, label="TEP-9 / Rubin-LSST window")
-            ax.axvline(4175.0, color="#1b7837", ls=":", lw=1.0, alpha=0.7, label=r"$r_*(M_\odot)=4{,}175$ AU")
+            ax.scatter([9.5], [1.0e-14], marker="v", s=65, color=CORPUS_PALETTE["blue"], zorder=6, label=r"Cassini ($\sim 10^{-14}$)")
+            ax.axvspan(250.0, 1500.0, color=CORPUS_PALETTE["amber"], alpha=0.13, label="TEP-9 / LSST window")
+            ax.axvline(4175.0, color=CORPUS_PALETTE["navy"], ls=":", lw=1.2, alpha=0.70, label=r"$r_*(M_\odot)=4{,}175$ AU")
             ax.set_xscale("log")
             ax.set_yscale("log")
             ax.set_xlim(1.5, 11000.0)
             ax.set_ylim(1e-18, 1e-8)
             ax.set_xlabel("Heliocentric distance $r$ (AU)")
             ax.set_ylabel(r"Anomalous acceleration $|a_{\rm anom}|$ ($\mathrm{m\,s^{-2}}$)")
-            ax.set_title("(c) Cross-Scale Solar Screening Verification")
-            ax.legend(frameon=True, fontsize=6.5, loc="lower right")
-            ax.grid(alpha=0.2)
+            ax.set_title("(c) Cross-Scale Solar Screening Verification", pad=8, fontweight="bold")
+            ax.legend(frameon=True, edgecolor=CORPUS_PALETTE["grid"], facecolor="white", framealpha=0.95,
+                      fontsize=7.8, loc="lower left", borderpad=0.35, handlelength=1.8, labelspacing=0.32)
+            style_axes(ax)
 
-        fig.tight_layout()
+        fig.tight_layout(pad=1.5)
         fig_path = fig_dir / "step_016_solar_system_screening.png"
-        fig.savefig(fig_path, dpi=180)
+        fig.savefig(fig_path, dpi=300, bbox_inches="tight")
         plt.close(fig)
         diagnostics["figures_generated"].append(fig_path.name)
         diagnostics["solar_system_n_objects"] = int(len(df))
