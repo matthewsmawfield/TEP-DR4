@@ -15,7 +15,10 @@
             <code>nss_non_linear_spectro</code>, and <code>nss_resolved_pair</code>), the multi-model
             acceleration-domain and conservation validation (Step 035, 2,798 RV-confirmed
             <code>mass_flame_spec</code> binaries with exact 3D perspective subtraction and strictly
-            deduplicated cross-channel covariance), the live 66-month extragalactic QSO proper-motion census
+            deduplicated cross-channel covariance), the deep FLAME-mass expansion and partner-matched five-channel
+            66-month multiplicity/SB2 audit (Step 036, 4,354 RV-confirmed binaries; 3,973 five-channel-vetoed, joined with
+            <code>gaiadr4.ap_xp</code>, <code>gaiadr4.nss_resolved_pair</code>, <code>gaiadr4.rvs_two_body_orbit</code>, and
+            <code>gaiadr4.all_source_rvs</code>), the live 66-month extragalactic QSO proper-motion census
             and DPAC selection audit (Step 034, 1,884 clean bright QSOs and 1,966,371 <code>vari_agn</code>
             sources), and the live Solar System and exoplanet screening
             pipelines (Block III Steps 015–019, covering 276,921 fitted SSOs, 194,141 per-transit residuals, and
@@ -143,10 +146,24 @@ TEP-DR4/
                 <td>2 December 2026</td>
                 <td><a href="https://www.cosmos.esa.int/web/gaia/dr4">DR4 RVS APs</a></td>
             </tr>
+            <tr>
+                <td>XP FLAME masses &amp; evolutionary stages</td>
+                <td>ESA/Gaia/DPAC (<code>gaiadr4.ap_xp</code>)</td>
+                <td>Gaia Archive ADQL (Step 036)</td>
+                <td>2 December 2026</td>
+                <td><a href="https://www.cosmos.esa.int/web/gaia/dr4">DR4 XP APs</a></td>
+            </tr>
+            <tr>
+                <td>RVS two-body orbits &amp; SB2 flags</td>
+                <td>ESA/Gaia/DPAC (<code>gaiadr4.rvs_two_body_orbit</code>, <code>gaiadr4.all_source_rvs</code>)</td>
+                <td>Gaia Archive ADQL (Step 036)</td>
+                <td>2 December 2026</td>
+                <td><a href="https://www.cosmos.esa.int/web/gaia/dr4">DR4 RVS &amp; NSS</a></td>
+            </tr>
         </tbody>
     </table>
     <p>
-        <strong>Note:</strong> The pipeline downloads real Gaia DR4 archive tables automatically via IVOA TAP/ADQL queries during Steps 000, 015, 017, 033, and 034, caching parquet files locally under <code>data/raw/</code> and <code>data/processed/</code> for deterministic offline reruns.
+        <strong>Note:</strong> The pipeline downloads real Gaia DR4 archive tables automatically via IVOA TAP/ADQL queries during Steps 000, 015, 017, 033, 034, 035, and 036, caching parquet files locally under <code>data/raw/</code> and <code>data/processed/</code> for deterministic offline reruns.
     </p>
 
     <h4>DR4 Prerelease Validation</h4>
@@ -196,7 +213,7 @@ npm run build:markdown --prefix site
 <pre>
 python scripts/steps/run_all_steps.py --block ingestion              # Block 0: Data ingestion
 python scripts/steps/run_all_steps.py --block widebinary             # Block I: Wide-binary screening
-python scripts/steps/run_all_steps.py --block stratified_validation  # Block Ib: Stratified & expanded DR4 validation (Steps 026-035)
+python scripts/steps/run_all_steps.py --block stratified_validation  # Block Ib: Stratified & expanded DR4 validation (Steps 026-036)
 python scripts/steps/run_all_steps.py --block epoch                  # Block II: Epoch astrometry & QSO census (Steps 010-014, 034)
 python scripts/steps/run_all_steps.py --block solarsystem            # Block III: Solar-system + exoplanet
 python scripts/steps/run_all_steps.py --block hardening              # Block IV: Hardening + synthesis

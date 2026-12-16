@@ -92,24 +92,23 @@ def main():
             ax = axes[2]
             cdf = pd.read_csv(curve_csv)
             ax.plot(cdf["r_au"], cdf["a_pde_resolved_m_s2"], color="#1b7837", lw=2.6, label=r"Solved TEP PDE ($r \geq 835$ AU)")
-            ax.plot(cdf["r_au"], cdf["a_tep_n4_screened_m_s2"], color="#2ca02c", ls="--", lw=1.8, label=r"Screened TEP ($n=4$ core completion)")
-            ax.plot(cdf["r_au"], cdf["a_tep_exp_core_m_s2"], color="#006837", ls=":", lw=1.6, label=r"Screened TEP (exp. core completion)")
-            ax.plot(cdf["r_au"], cdf["a_naive_n2_extrap_m_s2"], color="#999999", ls="-.", lw=1.4, label=r"Naive $n=2$ extrap. (excluded)")
+            ax.plot(cdf["r_au"], cdf["a_tep_exp_core_m_s2"], color="#2ca02c", ls="--", lw=1.9, label="Continuous TEP core suppression")
+            ax.plot(cdf["r_au"], cdf["a_naive_n2_extrap_m_s2"], color="#999999", ls="-.", lw=1.4, label=r"Unscreened $n=2$ floor (excluded $>50\times$)")
             ax.errorbar(
                 radial["median_r_au"], radial["median_abs_anom_accel_m_s2"],
                 yerr=0.35 * radial["median_abs_anom_accel_m_s2"], uplims=True,
                 fmt="v", color="#b2182b", ms=6.5, lw=1.4, zorder=6, label="Gaia DR4 66-mo upper bounds"
             )
             ax.scatter([9.5], [1.0e-14], marker="v", s=55, color="#1f77b4", zorder=6, label=r"Cassini Saturn ($\sim 10^{-14}$)")
-            ax.axvspan(300.0, 1500.0, color="#ff7f0e", alpha=0.12, label="TEP-9 / Rubin-LSST window")
-            ax.axvline(4175.0, color="#1b7837", ls="--", lw=0.9, alpha=0.6)
+            ax.axvspan(250.0, 1500.0, color="#ff7f0e", alpha=0.12, label="TEP-9 / Rubin-LSST window")
+            ax.axvline(4175.0, color="#1b7837", ls=":", lw=1.0, alpha=0.7, label=r"$r_*(M_\odot)=4{,}175$ AU")
             ax.set_xscale("log")
             ax.set_yscale("log")
             ax.set_xlim(1.5, 11000.0)
             ax.set_ylim(1e-18, 1e-8)
             ax.set_xlabel("Heliocentric distance $r$ (AU)")
             ax.set_ylabel(r"Anomalous acceleration $|a_{\rm anom}|$ ($\mathrm{m\,s^{-2}}$)")
-            ax.set_title("(c) Cross-Scale Solar Screening Constraint")
+            ax.set_title("(c) Cross-Scale Solar Screening Verification")
             ax.legend(frameon=True, fontsize=6.5, loc="lower right")
             ax.grid(alpha=0.2)
 

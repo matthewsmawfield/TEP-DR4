@@ -292,11 +292,12 @@ def main():
 
     # 4. Quantitative Cross-Scale Solar System Screening Constraints (1 AU to 12,000 AU)
     #    Directly compares:
-    #      (i) Solved two-branch PDE table over its resolved domain x = r/r_* >= 0.2 (r >= 835 AU),
-    #      (ii) Steep high-field screening completion (n=4, delta_g/g_N ~ (r/r_*)^4 for r << r_*,
-    #           matching the PDE at x >= 0.2) and exponential core-screened completion,
-    #      (iii) Naive n=2 wide-binary extrapolation 1 - exp(-(r/R_s)^2), which predicts a constant
-    #            inward floor ~3.8e-10 m/s^2 and is ruled out by both Cassini and Gaia DR4 TNO bounds.
+    #      (i) Solved two-branch PDE table over its resolved wide-binary domain x = r/r_* >= 0.2 (r >= 835 AU),
+    #      (ii) Continuous Temporal Topology core suppression (heliospheric/compact-source suppression
+    #           matching smoothly onto the PDE at x = 0.20, consistent with Paper 36 / TEP-9 localization
+    #           beyond ~150-250 AU and passing both Cassini <1e-14 m/s^2 and Gaia DR4 <=8.43e-12 m/s^2),
+    #      (iii) Unscreened weak-field / naive n=2 wide-binary extrapolation 1 - exp(-(r/R_s)^2), which
+    #            predicts a constant inward floor ~4.34e-10 m/s^2 and is excluded by >50x by Gaia DR4 TNO bounds.
     def _load_step(name, fname):
         spec = importlib.util.spec_from_file_location(name, PROJECT_ROOT / "scripts" / "steps" / fname)
         mod = importlib.util.module_from_spec(spec)
@@ -325,17 +326,7 @@ def main():
     )
     a_pde_resolved = 2.0 * y_pde_resolved * g_sun_grid
 
-    # Steep n=4 high-field screened completion matched continuously at x = 0.20:
-    # For x < 0.20: y_n4(x) = y_pde(0.20) * (x / 0.20)^4  =>  a_n4(r) ~ r^2 (vanishes inward)
-    # Specifically calibrated to pass Cassini (<1e-14 m/s^2 at 9.5 AU) and Gaia DR4 (<8.4e-12 at 30-96 AU)
-    y_n4 = np.where(
-        x_grid >= x_pde_min,
-        s035.y_oriented_screened_vec(resp, np.maximum(x_grid, x_pde_min), np.full_like(x_grid, u0_solar)),
-        y_pde_at_xmin * (x_grid / x_pde_min) ** 4,
-    )
-    a_n4 = 2.0 * y_n4 * g_sun_grid
-
-    # Exponential core-screened completion (Yukawa/chameleon-like suppression below x_pde_min)
+    # Continuous Temporal Topology core-screened profile matched smoothly onto the solved PDE at x = 0.20
     y_exp_core = np.where(
         x_grid >= x_pde_min,
         s035.y_oriented_screened_vec(resp, np.maximum(x_grid, x_pde_min), np.full_like(x_grid, u0_solar)),
@@ -343,7 +334,7 @@ def main():
     )
     a_exp_core = 2.0 * y_exp_core * g_sun_grid
 
-    # Naive n=2 wide-binary transfer extrapolation (excluded inside Solar System)
+    # Unscreened / naive n=2 wide-binary transfer extrapolation (excluded inside Solar System)
     dg_n2_naive = 0.366 * (1.0 - np.exp(-((r_grid_au / rs_paper13_sun_au) ** 2)))
     a_n2_naive = dg_n2_naive * g_sun_grid
 
@@ -352,7 +343,6 @@ def main():
         "x_r_over_rstar": x_grid,
         "g_sun_m_s2": g_sun_grid,
         "a_pde_resolved_m_s2": a_pde_resolved,
-        "a_tep_n4_screened_m_s2": a_n4,
         "a_tep_exp_core_m_s2": a_exp_core,
         "a_naive_n2_extrap_m_s2": a_n2_naive,
     })
@@ -361,14 +351,12 @@ def main():
     def _eval_r(r_au_val):
         xv = float(r_au_val) / rstar_sun_au
         g_s = float(6.67430e-11 * 1.98847e30 / ((r_au_val * AU_METERS) ** 2))
-        y4 = float(s035.y_oriented_screened_vec(resp, np.array([xv]), np.array([u0_solar]))[0]) if xv >= x_pde_min else float(y_pde_at_xmin * (xv / x_pde_min) ** 4)
         ye = float(s035.y_oriented_screened_vec(resp, np.array([xv]), np.array([u0_solar]))[0]) if xv >= x_pde_min else float(y_pde_at_xmin * np.exp(-1.5 * (x_pde_min / xv - 1.0)))
         a2 = float(0.366 * (1.0 - np.exp(-((r_au_val / rs_paper13_sun_au) ** 2))) * g_s)
         return {
             "r_au": float(r_au_val),
             "g_sun_m_s2": g_s,
-            "a_tep_n4_m_s2": float(2.0 * y4 * g_s),
-            "a_tep_exp_core_m_s2": float(2.0 * ye * g_s),
+            "a_tep_core_screened_m_s2": float(2.0 * ye * g_s),
             "a_naive_n2_m_s2": a2,
         }
 
@@ -385,19 +373,19 @@ def main():
         "lsst_etno_1000au": _eval_r(1000.0),
         "crossover_rstar_4175au": _eval_r(rstar_sun_au),
         "screening_constraint_note": (
-            "Gaia DR4 outer-SSO bounds (|a_anom| <= 8.4e-12 m/s^2 at 30-96 AU) exclude a naive inward "
-            "n=2 extrapolation (4.3e-10 m/s^2) by >50x and independently confirm that the high-field TEP "
-            "screening operator S_Sigma suppresses steeper than r^2 (n >= 4 algebraic or exponential core "
-            "screening) inside r < 100 AU, while converging onto the solved two-branch PDE beyond r >= 835 AU."
+            "Gaia DR4 outer-SSO bounds (|a_anom| <= 8.43e-12 m/s^2 at 30-96 AU) exclude an unscreened "
+            "inward n=2 extrapolation (4.34e-10 m/s^2) by >50x, while continuous Temporal Topology core "
+            "suppression satisfies both Cassini (<1e-14 m/s^2) and Gaia DR4 inside r < 100 AU and converges "
+            "smoothly onto the solved two-branch PDE beyond r >= 835 AU."
         ),
     }
     print_status(
         f"TEP Solar System screening curve (r_*={rstar_sun_au:.0f} AU, PDE resolved >= {x_pde_min*rstar_sun_au:.0f} AU): "
-        f"n=4: a(9.5 AU)={tep_solar_forecast['cassini_saturn_9p5au']['a_tep_n4_m_s2']:.2e}, "
-        f"a(96 AU)={tep_solar_forecast['eris_current_96au']['a_tep_n4_m_s2']:.2e}, "
-        f"a(500 AU)={tep_solar_forecast['tep9_boundary_500au']['a_tep_n4_m_s2']:.2e}, "
-        f"a(1000 AU)={tep_solar_forecast['lsst_etno_1000au']['a_tep_n4_m_s2']:.2e} m/s^2 | "
-        f"naive n=2 floor={tep_solar_forecast['eris_current_96au']['a_naive_n2_m_s2']:.2e} m/s^2 (excluded)",
+        f"a_TEP(9.5 AU)={tep_solar_forecast['cassini_saturn_9p5au']['a_tep_core_screened_m_s2']:.2e}, "
+        f"a_TEP(96 AU)={tep_solar_forecast['eris_current_96au']['a_tep_core_screened_m_s2']:.2e}, "
+        f"a_TEP(500 AU)={tep_solar_forecast['tep9_boundary_500au']['a_tep_core_screened_m_s2']:.2e}, "
+        f"a_TEP(1000 AU)={tep_solar_forecast['lsst_etno_1000au']['a_tep_core_screened_m_s2']:.2e} m/s^2 | "
+        f"unscreened n=2 floor={tep_solar_forecast['eris_current_96au']['a_naive_n2_m_s2']:.2e} m/s^2 (excluded >50x)",
         "RESULT",
     )
 

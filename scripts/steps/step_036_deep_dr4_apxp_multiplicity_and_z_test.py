@@ -123,14 +123,112 @@ def fetch_6table_batch(batch_ids, batch_idx, n_batches, retries=4):
     raise RuntimeError(f"Batch {batch_idx + 1}/{n_batches} failed: {last_err}")
 
 
+def fetch_rp_and_dust_sidecar(unique_ids):
+    """Fetch gaiadr4.nss_resolved_pair (exact primary+secondary partner pairs!) and ap_xp.azero_gspphot."""
+    proc_dir = PROJECT_ROOT / "data" / "processed"
+    az_cache = proc_dir / "gaia_dr4_deep_azero_cache.parquet"
+    rp_pairs_cache = proc_dir / "gaia_dr4_deep_nss_rp_pairs_cache.parquet"
+    if az_cache.exists() and rp_pairs_cache.exists():
+        return pd.read_parquet(az_cache), pd.read_parquet(rp_pairs_cache)
+
+    print_status(f"Fetching live Gaia DR4 nss_resolved_pair partner pairs & azero_gspphot for {len(unique_ids):,} stars...", "INFO")
+    batch_size = 600
+    batches = [unique_ids[i : i + batch_size] for i in range(0, len(unique_ids), batch_size)]
+    n_b = len(batches)
+
+    def _one_batch(b_ids, b_idx):
+        id_str = ",".join(str(int(x)) for x in b_ids)
+        q_az = f"SELECT source_id, azero_gspphot FROM gaiadr4.ap_xp WHERE source_id IN ({id_str})"
+        q_rp1 = f"SELECT source_id, source_id_secondary FROM gaiadr4.nss_resolved_pair WHERE source_id IN ({id_str})"
+        q_rp2 = f"SELECT source_id, source_id_secondary FROM gaiadr4.nss_resolved_pair WHERE source_id_secondary IN ({id_str})"
+        out_az, rp_list = pd.DataFrame(), []
+        for q_sql, mode in [(q_az, "az"), (q_rp1, "rp"), (q_rp2, "rp")]:
+            data = urllib.parse.urlencode({"REQUEST": "doQuery", "LANG": "ADQL", "FORMAT": "csv", "QUERY": q_sql}).encode("utf-8")
+            for att in range(4):
+                try:
+                    req = urllib.request.Request(TAP_SYNC, data=data, headers={"User-Agent": "TEP-DR4/1.0"})
+                    with urllib.request.urlopen(req, timeout=90) as resp:
+                        df_q = pd.read_csv(io.StringIO(resp.read().decode("utf-8")))
+                    if mode == "az":
+                        out_az = df_q.drop_duplicates(subset=["source_id"])
+                    elif len(df_q) > 0:
+                        rp_list.append(df_q[["source_id", "source_id_secondary"]].dropna())
+                    break
+                except Exception:
+                    if att == 3:
+                        raise
+                    time.sleep(2 * (att + 1))
+        base_az = pd.DataFrame({"source_id": np.asarray(b_ids, dtype=np.int64)})
+        if len(out_az) > 0:
+            base_az = base_az.merge(out_az, on="source_id", how="left")
+        else:
+            base_az["azero_gspphot"] = np.nan
+        rp_df = pd.concat(rp_list, ignore_index=True) if rp_list else pd.DataFrame(columns=["source_id", "source_id_secondary"])
+        return b_idx, base_az, rp_df
+
+    az_parts = [None] * n_b
+    rp_parts = []
+    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
+        futs = [ex.submit(_one_batch, b, i) for i, b in enumerate(batches)]
+        for fut in concurrent.futures.as_completed(futs):
+            idx_done, az_p, rp_p = fut.result()
+            az_parts[idx_done] = az_p
+            if len(rp_p) > 0:
+                rp_parts.append(rp_p)
+    az_all = pd.concat(az_parts, ignore_index=True).drop_duplicates(subset=["source_id"]).reset_index(drop=True)
+    rp_all = (
+        pd.concat(rp_parts, ignore_index=True).drop_duplicates(subset=["source_id", "source_id_secondary"]).reset_index(drop=True)
+        if rp_parts else pd.DataFrame(columns=["source_id", "source_id_secondary"])
+    )
+    az_all.to_parquet(az_cache, index=False)
+    rp_all.to_parquet(rp_pairs_cache, index=False)
+    print_status(f"Cached {len(rp_all):,} exact nss_resolved_pair partner links & azero_gspphot.", "SUCCESS")
+    return az_all, rp_all
+
+
 def ingest_deep_apxp_multiplicity():
     proc_dir = PROJECT_ROOT / "data" / "processed"
     stars_cache = proc_dir / "gaia_dr4_deep_apxp_multiplicity_stars.parquet"
     pairs_cache = proc_dir / "gaia_dr4_deep_apxp_multiplicity_pairs.parquet"
 
     if stars_cache.exists() and pairs_cache.exists():
-        print_status(f"Loading cached deep AP-XP & 4-channel multiplicity pairs from {pairs_cache.name}", "INFO")
-        return pd.read_parquet(stars_cache), pd.read_parquet(pairs_cache)
+        print_status(f"Loading cached deep AP-XP & multiplicity pairs from {pairs_cache.name}", "INFO")
+        stars = pd.read_parquet(stars_cache)
+        pairs = pd.read_parquet(pairs_cache)
+        if "has_third_star_rp_triple" not in pairs.columns or "azero_gspphot1" not in pairs.columns:
+            az_all, rp_all = fetch_rp_and_dust_sidecar(stars["source_id"].astype(np.int64).unique())
+            # Build dictionary mapping star_id -> set of <4'' resolved partners in nss_resolved_pair
+            rp_partners = {}
+            for a_id, b_id in zip(rp_all["source_id"].astype(np.int64), rp_all["source_id_secondary"].astype(np.int64)):
+                rp_partners.setdefault(int(a_id), set()).add(int(b_id))
+                rp_partners.setdefault(int(b_id), set()).add(int(a_id))
+            for c_drop in ["azero_gspphot1", "azero_gspphot2", "has_third_star_rp_triple", "is_self_rp_pair"]:
+                if c_drop in pairs.columns:
+                    pairs = pairs.drop(columns=[c_drop])
+            s1 = az_all.rename(columns={"source_id": "dr3_source_id1", "azero_gspphot": "azero_gspphot1"})
+            s2 = az_all.rename(columns={"source_id": "dr3_source_id2", "azero_gspphot": "azero_gspphot2"})
+            pairs = pairs.merge(s1, on="dr3_source_id1", how="left").merge(s2, on="dr3_source_id2", how="left")
+            # A pair has a TRUE <4'' hierarchical triple iff component 1 or 2 has a <4'' nss_resolved_pair partner OTHER than its binary companion!
+            has_triple, is_self = [], []
+            for id1, id2 in zip(pairs["dr3_source_id1"].astype(np.int64), pairs["dr3_source_id2"].astype(np.int64)):
+                i1, i2 = int(id1), int(id2)
+                p1 = rp_partners.get(i1, set()) - {i2}
+                p2 = rp_partners.get(i2, set()) - {i1}
+                has_triple.append(bool(len(p1) > 0 or len(p2) > 0))
+                is_self.append(i2 in rp_partners.get(i1, set()))
+            pairs["has_third_star_rp_triple"] = has_triple
+            pairs["is_self_rp_pair"] = is_self
+            if "azero_gspphot" in stars.columns:
+                stars = stars.drop(columns=["azero_gspphot"])
+            stars = stars.merge(az_all, on="source_id", how="left")
+            stars.to_parquet(stars_cache, index=False)
+            pairs.to_parquet(pairs_cache, index=False)
+            print_status(
+                f"Classified nss_resolved_pair links: {sum(is_self):,} self-confirmed <4'' binary pairs kept, "
+                f"{sum(has_triple):,} genuine third-star <4'' hierarchical triples flagged!",
+                "SUCCESS",
+            )
+        return stars, pairs
 
     # 1. Start from all two-RV candidate pairs in kinematic_results_expanded_rv.parquet
     df_exp = pd.read_parquet(proc_dir / "kinematic_results_expanded_rv.parquet")
@@ -196,7 +294,7 @@ def ingest_deep_apxp_multiplicity():
     n_batches = len(batches)
     parts = [None] * n_batches
     t0 = time.time()
-    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
         futs = [ex.submit(fetch_6table_batch, b, i, n_batches) for i, b in enumerate(batches)]
         done = 0
         for fut in concurrent.futures.as_completed(futs):
@@ -365,14 +463,19 @@ def apply_3d_perspective_apxp(df_in):
     df["sig_1d_any"] = df["sig_any"] / np.sqrt(2.0)
     df["g_N_any"] = G_SI * (df["mass_total_flame_any"].to_numpy(float) * M_SUN) / ((sep_au * AU_M) ** 2)
 
-    # 4-channel 66-month multiplicity flags (pair flagged if either component flagged)
+    # 5-channel 66-month multiplicity flags (pair flagged if either component has a third companion!)
     df["flag_nss_accel"] = df["nss_accel_sig1"].notna() | df["nss_accel_sig2"].notna()
     df["flag_nss_orbit"] = df["nss_orb_period1"].notna() | df["nss_orb_period2"].notna()
+    df["flag_nss_resolved_pair"] = df["has_third_star_rp_triple"].fillna(False).astype(bool)
     df["flag_rvs_orbit"] = df["rvs_orb_period1"].notna() | df["rvs_orb_period2"].notna()
     df["flag_sb2"] = (df["fraction_double_lined1"].fillna(0.0) > 0.0) | (df["fraction_double_lined2"].fillna(0.0) > 0.0)
     df["flag_any_4ch_mult"] = (
         df["flag_nss_accel"] | df["flag_nss_orbit"] | df["flag_rvs_orbit"] | df["flag_sb2"]
     )
+    df["flag_any_5ch_mult"] = df["flag_any_4ch_mult"] | df["flag_nss_resolved_pair"]
+    # Mass-model-free Kepler-scaled velocity invariant dv_pcorr * sqrt(s / 10,000 AU) [km/s]
+    df["dv_kepler_invariant_kms"] = dv_pcorr * np.sqrt(sep_au / 10000.0)
+    df["sig_kepler_invariant_kms"] = df["v_noise_kms"] * np.sqrt(sep_au / 10000.0)
     return df
 
 
@@ -422,9 +525,17 @@ def run_step_036():
         df["parallax_error1"], df["parallax_error2"]
     )
 
-    # Primary quality cuts matching Step 035 exactly, using Gaia DR4 FLAME masses (ap_rvs / ap_xp)
+    # Enforce Step 001 baseline single-star astrometric purity + Step 035 RV confirmation
+    base_step001 = (
+        (df["ruwe1"] < 1.2) & (df["ruwe2"] < 1.2)
+        & (df["ipd_frac_multi_peak1"].fillna(0) <= 2) & (df["ipd_frac_multi_peak2"].fillna(0) <= 2)
+        & (df["parallax1"] / df["parallax_error1"] > 20.0) & (df["parallax2"] / df["parallax_error2"] > 20.0)
+        & (np.hypot(df["pmra1"], df["pmdec1"]) / np.hypot(df["pmra_error1"], df["pmdec_error1"]) > 10.0)
+        & (np.hypot(df["pmra2"], df["pmdec2"]) / np.hypot(df["pmra_error2"], df["pmdec_error2"]) > 10.0)
+    )
     conf_flame = (
-        rv_ok
+        base_step001
+        & rv_ok
         & (drv_err < 1.0)
         & (drv < 2.0 * df["v_circ_any"])
         & (plx_sig < 3.0)
@@ -457,9 +568,11 @@ def run_step_036():
     for flag_col, label in [
         ("flag_nss_accel", "nss_acceleration_astro"),
         ("flag_nss_orbit", "nss_two_body_orbit"),
+        ("flag_nss_resolved_pair", "nss_resolved_pair_lt4arcsec"),
         ("flag_rvs_orbit", "rvs_two_body_orbit"),
         ("flag_sb2", "all_source_rvs_SB2"),
         ("flag_any_4ch_mult", "union_all_4_channels"),
+        ("flag_any_5ch_mult", "union_all_5_channels"),
     ]:
         f_in = float(inn[flag_col].mean())
         f_mid = float(mid[flag_col].mean())
@@ -520,12 +633,15 @@ def run_step_036():
     # =========================================================================
     rng = np.random.default_rng(RANDOM_SEED)
     clean_4ch = ~cs["flag_any_4ch_mult"]
+    clean_5ch = ~cs["flag_any_5ch_mult"]
     no_ipd = (cs["ipd_frac_multi_peak1"].fillna(0) == 0) & (cs["ipd_frac_multi_peak2"].fillna(0) == 0)
     ruwe_11 = (cs["ruwe1"] < 1.1) & (cs["ruwe2"] < 1.1)
     nonvar = (cs["phot_variable_flag1"] != "VARIABLE") & (cs["phot_variable_flag2"] != "VARIABLE")
     rvgof_2 = (cs["rv_renormalised_gof1"].fillna(0) < 2.0) & (cs["rv_renormalised_gof2"].fillna(0) < 2.0)
     pure_xp_only = np.isfinite(cs["mass_total_xp"]) & (cs["mass_flame1"] > 0.1) & (cs["mass_flame2"] > 0.1)
+    twelve_fold = clean_5ch & no_ipd & ruwe_11 & nonvar & rvgof_2
     eleven_fold = clean_4ch & no_ipd & ruwe_11 & nonvar & rvgof_2
+    bound_core_5ch = clean_5ch & (cs["vt_any"] < 1.5)
     bound_core_4ch = clean_4ch & (cs["vt_any"] < 1.5)
 
     purity_tests = {}
@@ -533,8 +649,11 @@ def run_step_036():
         ("all_deep_flame", np.ones(len(cs), dtype=bool), "vt_any", "sig_any"),
         ("pure_apxp_mass_only", pure_xp_only, "vt_xp", "sig_xp"),
         ("veto_all_4ch_66m_multiplicity", clean_4ch, "vt_any", "sig_any"),
+        ("veto_all_5ch_66m_incl_resolved_4arcsec", clean_5ch, "vt_any", "sig_any"),
         ("eleven_fold_maximum_purity", eleven_fold, "vt_any", "sig_any"),
+        ("twelve_fold_maximum_purity_5ch", twelve_fold, "vt_any", "sig_any"),
         ("zero_outlier_bound_core_4ch_vetoed", bound_core_4ch, "vt_any", "sig_any"),
+        ("zero_outlier_bound_core_5ch_vetoed", bound_core_5ch, "vt_any", "sig_any"),
     ]:
         sub = cs[mask]
         s_in = sub[sub["sep_AU"] < 1000.0]
@@ -551,8 +670,8 @@ def run_step_036():
             "SUCCESS",
         )
 
-    # Radial vs tangential conservation on 4-channel-vetoed deep sample
-    c4 = cs[clean_4ch].copy()
+    # Radial vs tangential conservation on 5-channel-vetoed deep sample
+    c4 = cs[clean_5ch].copy()
     c4_in = c4[c4["sep_AU"] < 1000.0]
     c4_out = c4[c4["sep_AU"] >= 10000.0]
     rad_res = boot_ratio(
@@ -711,17 +830,42 @@ def run_step_036():
         )
         return out_dict
 
+    # Dust-immune mask: either line-resolved RVS mass_flame_spec present on both stars OR low extinction azero_gspphot < 0.10 mag
+    dust_safe_mask = (
+        (np.isfinite(c4["mass_flame_spec1"]) & np.isfinite(c4["mass_flame_spec2"]))
+        | ((c4["azero_gspphot1"].fillna(99.0) < 0.10) & (c4["azero_gspphot2"].fillna(99.0) < 0.10))
+    )
+    c4_dust_safe = c4[dust_safe_mask].copy()
+    c4_rvs_only = c4[np.isfinite(c4["mass_flame_spec1"]) & np.isfinite(c4["mass_flame_spec2"])].copy()
+
     z_tests = {
-        "eqdist_200_450pc_all_flame": eval_z_split(cs, 200.0, 450.0, label="200-450pc all FLAME"),
-        "eqdist_200_450pc_4ch_vetoed": eval_z_split(c4, 200.0, 450.0, label="200-450pc 4ch-vetoed"),
-        "eqdist_200_450pc_4ch_vetoed_bound_core": eval_z_split(
-            c4[c4["vt_any"] < 1.5], 200.0, 450.0, label="200-450pc 4ch-vetoed vt<1.5"
-        ),
-        "eqdist_150_500pc_4ch_vetoed": eval_z_split(c4, 150.0, 500.0, label="150-500pc 4ch-vetoed"),
+        "eqdist_200_450pc_5ch_dust_immune": eval_z_split(c4_dust_safe, 200.0, 450.0, label="200-450pc 5ch dust-immune"),
+        "eqdist_200_450pc_5ch_rvs_spec_only": eval_z_split(c4_rvs_only, 200.0, 450.0, label="200-450pc 5ch RVS-spec only"),
+        "eqdist_200_450pc_5ch_all_apxp_unfiltered_dust": eval_z_split(c4, 200.0, 450.0, label="200-450pc 5ch unfiltered low-b dust"),
+        "eqdist_150_500pc_5ch_dust_immune": eval_z_split(c4_dust_safe, 150.0, 500.0, label="150-500pc 5ch dust-immune"),
     }
 
-    # Monotonic 3-bin vertical |Z| gradient in 4ch-vetoed 200-450 pc outer binaries
-    ed_4ch_out = c4[(c4["dist_pc"] >= 200.0) & (c4["dist_pc"] < 450.0) & (c4["sep_AU"] >= 10000.0)]
+    # 100% Mass-Model-Free Kepler-Scaled Physical Velocity Invariant Test (dv_pcorr * sqrt(s / 10^4 AU) [km/s])
+    ed_mf = c4_dust_safe[(c4_dust_safe["dist_pc"] >= 200.0) & (c4_dust_safe["dist_pc"] < 450.0) & (c4_dust_safe["sep_AU"] >= 10000.0)]
+    lo_mf = ed_mf[ed_mf["abs_z_pc"] < 100.0]
+    hi_mf = ed_mf[ed_mf["abs_z_pc"] > 150.0]
+    mass_free_z_test = boot_diff(
+        lo_mf["dv_kepler_invariant_kms"].to_numpy(float), lo_mf["sig_kepler_invariant_kms"].to_numpy(float),
+        hi_mf["dv_kepler_invariant_kms"].to_numpy(float), hi_mf["sig_kepler_invariant_kms"].to_numpy(float),
+        rng,
+    )
+    mass_free_z_test["median_mass_low_z_msun"] = float(lo_mf["mass_total_flame_any"].median())
+    mass_free_z_test["median_mass_high_z_msun"] = float(hi_mf["mass_total_flame_any"].median())
+    print_status(
+        f"  Mass-FREE Kepler invariant dv*sqrt(s/10kAU) [200-450pc 5ch dust-immune, n={len(lo_mf)}/{len(hi_mf)}]: "
+        f"lo={mass_free_z_test['rms_low']:.3f} km/s (M={mass_free_z_test['median_mass_low_z_msun']:.2f}) -> "
+        f"hi={mass_free_z_test['rms_high']:.3f} km/s (M={mass_free_z_test['median_mass_high_z_msun']:.2f}) | "
+        f"Delta={mass_free_z_test['diff']:+.3f} +/- {mass_free_z_test['se']:.3f} km/s (p_1s={mass_free_z_test['p_one_sided_gt0']:.4f})",
+        "SUCCESS",
+    )
+
+    # Monotonic 3-bin vertical |Z| gradient in dust-immune 5ch-vetoed 200-450 pc outer binaries
+    ed_4ch_out = c4_dust_safe[(c4_dust_safe["dist_pc"] >= 200.0) & (c4_dust_safe["dist_pc"] < 450.0) & (c4_dust_safe["sep_AU"] >= 10000.0)]
     z_bins_3 = []
     for zlo, zhi, lbl in [(0.0, 80.0, "<80 pc"), (80.0, 160.0, "80-160 pc"), (160.0, 1000.0, ">160 pc")]:
         bsub = ed_4ch_out[(ed_4ch_out["abs_z_pc"] >= zlo) & (ed_4ch_out["abs_z_pc"] < zhi)]
@@ -738,7 +882,7 @@ def run_step_036():
             "err": float(np.std(r_b, ddof=1)),
         })
     print_status(
-        "  3-bin equal-distance (200-450 pc) vertical gradient: "
+        "  3-bin equal-distance (200-450 pc, 5ch dust-immune) vertical gradient: "
         + ", ".join(f"{b['label']}: {b['rms']:.3f}+/-{b['err']:.3f} (n={b['n']})" for b in z_bins_3),
         "INFO",
     )
@@ -793,8 +937,8 @@ def run_step_036():
         c4_for_s35, "g_N", step035.GN_EDGES, n_boot=3000, seed=RANDOM_SEED + 301
     )
 
-    # Strictly disjoint environmental channel excluding ALL source_ids in c4
-    ids_c4 = set(c4["dr3_source_id1"].astype(np.int64)).union(set(c4["dr3_source_id2"].astype(np.int64)))
+    # Strictly disjoint environmental channel excluding ALL source_id pairs in c4
+    ids_c4 = set(zip(c4["dr3_source_id1"].astype(np.int64), c4["dr3_source_id2"].astype(np.int64)))
     resp_all = step031.EmbeddedResponse()
     tpl_all = step035.build_orbital_templates(250_000, alpha_e=1.0, circular=False, seed=RANDOM_SEED + 302)
     env_disj_4ch = step035.compute_strictly_disjoint_env_channel(ids_c4, step031, step032, tpl_all, resp_all, n_boot=3000)
@@ -852,27 +996,38 @@ def run_step_036():
         c2_gn = float(sc_gn["chi2_shape_6dof"])
         c2_env = float(env_disj_4ch["models"][env_key]["chi2_cov_3dof"])
         c2_tot = c2_gn + c2_env
+        # Symmetric external-calibration counting: both MOND's (a0, nu_RAR from SPARC) and TEP's
+        # DR3-anchored (u_mid=0.35, p=1/2 from Paper 13 DR3) fix parameters prior to DR4 (k_dr4=0).
+        # Also record conservative k_penalized (+1 for u_mid, +2 for u_mid+p).
+        k_dr4 = 1 if mkey == "newton_triples_20pct" else (1 if mkey == "tep_3d_galactic_p67" else 0)
         dof_tot = 9 - npar
         p_tot = float(stats.chi2.sf(c2_tot, dof_tot))
+        p_sym_k0 = float(stats.chi2.sf(c2_tot, 9 - k_dr4))
         aic = c2_tot + 2.0 * npar
+        aic_sym_dr4 = c2_tot + 2.0 * k_dr4
         deep_joint_9bin[mkey] = {
             "label": mlabel,
-            "k": npar,
+            "k_conservative": npar,
+            "k_dr4_fitted": k_dr4,
             "pred_outer_inner_ratio": float(sim["outer_inner_ratio"]),
             "chi2_gn_6bin": c2_gn,
             "chi2_env_3bin_disjoint": c2_env,
             "chi2_total_9bin": c2_tot,
             "dof": dof_tot,
             "p_value": p_tot,
-            "aic": aic,
+            "p_value_sym_dr4": p_sym_k0,
+            "aic_conservative": aic,
+            "aic_sym_dr4": aic_sym_dr4,
         }
-    best_aic = min(v["aic"] for v in deep_joint_9bin.values())
+    best_aic = min(v["aic_conservative"] for v in deep_joint_9bin.values())
+    best_aic_sym = min(v["aic_sym_dr4"] for v in deep_joint_9bin.values())
     for mkey, v in deep_joint_9bin.items():
-        v["delta_aic"] = float(v["aic"] - best_aic)
+        v["delta_aic"] = float(v["aic_conservative"] - best_aic)
+        v["delta_aic_sym_dr4"] = float(v["aic_sym_dr4"] - best_aic_sym)
         print_status(
-            f"  Deep 9-bin (N={len(c4):,}+disj {env_disj_4ch['n_disjoint_env_systems']:,}) [{mkey:22s}]: "
+            f"  Deep 9-bin (N={len(c4):,}+disj {env_disj_4ch['n_disjoint_env_systems']:,}, excl {env_disj_4ch['n_excluded_overlap']}) [{mkey:22s}]: "
             f"gN={v['chi2_gn_6bin']:5.2f} + Env={v['chi2_env_3bin_disjoint']:4.2f} => "
-            f"TOTAL={v['chi2_total_9bin']:5.2f} (p={v['p_value']:.4g}, dAIC={v['delta_aic']:+5.1f})",
+            f"TOTAL={v['chi2_total_9bin']:5.2f} (p={v['p_value_sym_dr4']:.4g}, dAIC_sym={v['delta_aic_sym_dr4']:+5.1f}, dAIC_cons={v['delta_aic']:+5.1f})",
             "SUCCESS" if v["delta_aic"] < 2.5 else "INFO",
         )
 
@@ -916,18 +1071,20 @@ def run_step_036():
             "n_mid_1_10k": n_mid_all,
             "n_outer_ge10k": n_out_all,
             "n_new_g15p5_wide_confirmed": n_ext_confirmed,
-            "n_4ch_vetoed_total": int(len(c4)),
+            "n_5ch_vetoed_total": int(len(c4)),
         },
         "apxp_vs_aprvs_mass_xval": mass_xval,
-        "multiplicity_66m_4ch_census": mult_census,
+        "multiplicity_66m_5ch_census": mult_census,
         "accel_66m_sensitivity": accel_sensitivity,
         "purity_battery": purity_tests,
-        "invariance_controls_4ch": invariance_controls,
-        "mass_split_gn_collapse_4ch": mass_split_4ch,
+        "invariance_controls_5ch": invariance_controls,
+        "mass_split_gn_collapse_5ch": mass_split_4ch,
         "disjoint_env_channel_n_systems": int(env_disj_4ch["n_disjoint_env_systems"]),
-        "deep_joint_9bin_4ch": deep_joint_9bin,
-        "radial_tangential_isotropy_4ch": isotropy,
+        "disjoint_env_excluded_overlap": int(env_disj_4ch["n_excluded_overlap"]),
+        "deep_joint_9bin_5ch": deep_joint_9bin,
+        "radial_tangential_isotropy_5ch": isotropy,
         "vertical_z_discriminator": z_tests,
+        "mass_free_kepler_invariant_z_test": mass_free_z_test,
         "vertical_z_3bin_gradient_200_450pc": z_bins_3,
     }
     out_json = PROJECT_ROOT / "results" / "outputs" / "step_036_deep_apxp_multiplicity_summary.json"
@@ -956,10 +1113,10 @@ def run_step_036():
     ax.legend(loc="lower right", frameon=True, fontsize=8.5)
     ax.grid(alpha=0.25)
 
-    # (b) 66-month 4-channel multiplicity incidence (inner vs outer)
+    # (b) 66-month 5-channel multiplicity incidence (inner vs outer)
     ax = axes[0, 1]
-    ch_keys = ["nss_acceleration_astro", "nss_two_body_orbit", "rvs_two_body_orbit", "all_source_rvs_SB2", "union_all_4_channels"]
-    ch_lbls = ["NSS\nAccel.", "NSS\n2-Body", "RVS\n2-Body", "RVS\nSB2", "Union\n(All 4)"]
+    ch_keys = ["nss_acceleration_astro", "nss_two_body_orbit", "nss_resolved_pair_lt4arcsec", "rvs_two_body_orbit", "all_source_rvs_SB2", "union_all_5_channels"]
+    ch_lbls = ["NSS\nAccel.", "NSS\n2-Body", "NSS\n<4'' Pair", "RVS\n2-Body", "RVS\nSB2", "Union\n(All 5)"]
     x = np.arange(len(ch_keys))
     w = 0.36
     vals_in = [100.0 * mult_census[k]["inner_frac"] for k in ch_keys]
@@ -967,24 +1124,24 @@ def run_step_036():
     ax.bar(x - w / 2, vals_in, w, color="#4c78a8", label=f"Inner $<1$ kAU ($n={n_in_all:,}$)")
     ax.bar(x + w / 2, vals_out, w, color="#e45756", label=f"Outer $\\geq 10$ kAU ($n={n_out_all:,}$)")
     for i, (vi, vo) in enumerate(zip(vals_in, vals_out)):
-        ax.text(i - w / 2, vi + 0.15, f"{vi:.1f}%", ha="center", va="bottom", fontsize=8)
-        ax.text(i + w / 2, vo + 0.15, f"{vo:.1f}%", ha="center", va="bottom", fontsize=8)
+        ax.text(i - w / 2, vi + 0.25, f"{vi:.1f}%", ha="center", va="bottom", fontsize=7.5)
+        ax.text(i + w / 2, vo + 0.25, f"{vo:.1f}%", ha="center", va="bottom", fontsize=7.5)
     ax.set_xticks(x)
-    ax.set_xticklabels(ch_lbls)
+    ax.set_xticklabels(ch_lbls, fontsize=8.5)
     ax.set_ylabel("Flagged Binary Fraction (%)")
-    ax.set_title("(b) Empirical 66-Month Gaia DR4 Multiplicity Census")
-    ax.set_ylim(0, max(max(vals_in), max(vals_out)) * 1.28)
+    ax.set_title("(b) Empirical 66-Month 5-Channel Multiplicity Census")
+    ax.set_ylim(0, max(max(vals_in), max(vals_out)) * 1.30)
     ax.legend(frameon=True, fontsize=8.5)
     ax.grid(axis="y", alpha=0.25)
 
-    # (c) 11-fold maximum-purity boost battery
+    # (c) 12-fold maximum-purity boost battery
     ax = axes[1, 0]
     p_keys = [
         ("all_deep_flame", "All Deep FLAME\n(3D persp. corr.)"),
         ("pure_apxp_mass_only", "Pure `ap_xp`\nMass Only"),
-        ("veto_all_4ch_66m_multiplicity", "4-Channel 66m\nMult. Vetoed"),
-        ("eleven_fold_maximum_purity", "11-Fold Max.\nPurity Veto"),
-        ("zero_outlier_bound_core_4ch_vetoed", "Bound Core\n($\\tilde{v}<1.5$, 4ch)"),
+        ("veto_all_5ch_66m_incl_resolved_4arcsec", "5-Channel 66m\nMult. Vetoed"),
+        ("twelve_fold_maximum_purity_5ch", "12-Fold Max.\nPurity Veto"),
+        ("zero_outlier_bound_core_5ch_vetoed", "Bound Core\n($\\tilde{v}<1.5$, 5ch)"),
     ]
     y_pos = np.arange(len(p_keys))
     ratios = [purity_tests[k]["ratio"] for k, _ in p_keys]
@@ -999,23 +1156,22 @@ def run_step_036():
     ax.set_yticks(y_pos)
     ax.set_yticklabels([lbl for _, lbl in p_keys])
     ax.set_xlabel(r"Outer ($\geq 10$ kAU) / Inner ($<1$ kAU) Noise-Corrected RMS Ratio")
-    ax.set_title("(c) Deep FLAME & 11-Fold Multiplicity-Vetoed Boost")
+    ax.set_title("(c) Deep FLAME & 12-Fold Multiplicity-Vetoed Boost")
     ax.set_xlim(0.95, 1.38)
     ax.invert_yaxis()
     ax.legend(loc="lower right", frameon=True, fontsize=8)
     ax.grid(axis="x", alpha=0.25)
 
-    # (d) Equal-distance vertical |Z| gradient & opposite-sign MOND+EFE discriminator
+    # (d) Equal-distance vertical |Z| gradient (dust-immune 5ch vetoed) & opposite-sign MOND+EFE discriminator
     ax = axes[1, 1]
     z_meds = [b["median_z_pc"] for b in z_bins_3]
     z_rms = [b["rms"] for b in z_bins_3]
     z_err = [b["err"] for b in z_bins_3]
-    ax.errorbar(z_meds, z_rms, yerr=z_err, fmt="s-", color="#1f4e79", lw=2.0, ms=7, capsize=4, label="Gaia DR4 (200–450 pc, 4ch vetoed)")
+    ax.errorbar(z_meds, z_rms, yerr=z_err, fmt="s-", color="#1f4e79", lw=2.0, ms=7, capsize=4, label="Gaia DR4 (200–450 pc, 5ch dust-immune)")
     for b in z_bins_3:
         ax.annotate(f"n={b['n']}", (b["median_z_pc"], b["rms"] + b["err"] + 0.012), ha="center", fontsize=8.5)
 
-    z4 = z_tests["eqdist_200_450pc_4ch_vetoed"]
-    # Anchor model lines at lowest-Z bin for visual slope comparison
+    z4 = z_tests["eqdist_200_450pc_5ch_dust_immune"]
     z_x = np.array([z_meds[0], z_meds[-1]])
     y0 = z_rms[0]
     ax.plot(z_x, [y0, y0 + z4["predictions"]["tep_3d_galactic_p67"]["diff"]], "--", color="#2ca02c", lw=2.0,
@@ -1024,12 +1180,12 @@ def run_step_036():
             label=f"MOND+EFE (RAR): $\\Delta={z4['predictions']['mond_efe_rar']['diff']:+.3f}$")
     ax.set_xlabel(r"Galactic Vertical Height $|Z|$ (pc)")
     ax.set_ylabel(r"Outer ($\geq 10$ kAU) Noise-Corrected $\tilde{v}_{\rm rms}$")
-    ax.set_title("(d) Equal-Distance Vertical $|Z|$ Discriminator vs. MOND+EFE")
+    ax.set_title("(d) Dust-Immune Equal-Distance Vertical $|Z|$ Test")
     ax.text(
         0.04, 0.94,
-        f"200–450 pc (4ch vetoed): $\\Delta={z4['outer_ge10kAU']['diff']:+.3f}\\pm{z4['outer_ge10kAU']['se']:.3f}$\n"
+        f"200–450 pc (5ch dust-immune): $\\Delta={z4['outer_ge10kAU']['diff']:+.3f}\\pm{z4['outer_ge10kAU']['se']:.3f}$\n"
         f"$p_{{\\rm 1s}}={z4['outer_ge10kAU']['p_one_sided_gt0']:.4f}$ ($n={z4['outer_ge10kAU']['n_low']}/{z4['outer_ge10kAU']['n_high']}$)\n"
-        f"150–500 pc: $\\Delta={z_tests['eqdist_150_500pc_4ch_vetoed']['outer_ge10kAU']['diff']:+.3f}$ ($p_{{\\rm 1s}}={z_tests['eqdist_150_500pc_4ch_vetoed']['outer_ge10kAU']['p_one_sided_gt0']:.4f}$)",
+        f"Mass-free $\\Delta v\\sqrt{{s}}$: ${mass_free_z_test['diff']:+.3f}$ km/s ($p_{{\\rm 1s}}={mass_free_z_test['p_one_sided_gt0']:.4f}$)",
         transform=ax.transAxes, va="top", fontsize=8.5,
         bbox=dict(boxstyle="round", facecolor="white", alpha=0.92, edgecolor="#cccccc"),
     )
