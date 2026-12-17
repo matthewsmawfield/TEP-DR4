@@ -87,15 +87,8 @@ def compute_per_transit_residuals(df_src):
     w = np.where(np.isfinite(w) & (w > 0), w, 0.0)
     w = np.clip(w, 0, 1e8)
 
-    AtWA = (w[:, None] * A).T @ A
-    AtWy = A.T @ (w * y)
-
-    try:
-        params = np.linalg.solve(AtWA, AtWy)
-    except np.linalg.LinAlgError:
-        params, *_ = np.linalg.lstsq(A, y, rcond=None)
-
-    residuals = y - A @ params
+    from scripts.utils.epoch_fit import weighted_fit
+    _, residuals = weighted_fit(A, y, w)
     df_valid["residual"] = residuals
 
     transit_resid = df_valid.groupby("transit_id").agg(

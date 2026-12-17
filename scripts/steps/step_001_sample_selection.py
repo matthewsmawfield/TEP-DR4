@@ -57,7 +57,7 @@ def select_sample():
             else PROJECT_ROOT / "data" / "raw" / "gaia_dr4_raw_pairs.parquet"
         )
     raw_fits_path = PROJECT_ROOT / "data" / "raw" / "all_columns_catalog.fits.gz"
-    wb_fits_path = PROJECT_ROOT.parent / "TEP-WB" / "data" / "raw" / "all_columns_catalog.fits.gz"
+    wb_fits_path = Path(os.environ.get("TEP_WB_ROOT", PROJECT_ROOT.parent / "TEP-WB")) / "data" / "raw" / "all_columns_catalog.fits.gz"
     processed_dir = PROJECT_ROOT / "data" / "processed"
     processed_dir.mkdir(parents=True, exist_ok=True)
     output_catalog = os.environ.get("TEP_DR4_CLEAN_OUTPUT", "clean_binary_sample.parquet")

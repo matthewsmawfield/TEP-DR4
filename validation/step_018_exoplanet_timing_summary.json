@@ -1,0 +1,220 @@
+{
+  "data_release": "Gaia DR4",
+  "n_total_candidates": 9581,
+  "eligible_nss_types": {
+    "Orbital": 4060,
+    "SB1": 49,
+    "OrbitalPoorlyConstrained": 47,
+    "AstroSpectroSB1": 12,
+    "SB2": 9
+  },
+  "n_orbital_analyzed": 4060,
+  "scan_law_diagnostics": {
+    "n_good_obs_al_median": 650.0,
+    "n_good_obs_al_iqr": [
+      537.0,
+      801.0
+    ],
+    "spearman_n_good_obs_al_vs_gof": {
+      "rho": 0.1717047545909687,
+      "p": 3.0856104869147823e-28
+    },
+    "spearman_abs_ecl_lat_vs_gof": {
+      "rho": -0.07029564449625827,
+      "p": 7.3506325492602515e-06
+    },
+    "spearman_abs_z_vs_n_good_obs_al": {
+      "rho": -0.08017176401798277,
+      "p": 3.136466877399052e-07
+    }
+  },
+  "gof_environmental_tests": {
+    "all_orbital": {
+      "n_total": 4060,
+      "n_low_z": 2132,
+      "n_high_z": 1279,
+      "median_period_days": 1496.5568167818644,
+      "median_gof_low_z": 1.3331971,
+      "median_gof_high_z": 0.7766112,
+      "mwu_p_two_sided": 5.072369211498986e-18,
+      "spearman_abs_z_gof_rho": -0.14929538367538117,
+      "spearman_abs_z_gof_p": 1.1380092500940992e-21,
+      "median_difference_ci95": [
+        -0.7116360372500001,
+        -0.40329881774999987
+      ]
+    },
+    "long_period_gt_500d": {
+      "n_total": 3860,
+      "n_low_z": 2005,
+      "n_high_z": 1239,
+      "median_period_days": 1525.5814756911072,
+      "median_gof_low_z": 1.3345723,
+      "median_gof_high_z": 0.8082784,
+      "mwu_p_two_sided": 6.312452681201722e-16,
+      "spearman_abs_z_gof_rho": -0.14270706480136044,
+      "spearman_abs_z_gof_p": 5.149812773391851e-19,
+      "median_difference_ci95": [
+        -0.6812847875,
+        -0.362511351
+      ]
+    },
+    "very_long_period_gt_1000d": {
+      "n_total": 3242,
+      "n_low_z": 1666,
+      "n_high_z": 1056,
+      "median_period_days": 1597.0164418515142,
+      "median_gof_low_z": 1.3388502500000001,
+      "median_gof_high_z": 0.8263921000000001,
+      "mwu_p_two_sided": 1.6426216308233668e-14,
+      "spearman_abs_z_gof_rho": -0.14809039447886682,
+      "spearman_abs_z_gof_p": 2.3392412886003954e-17,
+      "median_difference_ci95": [
+        -0.70293936375,
+        -0.35861641799999994
+      ]
+    },
+    "distance_matched_100_400pc_gt_500d": {
+      "n_total": 2405,
+      "n_low_z": 1304,
+      "n_high_z": 632,
+      "median_period_days": 1533.7268032379816,
+      "median_gof_low_z": 1.4294709,
+      "median_gof_high_z": 1.17551815,
+      "mwu_p_two_sided": 0.0014873174459140667,
+      "spearman_abs_z_gof_rho": -0.07907072978130773,
+      "spearman_abs_z_gof_p": 0.00010370552304817726,
+      "median_difference_ci95": [
+        -0.4892775175,
+        -0.0012551299999999331
+      ]
+    },
+    "matched_200_350pc_G11_13_gt_500d": {
+      "n_total": 668,
+      "n_low_z": 317,
+      "n_high_z": 213,
+      "median_period_days": 1552.9420137061798,
+      "median_gof_low_z": 1.8277663,
+      "median_gof_high_z": 1.8319364,
+      "mwu_p_two_sided": 0.2966411385462986,
+      "spearman_abs_z_gof_rho": -0.04641319414404664,
+      "spearman_abs_z_gof_p": 0.2309246870261268,
+      "median_difference_ci95": [
+        -0.5219027,
+        0.4902123025000002
+      ]
+    },
+    "matched_200_350pc_G13_15_gt_500d": {
+      "n_total": 292,
+      "n_low_z": 132,
+      "n_high_z": 118,
+      "median_period_days": 1484.35815888087,
+      "median_gof_low_z": 0.95871832,
+      "median_gof_high_z": 0.62077045,
+      "mwu_p_two_sided": 0.23249159785964135,
+      "spearman_abs_z_gof_rho": -0.07218085411472223,
+      "spearman_abs_z_gof_p": 0.2187940618548248,
+      "median_difference_ci95": [
+        -0.7798021826250001,
+        0.15147257674999998
+      ]
+    },
+    "matched_200_350pc_G11_13_NobsIQR_gt_500d": {
+      "n_total": 331,
+      "n_low_z": 153,
+      "n_high_z": 100,
+      "median_period_days": 1553.1501120031853,
+      "median_gof_low_z": 1.3699229,
+      "median_gof_high_z": 1.60946845,
+      "mwu_p_two_sided": 0.9824755982010491,
+      "spearman_abs_z_gof_rho": -0.004590622859468636,
+      "spearman_abs_z_gof_p": 0.9336896922290098,
+      "median_difference_ci95": [
+        -0.41234464999999987,
+        0.9594829155000002
+      ]
+    },
+    "matched_200_350pc_G13_15_NobsIQR_gt_500d": {
+      "n_total": 145,
+      "n_low_z": 62,
+      "n_high_z": 61,
+      "median_period_days": 1512.610267592431,
+      "median_gof_low_z": 0.95871832,
+      "median_gof_high_z": 0.3116407,
+      "mwu_p_two_sided": 0.25611308276056477,
+      "spearman_abs_z_gof_rho": -0.08164855928200282,
+      "spearman_abs_z_gof_p": 0.3289155378496161,
+      "median_difference_ci95": [
+        -1.0191708772249999,
+        0.062035800000000085
+      ]
+    }
+  },
+  "non_keplerian_incidence_test": {
+    "distance_window_pc": [
+      100.0,
+      400.0
+    ],
+    "low_z_accel_or_jerk": 165,
+    "low_z_pure_orbital": 2327,
+    "low_z_frac": 0.06621187800963081,
+    "high_z_accel_or_jerk": 16,
+    "high_z_pure_orbital": 781,
+    "high_z_frac": 0.020075282308657464,
+    "odds_ratio_high_over_low": 0.28892251581112016,
+    "fisher_p_two_sided": 8.7946356823025e-08
+  },
+  "period_profile": [
+    {
+      "period_min_d": 10.0,
+      "period_max_d": 100.0,
+      "n": 42,
+      "median_period_d": 67.4190716287354,
+      "approx_a_au_1msun": 0.32418657702172493,
+      "median_gof": 0.35793841,
+      "median_eccentricity": 0.2701903391093461,
+      "median_abs_z_pc": 50.88340556600105
+    },
+    {
+      "period_min_d": 100.0,
+      "period_max_d": 300.0,
+      "n": 57,
+      "median_period_d": 224.1451825160376,
+      "approx_a_au_1msun": 0.7221478507208262,
+      "median_gof": 0.6045628,
+      "median_eccentricity": 0.3368927548170348,
+      "median_abs_z_pc": 63.45387278473655
+    },
+    {
+      "period_min_d": 300.0,
+      "period_max_d": 700.0,
+      "n": 286,
+      "median_period_d": 548.8506023834266,
+      "approx_a_au_1msun": 1.3119258227160107,
+      "median_gof": 1.06221935,
+      "median_eccentricity": 0.37660386915787325,
+      "median_abs_z_pc": 92.98278328369975
+    },
+    {
+      "period_min_d": 700.0,
+      "period_max_d": 1200.0,
+      "n": 829,
+      "median_period_d": 988.7530474321866,
+      "approx_a_au_1msun": 1.9423690095499768,
+      "median_gof": 1.0897586,
+      "median_eccentricity": 0.3618805861751717,
+      "median_abs_z_pc": 89.77010184165992
+    },
+    {
+      "period_min_d": 1200.0,
+      "period_max_d": 3000.0,
+      "n": 2842,
+      "median_period_d": 1641.014680466575,
+      "approx_a_au_1msun": 2.7227942686588427,
+      "median_gof": 1.1258580999999999,
+      "median_eccentricity": 0.48225363304212393,
+      "median_abs_z_pc": 96.30676772244225
+    }
+  ],
+  "interpretation": "The orbital goodness-of-fit comparison is conditional on the stated sample cuts and does not establish equivalence."
+}

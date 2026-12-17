@@ -240,7 +240,7 @@ def invert_mond_newtonian_gext(g_obs_ext, kind="rar"):
 
 
 def mond_efe_velocity_boost(g_n, g_ext, kind="rar", include_dilation=True, g_ext_is_physical=True):
-    """Exact angle-averaged QUMOND EFE velocity boost sqrt(gamma_eff).
+    """Approximate angle-averaged QUMOND EFE velocity boost sqrt(gamma_eff).
 
     When g_ext_is_physical=True (default, matching McMillan 2017 observed Galactic
     acceleration), g_ext is first inverted through g_N_ext * nu(g_N_ext/a0) = g_ext
@@ -260,7 +260,7 @@ def mond_efe_velocity_boost(g_n, g_ext, kind="rar", include_dilation=True, g_ext
 
 
 def aqual_efe_velocity_boost(g_n, g_ext, kind="rar", g_ext_is_physical=True):
-    """Exact 3D solid-angle-averaged AQUAL EFE velocity boost sqrt(<a_r/a_N>)."""
+    """Approximate angle-averaged AQUAL EFE velocity boost sqrt(<a_r/a_N>)."""
     g_n = np.maximum(np.asarray(g_n, dtype=float), 1e-16)
     g_ext_arr = invert_mond_newtonian_gext(g_ext, kind=kind) if g_ext_is_physical else np.asarray(g_ext, dtype=float)
     g_tot = np.sqrt(g_n * g_n + g_ext_arr * g_ext_arr)
@@ -281,9 +281,11 @@ def build_orbital_templates(n_template, alpha_e=1.0, circular=False, seed=RANDOM
         e = np.clip(np.power(u, 1.0 / (alpha_e + 1.0)), 0.0, 0.995)
 
     M = rng.uniform(0.0, 2.0 * np.pi, n_template)
-    E = M.copy()
-    for _ in range(7):
+    E = np.where(e < 0.8, M, np.pi)
+    for _ in range(16):
         E -= (E - e * np.sin(E) - M) / (1.0 - e * np.cos(E))
+    if np.max(np.abs(E - e*np.sin(E)-M)) > 1e-10:
+        raise ArithmeticError("Kepler equation did not converge")
 
     cosE, sinE = np.cos(E), np.sin(E)
     sq = np.sqrt(np.maximum(1.0 - e * e, 1e-12))
@@ -308,6 +310,7 @@ def build_orbital_templates(n_template, alpha_e=1.0, circular=False, seed=RANDOM
         "qy": (Py * vx_orb + Qy * vy_orb) * scale_s,
         "qz": (Pz * vx_orb + Qz * vy_orb) * scale_s,
         "r3_over_s": r_over_a / s_proj,
+        "sqrt_s_over_a": scale_s,
     }
 
 
@@ -346,7 +349,7 @@ def build_carrier(cs):
 
 
 def simulate_full_model(
-    carrier, templates, boost_fn, sep_edges, gn_edges, n_real=128, triple_frac=0.0, seed=RANDOM_SEED
+    carrier, templates, boost_fn, sep_edges, gn_edges, n_real=128, triple_frac=0.0, seed=RANDOM_SEED, *, require_rv=True, moments_only=False, trace=None, host="first"
 ):
     """Selection-aware 3D forward simulation returning:
       - 8-bin separation and g_N noise-corrected RMS curves
@@ -358,22 +361,19 @@ def simulate_full_model(
     by RV and 66-month RUWE/acceleration criteria).
     """
     rng = np.random.default_rng(seed)
+    if host not in ("first", "random", "second"):
+        raise ValueError(host)
+    host_rng = np.random.default_rng(seed + 2000003)
+    triple_rng = np.random.default_rng(seed + 1000003)
     n = len(carrier["sep"])
     n_tpl = len(templates["qx"])
     sep_bin_idx = np.digitize(carrier["sep"], sep_edges) - 1
     gn_bin_idx = np.digitize(carrier["g_N"], gn_edges) - 1
-    n_sb, n_gb = len(sep_edges) - 1, len(gn_edges) - 1
-
-    sep_num, sep_den = np.zeros(n_sb), np.zeros(n_sb)
-    gn_num, gn_den = np.zeros(n_gb), np.zeros(n_gb)
-    v_in5_num, v_in5_den, v_out5_num, v_out5_den = 0.0, 0.0, 0.0, 0.0
-    v_in15_num, v_in15_den, v_out15_num, v_out15_den = 0.0, 0.0, 0.0, 0.0
-    out_gt15_cnt, out_tot_cnt = 0.0, 0.0
+    n_sb, n_gb = len(sep_edges)-1, len(gn_edges)-1
     pair_x2_sum, pair_cnt = np.zeros(n), np.zeros(n)
-
-    # Accumulate subsampled inner/outer v_tilde arrays for exact quantile ratios
-    in_vt_list, out_vt_list = [], []
-
+    m_in, m_out = carrier["sep"] < 1000, carrier["sep"] >= 10000
+    if not moments_only:
+        endpoints = [np.empty((n_real,mask.sum())) for mask in (m_in,m_out)]
     for r in range(n_real):
         idx = rng.integers(0, n_tpl, n)
         qx, qy, qz = templates["qx"][idx], templates["qy"][idx], templates["qz"][idx]
@@ -385,16 +385,20 @@ def simulate_full_model(
         vz = boost * qz * carrier["vcirc"]
 
         flagged_trip = np.zeros(n, dtype=bool)
+        is_trip = np.zeros(n,dtype=bool)
         if triple_frac > 0.0:
-            is_trip = rng.random(n) < triple_frac
+            is_trip = triple_rng.random(n) < triple_frac
             n_t = int(np.sum(is_trip))
             if n_t > 0:
                 # Unified 66-month Gaia DR4 hierarchical-triple physics (identical to Step 030):
-                # photometric mass blending, exact 66-month linear PM averaging, primary RV reflex,
+                # photometric mass blending, circular-orbit 66-month PM transfer approximation, primary RV reflex,
                 # and true denominator rejection of DR4-flagged multiples.
                 m1_t = np.maximum(carrier["m1"][is_trip], 0.08)
                 m2_t = np.maximum(carrier["m2"][is_trip], 0.08)
-                q_in = rng.uniform(0.1, 0.8, n_t)
+                if host != "first":
+                    swap = host_rng.random(n_t) < (0.5 if host=="random" else 1.)
+                    m1_t, m2_t = np.where(swap,m2_t,m1_t), np.where(swap,m1_t,m2_t)
+                q_in = triple_rng.uniform(0.1, 0.8, n_t)
                 m1_phot = m1_t * np.power(1.0 + np.power(q_in, 3.5), 1.0 / 3.5)
                 mb = np.sqrt((m1_t * (1.0 + q_in) + m2_t) / np.maximum(m1_phot + m2_t, 1e-12))
                 vx[is_trip] *= mb
@@ -402,9 +406,10 @@ def simulate_full_model(
                 vz[is_trip] *= mb
 
                 log_amax = np.minimum(np.log10(50.0), np.log10(np.maximum(0.1 * carrier["sep"][is_trip], 0.06)))
-                a_in = 10.0 ** (np.log10(0.05) + rng.random(n_t) * np.maximum(log_amax - np.log10(0.05), 0.01))
-                idx_in = rng.integers(0, n_tpl, n_t)
+                a_in = 10.0 ** (np.log10(0.05) + triple_rng.random(n_t) * np.maximum(log_amax - np.log10(0.05), 0.01))
+                idx_in = triple_rng.integers(0, n_tpl, n_t)
                 vc_in = np.sqrt(G_SI * m1_t * (1.0 + q_in) * M_SUN / (np.maximum(a_in, 1e-4) * AU_M)) / 1000.0
+                vc_in /= templates["sqrt_s_over_a"][idx_in]
                 vin_x = templates["qx"][idx_in] * vc_in
                 vin_y = templates["qy"][idx_in] * vc_in
                 vin_z = templates["qz"][idx_in] * vc_in
@@ -442,63 +447,39 @@ def simulate_full_model(
         vz_obs = vz + carrier["drv_err"] * z3
 
         vt_obs = np.hypot(vx_obs, vy_obs) / carrier["vcirc"]
-        keep5 = (~flagged_trip) & (np.abs(vz_obs) < 2.0 * carrier["vcirc"]) & (vt_obs < 5.0)
-        keep15 = (~flagged_trip) & (np.abs(vz_obs) < 2.0 * carrier["vcirc"]) & (vt_obs < 1.5)
-        x2 = vt_obs * vt_obs - carrier["sig_vt"] * carrier["sig_vt"]
+        keep5 = (~flagged_trip) & (vt_obs < 5.0)
+        if require_rv:
+            keep5 &= np.abs(vz_obs) < 2.0 * carrier["vcirc"]
+        x2 = vt_obs**2-carrier["sig_vt"]**2
+        if trace is not None:
+            trace(vt_obs,keep5,is_trip,flagged_trip)
+        pair_x2_sum += np.where(keep5,x2,0.)
+        pair_cnt += keep5
+        if not moments_only:
+            for draws,mask in zip(endpoints,(m_in,m_out)):
+                draws[r] = np.where(keep5[mask],vt_obs[mask],np.nan)
 
-        pair_x2_sum += np.where(keep5, x2, 0.0)
-        pair_cnt += keep5.astype(float)
-
-        for b in range(n_sb):
-            m = keep5 & (sep_bin_idx == b)
-            if np.any(m):
-                sep_num[b] += float(np.sum(x2[m]))
-                sep_den[b] += float(np.sum(m))
-        for b in range(n_gb):
-            m = keep5 & (gn_bin_idx == b)
-            if np.any(m):
-                gn_num[b] += float(np.sum(x2[m]))
-                gn_den[b] += float(np.sum(m))
-
-        m_in = carrier["sep"] < 1000.0
-        m_out = carrier["sep"] >= 10000.0
-        v_in5_num += float(np.sum(x2[keep5 & m_in]))
-        v_in5_den += float(np.sum(keep5 & m_in))
-        v_out5_num += float(np.sum(x2[keep5 & m_out]))
-        v_out5_den += float(np.sum(keep5 & m_out))
-        v_in15_num += float(np.sum(x2[keep15 & m_in]))
-        v_in15_den += float(np.sum(keep15 & m_in))
-        v_out15_num += float(np.sum(x2[keep15 & m_out]))
-        v_out15_den += float(np.sum(keep15 & m_out))
-        out_gt15_cnt += float(np.sum(keep5 & m_out & (vt_obs >= 1.5)))
-        out_tot_cnt += float(np.sum(keep5 & m_out))
-
-        if r < 48:
-            in_vt_list.append(vt_obs[keep5 & m_in])
-            out_vt_list.append(vt_obs[keep5 & m_out])
-
-    sep_rms = np.sqrt(np.maximum(sep_num / np.maximum(sep_den, 1.0), 1e-8))
-    gn_rms = np.sqrt(np.maximum(gn_num / np.maximum(gn_den, 1.0), 1e-8))
-    rms_in5 = float(np.sqrt(np.maximum(v_in5_num / max(v_in5_den, 1.0), 1e-8)))
-    rms_out5 = float(np.sqrt(np.maximum(v_out5_num / max(v_out5_den, 1.0), 1e-8)))
-    rms_in15 = float(np.sqrt(np.maximum(v_in15_num / max(v_in15_den, 1.0), 1e-8)))
-    rms_out15 = float(np.sqrt(np.maximum(v_out15_num / max(v_out15_den, 1.0), 1e-8)))
-
-    in_vt_all = np.concatenate(in_vt_list)
-    out_vt_all = np.concatenate(out_vt_list)
-    five_ratios = {
-        "median": float(np.median(out_vt_all) / np.median(in_vt_all)),
-        "q80": float(np.quantile(out_vt_all, 0.80) / np.quantile(in_vt_all, 0.80)),
-        "q90": float(np.quantile(out_vt_all, 0.90) / np.quantile(in_vt_all, 0.90)),
-        "q95": float(np.quantile(out_vt_all, 0.95) / np.quantile(in_vt_all, 0.95)),
-        "rms_noise_corrected": rms_out5 / rms_in5,
-    }
+    if (pair_cnt == 0).any():
+        raise RuntimeError("Zero accepted draws for a carrier. Increase n_real.")
+    pm = pair_x2_sum / pair_cnt
+    if moments_only:
+        return pm
+    def conditional_rms(mask):
+        return float(np.sqrt(max(np.mean(pm[mask]), 1e-8))) if mask.any() else np.nan
+    sep_rms = np.array([conditional_rms(sep_bin_idx == b) for b in range(n_sb)])
+    gn_rms = np.array([conditional_rms(gn_bin_idx == b) for b in range(n_gb)])
+    rms_in5, rms_out5 = conditional_rms(m_in), conditional_rms(m_out)
+    from scripts.utils.conditional_draws import matrix_summary
+    inner, outer = [matrix_summary(draws,carrier["sig_vt"][mask])
+                    for draws,mask in zip(endpoints,(m_in,m_out))]
+    five_ratios = {k:float(outer[k]/inner[k]) for k in STAT_NAMES}
     return {
+        "absolute_inner": inner, "absolute_outer": outer,
         "sep_rms": sep_rms,
         "gn_rms": gn_rms,
         "outer_inner_ratio": rms_out5 / rms_in5,
-        "outer_inner_ratio_v1p5": rms_out15 / rms_in15,
-        "pred_frac_out_ge1p5": float(out_gt15_cnt / max(out_tot_cnt, 1.0)),
+        "outer_inner_ratio_v1p5": outer["core"]/inner["core"],
+        "pred_frac_out_ge1p5": outer["tail"],
         "five_ratios": five_ratios,
         "pair_mean_x2": pair_x2_sum / np.maximum(pair_cnt, 1.0),
     }
@@ -597,12 +578,13 @@ def score_ratio_profile(pred, obs, boot_mat, n_params=0, ref_bins=(0, 1)):
         "dof": int(dof),
         "p_cov": p_cov,
         "p_boot": p_boot,
+        "ratio_covariance": cov_u.tolist(),
         "cov_condition_number": float(np.linalg.cond(cov_u)),
         "cov_min_eigenvalue": float(np.linalg.eigvalsh(cov_u)[0]),
     }
 
 
-def compute_strictly_disjoint_env_channel(ids_exclude, step031, step032, templates, resp, n_boot=3000, templates_super=None):
+def compute_strictly_disjoint_env_channel(ids_exclude, step031, step032, templates, resp, n_boot=3000, templates_super=None, quadrature=None, additional=None, return_design=False):
     """Channel 2: Strictly source_id-deduplicated Step 029/032 matched environmental |Z|
     differential (2-4, 4-8, 8-16 kAU) on strat50k with ZERO pairs or stars overlapping Step 035.
     Computes exact 3x3 empirical bootstrap covariance matrix AND forward-simulates every
@@ -699,23 +681,16 @@ def compute_strictly_disjoint_env_channel(ids_exclude, step031, step032, templat
     m_lk_u = [z_lo_u & (sep_u >= ENV_EDGES[i]) & (sep_u < ENV_EDGES[i + 1]) for i in range(3)]
     m_hk_u = [z_hi_u & (sep_u >= ENV_EDGES[i]) & (sep_u < ENV_EDGES[i + 1]) for i in range(3)]
 
-    def sim_env_did(boost_fn_u, seed_u, tpl_use=None):
-        tpl_cur = templates if tpl_use is None else tpl_use
-        rgen = np.random.default_rng(seed_u)
-        nu = len(sep_u)
-        ntpl = len(tpl_cur["qx"])
-        x2_acc = np.zeros(nu)
-        n_rep = 64
-        for _ in range(n_rep):
-            idx = rgen.integers(0, ntpl, nu)
-            r3 = sep_u * tpl_cur["r3_over_s"][idx]
-            b = boost_fn_u(r3)
-            z1, z2 = rgen.standard_normal(nu), rgen.standard_normal(nu)
-            vx = b * tpl_cur["qx"][idx] * vcirc_u + l11 * z1
-            vy = b * tpl_cur["qy"][idx] * vcirc_u + l21 * z1 + l22 * z2
-            vt = np.hypot(vx, vy) / vcirc_u
-            x2_acc += np.where(vt < 5.0, vt * vt - sig_u * sig_u, 0.0)
-        x2_m = x2_acc / n_rep
+    env_carrier = dict(sep=sep_u, vcirc=vcirc_u, sig_vt=sig_u, l11=l11, l21=l21, l22=l22,
+                       drv_err=np.zeros_like(sep_u), m1=se_u["mass1_corr"].to_numpy(float),
+                       m2=se_u["mass2_corr"].to_numpy(float), dist=dist_u, g_N=G_SI*M_SUN*mtot_u/(AU_M*sep_u)**2)
+    if return_design:
+        return se_u, env_carrier
+
+    def sim_env_did(boost_fn_u, tpl_use=None, triple_frac=0.0):
+        x2_m = simulate_full_model(env_carrier, templates if tpl_use is None else tpl_use,
+            lambda c, r3: boost_fn_u(r3), SEP_EDGES, GN_EDGES, n_real=512,
+            seed=RANDOM_SEED+901, triple_frac=triple_frac, require_rv=False, moments_only=True)
         b_lo = float(np.sqrt(np.maximum(np.sum(w_u[m_lb_u] * x2_m[m_lb_u]) / np.sum(w_u[m_lb_u]), 1e-8)))
         b_hi = float(np.sqrt(np.maximum(np.sum(w_u[m_hb_u] * x2_m[m_hb_u]) / np.sum(w_u[m_hb_u]), 1e-8)))
         return np.array([
@@ -729,22 +704,38 @@ def compute_strictly_disjoint_env_channel(ids_exclude, step031, step032, templat
     u_p50 = step032.u0_density_mapping(se_u["abs_z_pc"].to_numpy(float), 0.5, U0_MIDPLANE_CALIBRATED, Z_ANCHOR_PC)
     u_p67 = step032.u0_density_mapping(se_u["abs_z_pc"].to_numpy(float), 2.0 / 3.0, U0_MIDPLANE_CALIBRATED, Z_ANCHOR_PC)
 
+    if templates_super is None:
+        templates_super = build_orbital_templates(len(templates["qx"]), alpha_e=1.5, seed=RANDOM_SEED+902)
     env_preds = {
-        "newton_thermal": sim_env_did(lambda r3: np.ones_like(r3), RANDOM_SEED + 901),
-        "newton_superthermal": sim_env_did(lambda r3: np.ones_like(r3), RANDOM_SEED + 902, tpl_use=templates_super),
-        "newton_triples_20pct": sim_env_did(lambda r3: np.ones_like(r3), RANDOM_SEED + 903),
-        "mond_efe_standard": sim_env_did(lambda r3: mond_efe_velocity_boost(G_SI * (mtot_u * M_SUN) / ((r3 * AU_M) ** 2), gext_u, "standard", True), RANDOM_SEED + 904),
-        "mond_efe_rar": sim_env_did(lambda r3: mond_efe_velocity_boost(G_SI * (mtot_u * M_SUN) / ((r3 * AU_M) ** 2), gext_u, "rar", True), RANDOM_SEED + 905),
-        "mond_efe_simple": sim_env_did(lambda r3: mond_efe_velocity_boost(G_SI * (mtot_u * M_SUN) / ((r3 * AU_M) ** 2), gext_u, "simple", True), RANDOM_SEED + 906),
-        "tep_solar_u0_0p1629": sim_env_did(lambda r3: np.sqrt(1.0 + 2.0 * y_oriented_screened_vec(resp, np.maximum(r3 / rstar_u, 1e-4), u_sol)), RANDOM_SEED + 907),
-        "tep_constant_u0_0p35": sim_env_did(lambda r3: np.sqrt(1.0 + 2.0 * y_oriented_screened_vec(resp, np.maximum(r3 / rstar_u, 1e-4), u_const35)), RANDOM_SEED + 908),
-        "tep_3d_galactic_p50": sim_env_did(lambda r3: np.sqrt(1.0 + 2.0 * y_oriented_screened_vec(resp, np.maximum(r3 / rstar_u, 1e-4), u_p50)), RANDOM_SEED + 909),
-        "tep_3d_galactic_p67": sim_env_did(lambda r3: np.sqrt(1.0 + 2.0 * y_oriented_screened_vec(resp, np.maximum(r3 / rstar_u, 1e-4), u_p67)), RANDOM_SEED + 910),
+        "newton_thermal": sim_env_did(lambda r3: np.ones_like(r3)),
+        "newton_superthermal": sim_env_did(lambda r3: np.ones_like(r3), tpl_use=templates_super),
+        "newton_triples_20pct": sim_env_did(lambda r3: np.ones_like(r3), triple_frac=0.2),
+        "mond_efe_standard": sim_env_did(lambda r3: mond_efe_velocity_boost(G_SI * (mtot_u * M_SUN) / ((r3 * AU_M) ** 2), gext_u, "standard", True)),
+        "mond_efe_rar": sim_env_did(lambda r3: mond_efe_velocity_boost(G_SI * (mtot_u * M_SUN) / ((r3 * AU_M) ** 2), gext_u, "rar", True)),
+        "mond_efe_simple": sim_env_did(lambda r3: mond_efe_velocity_boost(G_SI * (mtot_u * M_SUN) / ((r3 * AU_M) ** 2), gext_u, "simple", True)),
+        "tep_solar_u0_0p1629": sim_env_did(lambda r3: np.sqrt(1.0 + 2.0 * y_oriented_screened_vec(resp, np.maximum(r3 / rstar_u, 1e-4), u_sol))),
+        "tep_constant_u0_0p35": sim_env_did(lambda r3: np.sqrt(1.0 + 2.0 * y_oriented_screened_vec(resp, np.maximum(r3 / rstar_u, 1e-4), u_const35))),
+        "tep_3d_galactic_p50": sim_env_did(lambda r3: np.sqrt(1.0 + 2.0 * y_oriented_screened_vec(resp, np.maximum(r3 / rstar_u, 1e-4), u_p50))),
+        "tep_3d_galactic_p67": sim_env_did(lambda r3: np.sqrt(1.0 + 2.0 * y_oriented_screened_vec(resp, np.maximum(r3 / rstar_u, 1e-4), u_p67))),
     }
 
+    if quadrature is not None:
+        uq = quadrature(se_u["abs_z_pc"].to_numpy(float))
+        env_preds["tep_3d_quadrature_oos"] = sim_env_did(
+            lambda r3: np.sqrt(1+2*y_oriented_screened_vec(resp, np.maximum(r3/rstar_u,1e-4), uq)))
+
+    diagnostics = {}
+    if additional is not None:
+        from scripts.utils.dr4_validation import environmental_checks
+        diagnostics = environmental_checks(se_u,RANDOM_SEED+888,n_boot)
+        for name, (_,boost,frac,_) in additional(env_carrier,se_u.abs_z_pc.to_numpy()).items():
+            env_preds[name] = sim_env_did(lambda r:boost(env_carrier,r),triple_frac=frac)
     cov_inv = np.linalg.inv(cov_did)
     centered = boot_did - np.mean(boot_did, axis=0, keepdims=True)
     d2_b = np.einsum("ij,jk,ik->i", centered, cov_inv, centered)
+    w_common = cov_inv @ np.ones(3)
+    w_common /= w_common.sum()
+    common_se = np.sqrt(w_common @ cov_did @ w_common)
     env_scores = {}
     for k, pred in env_preds.items():
         diff = pred - obs_did
@@ -757,6 +748,9 @@ def compute_strictly_disjoint_env_channel(ids_exclude, step031, step032, templat
             "p_boot": float(np.mean(d2_b >= c2)),
         }
     return {
+        "covariance": cov_did.tolist(), "diagnostics": diagnostics,
+        "common_contrast": dict(estimate=float(w_common @ obs_did), se=float(common_se),
+                                weights=w_common.tolist(), exploratory=True),
         "n_excluded_overlap": int(np.sum(is_ov)),
         "n_disjoint_env_systems": int(len(se_u)),
         "obs_did_2_4_8_16kAU": obs_did.tolist(),
@@ -900,8 +894,8 @@ def run_step_035():
     models_out = {}
     for idx_m, (key, label, tpl, bfn_all, bfn_450, tf, npar) in enumerate(model_specs):
         print_status(f"Forward-simulating {label}...", "INFO")
-        sim = simulate_full_model(carrier, tpl, bfn_all, SEP_EDGES, GN_EDGES, n_real=128, triple_frac=tf, seed=RANDOM_SEED + 100 + idx_m)
-        sim450 = simulate_full_model(carrier450, tpl, bfn_450, SEP_EDGES, GN_EDGES, n_real=96, triple_frac=tf, seed=RANDOM_SEED + 200 + idx_m)
+        sim = simulate_full_model(carrier, tpl, bfn_all, SEP_EDGES, GN_EDGES, n_real=512, triple_frac=tf, seed=RANDOM_SEED + 100)
+        sim450 = simulate_full_model(carrier450, tpl, bfn_450, SEP_EDGES, GN_EDGES, n_real=512, triple_frac=tf, seed=RANDOM_SEED + 200)
 
         sc_sep_rel = score_ratio_profile(sim["sep_rms"], obs_sep, boot_sep, n_params=npar, ref_bins=(0, 1))
         sc_gn_rel = score_ratio_profile(sim["gn_rms"], obs_gn, boot_gn, n_params=npar, ref_bins=(6, 7))
@@ -1325,7 +1319,7 @@ def run_step_035():
     ax = axes[1, 1]
     m_keys = ["newton_thermal", "mond_efe_standard", "mond_efe_rar", "tep_constant_u0_0p35", "tep_3d_galactic_p50", "tep_3d_galactic_p67"]
     m_labels = ["Newtonian\nGravity ($k=0$)", "MOND+EFE\nStandard ($k=0$)", "MOND+EFE\nRAR ($k=0$)", "Constant-$u_0$\nTEP ($k=1$)", "3D-Galactic\nTEP $p=1/2$ ($k=1$)", "3D-Galactic\nTEP $p=2/3$ ($k=2$)"]
-    aic_vals = [joint_9dof[k]["aic"] for k in m_keys]
+    aic_vals = [joint_9dof[k]["chi2_total_9bin"] for k in m_keys]
     colors_d = [CORPUS_PALETTE["slate"], CORPUS_PALETTE["sky"], CORPUS_PALETTE["blue"], CORPUS_PALETTE["amber"], CORPUS_PALETTE["crimson"], CORPUS_PALETTE["crimson_dark"]]
     bars = ax.barh(np.arange(len(m_keys)), aic_vals, color=colors_d, alpha=0.88, edgecolor=CORPUS_PALETTE["navy"], linewidth=0.6)
     for idx_b, (bar, val) in enumerate(zip(bars, aic_vals)):
@@ -1340,11 +1334,11 @@ def run_step_035():
             p_str = f"{pv:.4f}"
         else:
             p_str = f"{pv:.3f}"
-        ax.text(val + 0.8, bar.get_y() + bar.get_height() / 2.0, f"$\\mathrm{{AIC}}={val:.2f}$ ($\\chi^2={c2v:.2f}$, $p={p_str}$)", va="center", fontsize=7.8, color=CORPUS_PALETTE["navy"])
+        ax.text(val + 0.8, bar.get_y() + bar.get_height() / 2.0, f"$\\chi^2={c2v:.2f}$ ($p={p_str}$)", va="center", fontsize=7.8, color=CORPUS_PALETTE["navy"])
     ax.set_yticks(np.arange(len(m_keys)))
     ax.set_yticklabels(m_labels, fontsize=8.5)
     ax.invert_yaxis()
-    ax.set_xlabel("Strictly Non-Overlapping 9-Bin Gaia DR4 AIC ($g_N$ 6-bin + Disjoint Env 3-bin)")
+    ax.set_xlabel("Disjoint nine-bin score ($g_N$ 6-bin + Disjoint Env 3-bin)")
     ax.set_title("(d) Disjoint Joint Model Comparison (Full Covariance)", pad=8, fontweight="bold")
     ax.set_xlim(0, max(aic_vals) * 1.92)
     style_axes(ax, grid_axis="x")

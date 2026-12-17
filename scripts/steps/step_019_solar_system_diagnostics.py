@@ -71,7 +71,7 @@ def main():
         ax.set_yscale("log")
         ax.set_xlabel("Semi-major axis $a$ (AU)")
         ax.set_ylabel("$G$-detrended AL orbital residual ratio")
-        ax.set_title("(a) Gaia DR4 Radial Screened-Regime Profile", pad=8, fontweight="bold")
+        ax.set_title("(a) Residuals by semimajor axis", pad=8, fontweight="bold")
         ax.legend(frameon=True, edgecolor=CORPUS_PALETTE["grid"], facecolor="white", framealpha=0.95, fontsize=8.2, loc="upper right")
         style_axes(ax)
 
@@ -96,23 +96,13 @@ def main():
             cdf = pd.read_csv(curve_csv)
             ax.plot(cdf["r_au"], cdf["a_pde_resolved_m_s2"], color=CORPUS_PALETTE["navy"], lw=2.6, label=r"TEP PDE ($r \geq 835$ AU)")
             ax.plot(cdf["r_au"], cdf["a_tep_exp_core_m_s2"], color=CORPUS_PALETTE["blue"], ls="--", lw=2.0, label="TEP core suppression")
-            ax.plot(cdf["r_au"], cdf["a_naive_n2_extrap_m_s2"], color=CORPUS_PALETTE["slate"], ls="-.", lw=1.6, label=r"Naive $n=2$ (excl. $204\times$)")
+            ax.plot(cdf["r_au"], cdf["a_naive_n2_extrap_m_s2"], color=CORPUS_PALETTE["slate"], ls="-.", lw=1.6, label=r"Naive $n=2$ extrapolation")
             # Unabsorbed post-fit AL residual floor (Table 6.1) shown as open markers
             ax.scatter(
                 radial["median_r_au"], radial["median_abs_anom_accel_m_s2"],
                 marker="o", facecolors="none", edgecolors=CORPUS_PALETTE["slate"], s=34, lw=1.1, alpha=0.8, zorder=5,
                 label="Post-fit AL residual floor"
             )
-            # DOP853 6-element orbital-absorption-corrected 95% radial upper limits (Step 037)
-            abs_r_au = np.array([15.0, 38.0, 58.0])
-            abs_95_lim = np.array([2.12e-12, 1.03e-11, 2.04e-10])
-            ax.errorbar(
-                abs_r_au, abs_95_lim,
-                yerr=0.32 * abs_95_lim, uplims=True,
-                fmt="v", color=CORPUS_PALETTE["crimson"], ms=7.2, lw=1.6, zorder=7,
-                label="DR4 95% radial limits (abs.-corr.)"
-            )
-            ax.scatter([9.5], [1.0e-14], marker="v", s=65, color=CORPUS_PALETTE["blue"], zorder=6, label=r"Cassini ($\sim 10^{-14}$)")
             ax.axvspan(250.0, 1500.0, color=CORPUS_PALETTE["amber"], alpha=0.13, label="TEP-9 / LSST window")
             ax.axvline(4175.0, color=CORPUS_PALETTE["navy"], ls=":", lw=1.2, alpha=0.70, label=r"$r_*(M_\odot)=4{,}175$ AU")
             ax.set_xscale("log")
@@ -121,7 +111,7 @@ def main():
             ax.set_ylim(1e-18, 1e-8)
             ax.set_xlabel("Heliocentric distance $r$ (AU)")
             ax.set_ylabel(r"Anomalous acceleration $|a_{\rm anom}|$ ($\mathrm{m\,s^{-2}}$)")
-            ax.set_title("(c) Cross-Scale Solar Screening Verification", pad=8, fontweight="bold")
+            ax.set_title("(c) Solar acceleration scales", pad=8, fontweight="bold")
             ax.legend(frameon=True, edgecolor=CORPUS_PALETTE["grid"], facecolor="white", framealpha=0.95,
                       fontsize=7.8, loc="lower left", borderpad=0.35, handlelength=1.8, labelspacing=0.32)
             style_axes(ax)
@@ -140,7 +130,7 @@ def main():
         exo["period"] = pd.to_numeric(exo["period"], errors="coerce")
         exo["goodness_of_fit"] = pd.to_numeric(exo["goodness_of_fit"], errors="coerce")
         exo["abs_z_pc"] = pd.to_numeric(exo["abs_z_pc"], errors="coerce")
-        orb = exo[np.isfinite(exo["period"]) & np.isfinite(exo["goodness_of_fit"]) & np.isfinite(exo["abs_z_pc"]) & (exo["period"] > 10.0)].copy()
+        orb = exo[exo.nss_solution_type.eq("Orbital") & (exo.dist_pc>0) & (exo.dist_pc<2000) & np.isfinite(exo["period"]) & np.isfinite(exo["goodness_of_fit"]) & np.isfinite(exo["abs_z_pc"]) & (exo["period"] > 10.0)].copy()
 
         fig, axes = plt.subplots(1, 2, figsize=(11.0, 4.4))
         ax = axes[0]
@@ -154,20 +144,24 @@ def main():
             ax.grid(alpha=0.2)
 
         ax = axes[1]
-        long_p = orb[orb["period"] > 500.0]
+        long_p = orb[(orb.period > 500) & orb.dist_pc.between(200,350) & orb.phot_g_mean_mag.between(11,13)]
         lo = long_p[long_p["abs_z_pc"] < 100.0]["goodness_of_fit"].clip(-5, 10)
         hi = long_p[long_p["abs_z_pc"] > 150.0]["goodness_of_fit"].clip(-5, 10)
-        ax.hist(lo, bins=30, density=True, alpha=0.55, color=CORPUS_PALETTE["blue"], label=f"Midplane |Z|<100 pc (n={len(lo)})")
-        ax.hist(hi, bins=30, density=True, alpha=0.55, color=CORPUS_PALETTE["crimson"], label=f"High-|Z| >150 pc (n={len(hi)})")
+        bins = np.linspace(-5, 10, 31)
+        ax.hist(lo, bins=bins, density=True, histtype="stepfilled", alpha=0.22, color=CORPUS_PALETTE["blue"], edgecolor="none")
+        ax.hist(lo, bins=bins, density=True, histtype="step", linewidth=1.8, color=CORPUS_PALETTE["blue"], label=f"Midplane $|Z|<100$ pc ($n={len(lo)}$)")
+        ax.hist(hi, bins=bins, density=True, histtype="stepfilled", alpha=0.20, color=CORPUS_PALETTE["crimson"], edgecolor="none")
+        ax.hist(hi, bins=bins, density=True, histtype="step", linewidth=1.8, linestyle="--", color=CORPUS_PALETTE["crimson"], label=f"High-$|Z| > 150$ pc ($n={len(hi)}$)")
         ax.set_xlabel("NSS goodness of fit ($P > 500$ d)")
         ax.set_ylabel("Density")
-        ax.set_title("Wide-Orbit Exoplanets Across Galactic |Z|")
-        ax.legend(frameon=False, fontsize=8)
-        ax.grid(alpha=0.2)
+        ax.set_title("200–350 pc, $G = 11$–$13$")
+        ax.legend(frameon=False, fontsize=8.5)
+        style_axes(axes[0], grid_axis="both")
+        style_axes(ax, grid_axis="both")
 
         fig.tight_layout()
         fig_path = fig_dir / "step_018_exoplanet_environment.png"
-        fig.savefig(fig_path, dpi=180)
+        fig.savefig(fig_path, dpi=300, bbox_inches="tight")
         plt.close(fig)
         diagnostics["figures_generated"].append(fig_path.name)
         diagnostics["exoplanet_n_orbital"] = int(len(orb))

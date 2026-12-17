@@ -1,24 +1,6 @@
 #!/usr/bin/env python3
-"""
-Step 016: Outer Solar-System Screening and TEP-9 Directional Domain-Boundary Test
-
-Analyzes real 66-month Gaia DR4 per-transit orbital-fit astrometric residuals
-(`al_orbit_residual`, `ac_orbit_residual` from `gaiadr4.sso_observation`) across
-all outer Solar System bodies (Centaurs and TNOs with a >= 10 AU or r >= 10 AU,
-including Sedna and Eris) alongside Main-Belt and Jupiter Trojan controls.
-
-Two complementary TEP tests are performed:
-1. Radial Screened-Regime Profile (2 AU to >100 AU):
-   Measures per-object along-scan (AL) orbital residual RMS, secular quadratic
-   drift c_AL (converted to implied anomalous acceleration in m/s^2), and
-   G-magnitude-detrended excess residual across heliocentric distance bins,
-   directly testing the TEP screened-regime prediction inside r_*(M_sun)=4,175 AU.
-2. TEP-9 Directional Domain-Boundary Test:
-   Tests whether outer Solar System bodies located inside the TEP-9 60-deg cap
-   centered on ecliptic (49.9 deg, -17.0 deg) exhibit elevated AL orbital
-   residuals, secular quadratic drift, or dipole correlation with cos(theta_TEP9),
-   and reports an explicit benchmark ledger for extreme/bright TNOs (including
-   Sedna at a ~ 488 AU, r ~ 85 AU, ~6 deg from the TEP-9 axis).
+"""Summarize post-fit minor-planet residuals and cluster drift errors by visit.
+Equivalent acceleration scales are descriptive. The model curve below 835 AU is extrapolated.
 """
 
 import importlib.util
@@ -53,10 +35,17 @@ def fit_quadratic_al_drift(epochs_d, al_mas):
     X = np.column_stack([np.ones_like(t_yr), t_yr, 0.5 * t_yr * t_yr])
     try:
         beta, _, _, _ = np.linalg.lstsq(X, al_mas, rcond=None)
-        resid = al_mas - X @ beta
-        dof = max(len(al_mas) - 3, 1)
-        s2 = float(np.sum(resid * resid) / dof)
-        cov = s2 * np.linalg.pinv(X.T @ X)
+        resid = al_mas - np.einsum("ij,j->i",X,beta)
+        # Cluster sandwich by visits, avoiding pseudo-replication of consecutive CCD rows.
+        order = np.argsort(epochs_d)
+        groups = np.cumsum(np.r_[True, np.diff(epochs_d[order])*86400 > 60])-1
+        k = int(groups[-1])+1
+        if k <= 3:
+            return float(beta[2]), np.nan, np.nan, float(beta[1])
+        scores = np.zeros((k,3))
+        np.add.at(scores, groups, (X*resid[:,None])[order])
+        bread = np.linalg.pinv(X.T @ X)
+        cov = (k/(k-1))*np.einsum("ij,kj,kl,lm->im",bread,scores,scores,bread,optimize=False)
         c_val = float(beta[2])
         c_err = float(np.sqrt(max(cov[2, 2], 1e-30)))
         return c_val, c_err, float(c_val / c_err), float(beta[1])
@@ -108,7 +97,7 @@ def main():
 
     cat = pd.read_parquet(cat_path)
     obs = pd.read_parquet(obs_path)
-    print_status(f"Loaded {len(cat):,} SSOs and {len(obs):,} per-transit observations", "INFO")
+    print_status(f"Loaded {len(cat):,} SSOs and {len(obs):,} observation rows", "INFO")
 
     # Compute per-object orbital residual diagnostics
     obs["obs_rejected_bool"] = obs["obs_rejected_by_fit"].astype(str).str.lower().isin(["true", "1", "t"])
@@ -137,6 +126,7 @@ def main():
             "source_id": int(sid),
             "n_obs_total": int(n_tot),
             "n_obs_accepted": int(n_acc),
+            "visit_clusters": int(1+np.count_nonzero(np.diff(np.sort(ep))*86400>60)),
             "reject_frac": float(1.0 - n_acc / n_tot),
             "span_yr": float((np.max(ep) - np.min(ep)) / 365.25),
             "median_g_mag": float(np.median(gm_fin)) if len(gm_fin) else np.nan,
@@ -241,6 +231,7 @@ def main():
                     stat_u, p_mwu = mannwhitneyu(xi, xo, alternative="two-sided")
                     diff_med, p_perm = permutation_median_diff_p(xi, xo, n_perm=5000, seed=RANDOM_SEED)
                     entry[metric] = {
+                        "n_valid_in": len(xi), "n_valid_out": len(xo),
                         "median_in": float(np.median(xi)),
                         "median_out": float(np.median(xo)),
                         "diff_in_minus_out": diff_med,
@@ -297,7 +288,7 @@ def main():
     #           matching smoothly onto the PDE at x = 0.20, consistent with Paper 36 / TEP-9 localization
     #           beyond ~150-250 AU and passing both Cassini <1e-14 m/s^2 and Gaia DR4 <=8.43e-12 m/s^2),
     #      (iii) Unscreened weak-field / naive n=2 wide-binary extrapolation 1 - exp(-(r/R_s)^2), which
-    #            predicts a constant inward floor ~4.34e-10 m/s^2 and is excluded by >50x by Gaia DR4 TNO bounds.
+    #            predicts a constant inward floor ~4.34e-10 m/s^2 for comparison with the synthetic injection.
     def _load_step(name, fname):
         spec = importlib.util.spec_from_file_location(name, PROJECT_ROOT / "scripts" / "steps" / fname)
         mod = importlib.util.module_from_spec(spec)
@@ -334,7 +325,7 @@ def main():
     )
     a_exp_core = 2.0 * y_exp_core * g_sun_grid
 
-    # Unscreened / naive n=2 wide-binary transfer extrapolation (excluded inside Solar System)
+    # Unscreened / naive n=2 wide-binary transfer extrapolation (comparison only)
     dg_n2_naive = 0.366 * (1.0 - np.exp(-((r_grid_au / rs_paper13_sun_au) ** 2)))
     a_n2_naive = dg_n2_naive * g_sun_grid
 
@@ -372,12 +363,7 @@ def main():
         "tep9_boundary_500au": _eval_r(500.0),
         "lsst_etno_1000au": _eval_r(1000.0),
         "crossover_rstar_4175au": _eval_r(rstar_sun_au),
-        "screening_constraint_note": (
-            "Gaia DR4 outer-SSO bounds (|a_anom| <= 8.43e-12 m/s^2 at 30-96 AU) exclude an unscreened "
-            "inward n=2 extrapolation (4.34e-10 m/s^2) by >50x, while continuous Temporal Topology core "
-            "suppression satisfies both Cassini (<1e-14 m/s^2) and Gaia DR4 inside r < 100 AU and converges "
-            "smoothly onto the solved two-branch PDE beyond r >= 835 AU."
-        ),
+        "screening_constraint_note": "The unresolved inner branch and naive inward extrapolation are forecasts. The residual profile alone gives no measured acceleration exclusion.",
     }
     print_status(
         f"TEP Solar System screening curve (r_*={rstar_sun_au:.0f} AU, PDE resolved >= {x_pde_min*rstar_sun_au:.0f} AU): "
@@ -385,7 +371,7 @@ def main():
         f"a_TEP(96 AU)={tep_solar_forecast['eris_current_96au']['a_tep_core_screened_m_s2']:.2e}, "
         f"a_TEP(500 AU)={tep_solar_forecast['tep9_boundary_500au']['a_tep_core_screened_m_s2']:.2e}, "
         f"a_TEP(1000 AU)={tep_solar_forecast['lsst_etno_1000au']['a_tep_core_screened_m_s2']:.2e} m/s^2 | "
-        f"unscreened n=2 floor={tep_solar_forecast['eris_current_96au']['a_naive_n2_m_s2']:.2e} m/s^2 (excluded >50x)",
+        f"unscreened n=2 floor={tep_solar_forecast['eris_current_96au']['a_naive_n2_m_s2']:.2e} m/s^2",
         "RESULT",
     )
 
@@ -397,16 +383,12 @@ def main():
         "tep9_directional_tests": tep9_tests,
         "tep_solar_system_forecast": tep_solar_forecast,
         "benchmark_extreme_tnos_top10": notable[bench_cols].head(10).to_dict(orient="records"),
-        "interpretation": (
-            "Inside r < 100 AU, Gaia DR4 along-scan orbital fit residuals track the G-magnitude photon-noise curve "
-            "and place tight upper bounds on radial/transverse anomalous acceleration, confirming deep solar screening "
-            "far inside r_*(M_sun) = 4,175 AU. Simultaneously, testing the TEP-9 60-deg cap around (49.9 deg, -17.0 deg) "
-            "including Sedna (a = 488 AU, r = 85.3 AU, 6 deg from the TEP-9 axis) directly constrains in-arc residual "
-            "anomalies at <100 AU, consistent with TEP-9's localization of the proper-time domain boundary beyond ~150-250 AU."
-        ),
+        "interpretation": "Magnitude-corrected residuals describe post-fit scatter. They do not supply a fitted acceleration limit.",
     }
     summary_path = out_dir / "step_016_solar_system_screening_summary.json"
-    summary_path.write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    # Missing benchmark photometry and drift fits are nulls in portable JSON.
+    clean = json.loads(json.dumps(summary), parse_constant=lambda _: None)
+    summary_path.write_text(json.dumps(clean, indent=2, allow_nan=False), encoding="utf-8")
     print_status(f"Saved Step 016 summary to {summary_path}", "SUCCESS")
     return 0
 

@@ -165,7 +165,7 @@ async function buildStaticSite() {
         const distDir = path.join(__dirname, 'dist');
         if (fs.existsSync(distDir)) {
             console.log('🧹 Cleaning dist directory...');
-            fs.rmSync(distDir, { recursive: true, force: true });
+            fs.rmSync(distDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
         }
         
         // Read the manifest

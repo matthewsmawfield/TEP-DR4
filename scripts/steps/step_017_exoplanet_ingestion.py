@@ -113,6 +113,20 @@ def main():
         df.to_parquet(out_parquet, index=False)
         print_status(f"Saved {len(df):,} unique Gaia DR4 exoplanet hosts to {out_parquet}", "SUCCESS")
 
+    # Counts are along-scan observations. They are not independent field transits.
+    nobs_path = proc_dir / "gaia_dr4_exoplanet_nobs_cache.parquet"
+    if not nobs_path.exists():
+        ids = df.source_id.astype("int64").unique()
+        pieces = []
+        for i in range(0,len(ids),750):
+            values = ",".join(map(str,ids[i:i+750]))
+            pieces.append(tap_sync_csv("SELECT source_id, astrometric_n_good_obs_al "
+                f"FROM gaiadr4.gaia_source WHERE source_id IN ({values})"))
+        counts = pd.concat(pieces,ignore_index=True)
+        if counts.source_id.duplicated().any() or not set(ids).issubset(counts.source_id):
+            raise RuntimeError("Incomplete or duplicate Gaia observation counts")
+        counts.to_parquet(nobs_path,index=False)
+
     sol_counts = df["solution_type"].value_counts().head(12).to_dict()
     summary = {
         "data_release": "Gaia DR4",

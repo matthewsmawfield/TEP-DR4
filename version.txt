@@ -1,7 +1,6 @@
-v0.1 (Delphi) — 13 September 2026 — Repository preparation
+v0.1 (Delphi) — 17 December 2026 — Preprint
 
-- Scaffolded TEP-DR4 repository from TEP-WB (Paper 13, Kilifi) template.
-- Pipeline structure adapted for Gaia DR4 epoch astrometry (full release: 2 December 2026).
-- Data ingestion scripts prepared for Gaia Archive ADQL queries against DR4 tables.
-- Site components initialized as manuscript skeleton; all numerical placeholders pending pipeline execution.
-- Full scope: wide binaries, epoch astrometry, solar-system probes, exoplanet timing.
+- The DR4 sample contains 6,228 systems after the 100 kAU search, with an outer-to-inner normalized RMS ratio of 1.187. The 250 kAU sensitivity sample contains 5,494 systems and gives 1.174.
+- Forty-three prescriptions are evaluated with the same covariance matrices. The quadrature model gives a 15-component distance of 12.77.
+- Catalogue diagnostics cover 147,075 quasar proper motions and 4,060 Orbital solutions. Solar System orbit injections give sensitivity forecasts.
+- The validation bundle includes endpoint data, partition identifiers, model predictions, covariance matrices and checksums.

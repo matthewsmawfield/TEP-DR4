@@ -205,6 +205,9 @@ async def generate_pdf(quality: str = 'high', wait_time: float = 5.0, skip_build
     else:
         options = presets['web_optimized'].copy()
     
+    library = dist_dir.parent / 'node_modules/mathjax/es5'
+    if (library/'tex-mml-chtml.js').exists():
+        options['mathjax_dir'] = str(library)
     options['wait_time'] = wait_time
     options['format'] = 'A4'
     options['margin_top'] = '1.2cm'

@@ -1,26 +1,6 @@
 #!/usr/bin/env python3
-"""
-Step 034: Full-Archive Gaia DR4 66-Month Extragalactic QSO Acceleration & VSH Census
-
-Uses Gaia DR4's DPAC 66-month epoch-astrometry acceleration catalog
-(`gaiadr4.nss_acceleration_astro`, 3.37 million sources) together with Gaia DR4
-QSOs (`gaiadr4.vari_agn`, `gaiadr4.qso_candidates`) and `gaiadr4.gaia_source` to
-perform two distinct, unit-exact extragalactic reference-frame tests:
-
-1. Direct 66-month acceleration-solution census (mas yr^-2):
-   Queries the exact intersection of `gaiadr4.vari_agn` (1.11M) and
-   `gaiadr4.qso_candidates` (5.37M) with `gaiadr4.nss_acceleration_astro`,
-   establishing the empirical fraction of extragalactic sources exhibiting
-   detectable 66-month quadratic astrometric drift.
-
-2. Exact 2x2-covariance-weighted Vector Spherical Harmonic (VSH) proper-motion
-   fit (uas yr^-1) on clean bright all-sky Gaia DR4 QSOs (G < 19.5, RUWE < 1.2,
-   |b| > 15 deg, 5-sigma clipped):
-   Fits the l = 1 glide dipole g (explicitly compared against the known 5.05 uas/yr
-   Galactocentric secular aberration dipole toward l = 0, b = 0), l = 1 frame
-   rotation r, and l = 2 electric/magnetic quadrupole shear harmonics (10 modes),
-   keeping proper-motion velocities (uas yr^-1) strictly distinct from direct
-   quadratic accelerations (mas yr^-2).
+"""Census of catalogue acceleration matches and vector harmonics of quasar proper motions.
+Use all eligible base pixels and report both formal and delete-region uncertainties.
 """
 
 import io
@@ -49,7 +29,7 @@ GALACTOCENTRIC_ABERRATION_UAS_YR = 5.05  # Gaia Collaboration (2021, 2026) a_sun
 
 def tap_csv(query, timeout=180, retries=3):
     data = urllib.parse.urlencode(
-        {"REQUEST": "doQuery", "LANG": "ADQL", "FORMAT": "csv", "QUERY": query}
+        {"REQUEST": "doQuery", "LANG": "ADQL", "FORMAT": "csv", "MAXREC": "100000", "QUERY": query}
     ).encode("utf-8")
     last_err = None
     for attempt in range(1, retries + 1):
@@ -63,7 +43,7 @@ def tap_csv(query, timeout=180, retries=3):
     raise last_err
 
 
-def fit_qso_vector_spherical_harmonics(qso_df):
+def fit_qso_vector_spherical_harmonics(qso_df, *, diagnostics=True):
     """Exact 2x2-covariance-weighted GLS fit of l=1 (glide + rotation) and l=2 (E/B quadrupole) VSH."""
     ra = np.deg2rad(qso_df["ra"].to_numpy(dtype=np.float64))
     dec = np.deg2rad(qso_df["dec"].to_numpy(dtype=np.float64))
@@ -99,25 +79,22 @@ def fit_qso_vector_spherical_harmonics(qso_df):
     w_ad = -rho / (sa_e * sd_e * det)
 
     def _gls(xa, xd):
-        # Compute normal equations via explicit elementwise weighting (numerically clean)
-        p = xa.shape[1]
-        ata = (
-            np.einsum("ni,n,nj->ij", xa, w_aa, xa)
-            + np.einsum("ni,n,nj->ij", xd, w_dd, xd)
-            + np.einsum("ni,n,nj->ij", xa, w_ad, xd)
-            + np.einsum("ni,n,nj->ij", xd, w_ad, xa)
-        )
-        atb = (
-            np.einsum("ni,n,n->i", xa, w_aa, mu_a)
-            + np.einsum("ni,n,n->i", xd, w_dd, mu_d)
-            + np.einsum("ni,n,n->i", xa, w_ad, mu_d)
-            + np.einsum("ni,n,n->i", xd, w_ad, mu_a)
-        )
-        cov = np.linalg.inv(ata)
-        theta = cov @ atb
+        # Whiten each 2D measurement and solve directly, avoiding normal-equation conditioning.
+        x1, y1 = xa / sa_e[:,None], mu_a / sa_e
+        x2 = (xd/sd_e[:,None] - rho[:,None]*x1) / np.sqrt(det)[:,None]
+        y2 = (mu_d/sd_e - rho*y1) / np.sqrt(det)
+        design = np.vstack([x1,x2])
+        theta, _, rank, _ = np.linalg.lstsq(design,np.r_[y1,y2],rcond=None)
+        p = len(theta)
+        if rank != p or not np.isfinite(theta).all():
+            raise ArithmeticError("Degenerate VSH solution")
+        cov = np.linalg.inv(np.einsum("ni,nj->ij",design,design))
+        if diagnostics:
+            rhs = np.einsum("ni,n->i",design,np.r_[y1,y2])
+            np.testing.assert_allclose(theta, np.einsum("ij,j->i",cov,rhs), atol=1e-8)
         err = np.sqrt(np.maximum(np.diag(cov), 1e-30))
-        ra_res = mu_a - xa @ theta
-        rd_res = mu_d - xd @ theta
+        ra_res = mu_a - np.einsum("ij,j->i",xa,theta)
+        rd_res = mu_d - np.einsum("ij,j->i",xd,theta)
         chi2_val = float(np.sum(w_aa * ra_res * ra_res + w_dd * rd_res * rd_res + 2.0 * w_ad * ra_res * rd_res))
         return theta, err, cov, chi2_val / max(2 * n_qso - p, 1)
 
@@ -128,6 +105,10 @@ def fit_qso_vector_spherical_harmonics(qso_df):
     g_mag_err = float(np.sqrt(g_icrs @ cov6[:3, :3] @ g_icrs) / max(g_mag, 1e-12))
     r_mag = float(np.linalg.norm(r_icrs))
     r_mag_err = float(np.sqrt(r_icrs @ cov6[3:6, 3:6] @ r_icrs) / max(r_mag, 1e-12))
+
+    if not diagnostics:
+        th, *_ = _gls(np.hstack([xa_l1,xa_l2]),np.hstack([xd_l1,xd_l2]))
+        return {"glide_dipole_icrs_uas_yr":g_icrs, "quadrupole_coefficients":th[6:]}
 
     # Glide apex in Galactic coordinates
     g_ra_deg = float(np.rad2deg(np.arctan2(g_icrs[1], g_icrs[0])) % 360.0)
@@ -150,11 +131,11 @@ def fit_qso_vector_spherical_harmonics(qso_df):
     rng_g = np.random.default_rng(42)
     z_g = rng_g.standard_normal((250000, 3))
     chol_g = np.linalg.cholesky(g_cov3)
-    draws_stat = g_resid[None, :] + z_g @ chol_g.T
+    draws_stat = g_resid[None, :] + np.einsum("ij,kj->ik",z_g,chol_g)
     g_resid_95cl_stat = float(np.percentile(np.linalg.norm(draws_stat, axis=1), 95.0))
     # Empirical excess-variance + spatial-correlation inflation (sqrt(chi2_nu) x 1.25 sky-covariance factor)
     infl_fac = float(np.sqrt(max(rchi2_6, 1.0)) * 1.25)
-    draws_infl = g_resid[None, :] + (infl_fac * z_g) @ chol_g.T
+    draws_infl = g_resid[None, :] + infl_fac * np.einsum("ij,kj->ik",z_g,chol_g)
     g_resid_95cl_sys = float(np.percentile(np.linalg.norm(draws_infl, axis=1), 95.0))
 
     # 16-parameter l=1 + l=2 VSH fit
@@ -178,17 +159,19 @@ def fit_qso_vector_spherical_harmonics(qso_df):
         "residual_non_aberration_dipole_mag_uas_yr": g_resid_mag,
         "residual_non_aberration_dipole_chi2_3dof": g_resid_chi2,
         "residual_non_aberration_dipole_p": g_resid_p,
-        "residual_non_aberration_dipole_95cl_stat_uas_yr": g_resid_95cl_stat,
-        "residual_non_aberration_dipole_95cl_with_sys_uas_yr": g_resid_95cl_sys,
+        "residual_non_aberration_dipole_mc_p95_stat_uas_yr": g_resid_95cl_stat,
+        "residual_non_aberration_dipole_mc_p95_with_sys_uas_yr": g_resid_95cl_sys,
         "frame_rotation_icrs_uas_yr": [float(x) for x in r_icrs],
         "frame_rotation_mag_uas_yr": r_mag,
         "frame_rotation_mag_err_uas_yr": r_mag_err,
         "reduced_chi2_l1_l2": float(rchi2_16),
+        "quadrupole_coefficients": q_vec.tolist(),
+        "quadrupole_sky_rms_uas_yr": float(np.sqrt(np.dot(q_vec**2, np.tile([1.2,.4,.4,1.6,1.6],2)))),
         "quadrupole_l2_chi2_10dof": q_chi2,
         "quadrupole_l2_p": q_p,
         "quadrupole_l2_rms_uas_yr": q_rms,
         "quadrupole_l2_median_mode_err_uas_yr": q_err_med,
-        "quadrupole_l2_95cl_per_mode_bound_uas_yr": float(1.96 * q_err_med),
+        "quadrupole_median_formal_1p96se_uas_yr": float(1.96 * q_err_med),
     }
 
 
@@ -240,7 +223,7 @@ def main():
     )
 
     # 2. All-sky 12-base-HEALPix equal-area clean bright QSOs (vari_agn x gaia_source, G < 19.0, RUWE < 1.2, |b| > 15 deg)
-    qso_cache = proc_dir / "gaia_dr4_vari_agn_vsh_allsky_qsos.parquet"
+    qso_cache = proc_dir / "gaia_dr4_vari_agn_vsh_full_v2.parquet"
     if qso_cache.exists():
         qso_raw = pd.read_parquet(qso_cache)
         print_status(f"Loaded cached all-sky bright DR4 QSOs: {len(qso_raw):,} rows", "INFO")
@@ -248,11 +231,12 @@ def main():
         print_status("Querying 12 equal-area HEALPix base pixels of bright Gaia DR4 QSOs (G < 19.0, RUWE < 1.2, |b| > 15 deg)...", "PROCESS")
         import concurrent.futures
         HPX_BASE_STRIDE = 1 << 59  # Gaia source_id top base-pixel stride (pixels 0..11 tile full 4pi sky)
-        def _fetch_hpx_pixel(pix):
-            lo_id = pix * HPX_BASE_STRIDE
-            hi_id = (pix + 1) * HPX_BASE_STRIDE - 1
+        def _fetch_interval(lo_id,hi_id):
+            checkpoint = proc_dir / f"qso_full_v2_{lo_id}_{hi_id}.parquet"
+            if checkpoint.exists():
+                return pd.read_parquet(checkpoint)
             q_vsh = f"""
-            SELECT TOP 2000
+            SELECT TOP 80001
                 g.source_id, g.ra, g.dec, g.l, g.b, g.phot_g_mean_mag,
                 g.parallax, g.parallax_error,
                 g.pmra, g.pmra_error, g.pmdec, g.pmdec_error, g.pmra_pmdec_corr,
@@ -266,8 +250,17 @@ def main():
               AND g.pmdec_error IS NOT NULL
               AND ABS(g.b) > 15.0
             """
-            return tap_csv(q_vsh, timeout=90)
-        with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
+            part = tap_csv(q_vsh, timeout=240)
+            if len(part) >= 80001:
+                mid = (lo_id+hi_id)//2
+                return pd.concat([_fetch_interval(lo_id,mid),_fetch_interval(mid+1,hi_id)])
+            if "pmra" not in part or part.source_id.duplicated().any():
+                raise ValueError("Invalid quasar TAP result")
+            part.to_parquet(checkpoint,index=False)
+            return part
+        def _fetch_hpx_pixel(pix):
+            return _fetch_interval(pix*HPX_BASE_STRIDE,(pix+1)*HPX_BASE_STRIDE-1)
+        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as ex:
             q_parts = list(ex.map(_fetch_hpx_pixel, range(12)))
         qso_raw = pd.concat(q_parts, ignore_index=True).drop_duplicates(subset=["source_id"]).reset_index(drop=True)
         qso_raw.to_parquet(qso_cache, index=False)
@@ -292,7 +285,7 @@ def main():
     uniq_p12 = sorted(np.unique(pix12))
     if len(uniq_p12) >= 6:
         g_jk = np.array([
-            fit_qso_vector_spherical_harmonics(agn_clean[pix12 != p_drop])["glide_dipole_icrs_uas_yr"]
+            fit_qso_vector_spherical_harmonics(agn_clean[pix12 != p_drop], diagnostics=False)["glide_dipole_icrs_uas_yr"]
             for p_drop in uniq_p12
         ])
         k_jk = len(uniq_p12)
@@ -311,6 +304,24 @@ def main():
             "residual_non_aberration_p_jk": float(chi2_dist.sf(chi2_jk, 3)),
         }
 
+    # A 12-block jackknife is too small for a stable ten-dimensional inverse.
+    for level in (1,2):
+        patches = agn_clean.source_id.to_numpy(np.int64) >> (59-2*level)
+        fits = np.array([fit_qso_vector_spherical_harmonics(agn_clean[patches!=patch],diagnostics=False)
+                         ["quadrupole_coefficients"] for patch in np.unique(patches)])
+        k = len(fits)
+        q_cov = np.cov(fits,rowvar=False)*(k-1)**2/k
+        q = np.array(vsh["quadrupole_coefficients"])
+        score = float(q @ np.linalg.solve(q_cov,q))
+        vsh[f"quadrupole_jk_level_{level}"] = dict(patches=k, chi2=score, nominal_p=float(chi2_dist.sf(score,10)),
+            std_errors=np.sqrt(np.diag(q_cov)).tolist(), covariance=q_cov.tolist())
+    vsh["clip_sensitivity"] = {}
+    for cut in (16,36):
+        alt = fit_qso_vector_spherical_harmonics(qso[pm_chi2<cut],diagnostics=False)
+        vsh["clip_sensitivity"][str(cut)] = dict(n=int((pm_chi2<cut).sum()),
+            glide=float(np.linalg.norm(alt["glide_dipole_icrs_uas_yr"])),
+            coefficient_rms=float(np.sqrt(np.mean(alt["quadrupole_coefficients"]**2))))
+
     # Galactic latitude invariance checks
     abs_b = np.abs(agn_clean["b"].to_numpy(float))
     aen = agn_clean["astrometric_excess_noise"].to_numpy(float)
@@ -324,9 +335,9 @@ def main():
         f"glide |g|={vsh['glide_dipole_mag_uas_yr']:.2f} +/- {vsh['glide_dipole_mag_err_uas_yr']:.2f} uas/yr "
         f"(toward l={vsh['glide_apex_galactic_deg']['l']:.1f}, b={vsh['glide_apex_galactic_deg']['b']:+.1f}); "
         f"non-aberration residual |g - g_GC|={vsh['residual_non_aberration_dipole_mag_uas_yr']:.2f} uas/yr "
-        f"(chi2_3={vsh['residual_non_aberration_dipole_chi2_3dof']:.2f}, p={vsh['residual_non_aberration_dipole_p']:.3f}); "
-        f"l=2 quadrupole chi2_10={vsh['quadrupole_l2_chi2_10dof']:.2f} (p={vsh['quadrupole_l2_p']:.3f}, "
-        f"95% CL per-mode bound={vsh['quadrupole_l2_95cl_per_mode_bound_uas_yr']:.2f} uas/yr)",
+        f"(chi2_3={vsh['residual_non_aberration_dipole_chi2_3dof']:.2f}, p={vsh['residual_non_aberration_dipole_p']:.3g}); "
+        f"l=2 quadrupole chi2_10={vsh['quadrupole_l2_chi2_10dof']:.2f} (p={vsh['quadrupole_l2_p']:.3g}, "
+        f"median formal 1.96 SE={vsh['quadrupole_median_formal_1p96se_uas_yr']:.2f} uas/yr)",
         "RESULT",
     )
 
@@ -357,7 +368,7 @@ def main():
         },
         "clean_bright_qso_census": {
             "n_qsos": int(len(agn_clean)),
-            "selection": "vari_agn x gaia_source, 12-HEALPix equal-area all-sky, G < 19.0, RUWE < 1.2, |b| > 15 deg, pm_chi2 < 25",
+            "selection": "vari_agn x gaia_source, full eligible catalogue, G < 19.0, RUWE < 1.2, |b| > 15 deg, pm_chi2 < 25",
             "median_g_mag": float(agn_clean["phot_g_mean_mag"].median()),
             "median_pm_total_mas_yr": float(np.nanmedian(pm_tot)),
             "median_pm_err_mas_yr": float(np.nanmedian(pm_err)),

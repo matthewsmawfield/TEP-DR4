@@ -17,6 +17,7 @@ astrophysically (i.e., Halo stars should be systematically bluer/metal-poor for 
 """
 
 import sys
+import os
 from pathlib import Path
 import numpy as np
 import pandas as pd
@@ -134,7 +135,7 @@ def perform_audit():
     # measurement-level comparison and the de-biased DR4 velocity to quantify the
     # noise-rectification correction applied in step_002.
     legacy_index_col = 'legacy_row_index' if 'legacy_row_index' in df.columns else None
-    wb_kin_path = PROJECT_ROOT.parent / "TEP-WB" / "data" / "processed" / "kinematic_results.parquet"
+    wb_kin_path = Path(os.environ.get("TEP_WB_ROOT", PROJECT_ROOT.parent / "TEP-WB")) / "data" / "processed" / "kinematic_results.parquet"
     if legacy_index_col and wb_kin_path.exists():
         print_status("Performing paired DR3-to-DR4 cross-release validation...", "PROCESS")
         old = pd.read_parquet(wb_kin_path)

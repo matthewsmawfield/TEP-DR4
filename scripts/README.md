@@ -1,32 +1,34 @@
 # TEP-DR4 Scripts
 
-## Analysis Pipeline
+## Verify the published calculations
 
-```bash
-cd "/Users/matthewsmawfield/www/Temporal Equivalence Principle/TEP-DR4"
-python3 scripts/steps/run_all_steps.py
+From the repository root, use Python 3.11 or later in an isolated environment.
+
+```sh
+python3 -m pip install -r requirements.txt
+python3 scripts/verify_release.py
 ```
 
-Options:
-```bash
-python3 scripts/steps/run_all_steps.py --block ingestion    # Run only Block 0 (data ingestion)
-python3 scripts/steps/run_all_steps.py --block widebinary   # Run only Block I (wide-binary screening)
-python3 scripts/steps/run_all_steps.py --block epoch        # Run only Block II (epoch astrometry)
-python3 scripts/steps/run_all_steps.py --block solarsystem  # Run only Block III (solar-system + exoplanet)
-python3 scripts/steps/run_all_steps.py --block stratified_validation  # Run only Block Ib (stratified DR4 validation)
-python3 scripts/steps/run_all_steps.py --block hardening    # Run only Block IV (hardening + synthesis)
-python3 scripts/steps/run_all_steps.py --step 003           # Run only step 003
-python3 scripts/steps/run_all_steps.py --continue-on-error  # Don't stop on failures
+This offline check uses the frozen validation files. It recalculates the two neighbour selections, velocity ratios, channel scores, joint scores and nominal probabilities.
+
+## Rebuild from catalogues
+
+See [the input manifest](data/DATA_MANIFEST.md) before running. Archive queries can take substantial time and disk space. The default parent location is the sibling TEP-WB directory. Set TEP_WB_ROOT to override it. Use a fresh working directory for a new catalogue version.
+
+```sh
+python3 -m playwright install chromium
+(cd site && npm ci)
+python3 scripts/steps/run_all_steps.py --block ingestion
+python3 scripts/steps/run_all_steps.py --block widebinary
+python3 scripts/steps/run_all_steps.py --block epoch
+python3 scripts/steps/run_all_steps.py --block solarsystem
+python3 scripts/steps/run_all_steps.py --block stratified_validation
+python3 scripts/steps/run_all_steps.py --step 039
+python3 scripts/generate_site_pdf.py
+python3 scripts/steps/run_all_steps.py --step 023
 ```
 
-## Data Availability
-
-Gaia DR4 was publicly released on **2 December 2026**.
-- The production ingestion steps query the Gaia DR4 archive via ADQL and DataLink.
-- In local or offline verification mode, steps requiring live archive access exit gracefully.
-- The 12-source DR4 epoch astrometry prerelease (June 2026) serves as the end-to-end pipeline validation fixture.
-- Ingestion logic targets the published DR4 data model (`gaia_source`, `dr3_neighbourhood`, `nss_resolved_pair`, `EPOCH_ASTROMETRY`). The primary wide-binary validation catalogue re-measures the wide-angle El-Badry DR3 pair list with DR4 astrometry; the 4-arcsecond-limited `nss_resolved_pair` table is treated as a separate close-pair validation channel, not as a DR3-like wide-binary discovery catalogue.
-- No data is fabricated or synthesised.
+The manuscript contains reviewed text and fixed tables. Changes to upstream data require reconciling them with the outputs and copying regenerated figures before building. The claim audit flags discrepancies.
 
 ## Pipeline Structure
 
@@ -56,13 +58,13 @@ The pipeline consists of 6 blocks spanning the full TEP-DR4 scope:
 - `step_031_embedded_response_forward.py` — zero-free-parameter canonical two-centre embedded-response forward validation at fixed Solar-circle ambient shear ($u_0 = 0.1629$) using vendored PDE tables
 - `step_032_environmental_forward_control.py` — environmental/mass-mixture embedded forward control comparing corpus density-scaled $u_0(|Z|)$ against Step 029 onset profiles
 - `step_033_expanded_rv_and_spectroscopic_calibration.py` — expanded 21,924-pair bright RV validation (3,633 RV-confirmed binaries), Gaia DR4 `ap_rvs` spectroscopic metallicity & `mass_flame_spec` validation, 66-month `nss_acceleration_astro` binary veto, and direct RV-confirmed environmental $|Z|$ test
-- `step_034_dr4_epoch_acceleration_census.py` — full-archive Gaia DR4 66-month acceleration census across 1,966,371 `vari_agn` QSOs and `nss_acceleration_astro`
-- `step_035_multimodel_dr4_validation.py` — exact 3D spherical perspective-corrected spectroscopic-mass RV validation: full 8-bin separation and $g_N$ profiles, radial/tangential conservation, fixed-$\theta$ control, strict seven-cut purity intersection, mass-split $g_N$ collapse, opposite-sign $|Z|$ MOND+EFE comparison, and strictly non-overlapping 9-bin joint model comparison
-- `step_036_deep_dr4_apxp_multiplicity_and_z_test.py` — deep Gaia DR4 `ap_xp` FLAME-mass expansion (4,354 RV-confirmed binaries; 3,973 five-channel-vetoed), empirical 66-month partner-matched 5-channel multiplicity census (`nss_acceleration_astro`, `nss_two_body_orbit`, third-star `<4''` `nss_resolved_pair`, `rvs_two_body_orbit`, RVS SB2), 12-fold maximum-purity test, dust-controlled & mass-model-free vertical $|Z|$ discriminator, and enlarged strictly pair-disjoint 9-bin comparison
-- `step_037_predictive_closure_and_completeness.py` — star-level `source_id` independence audit ($|S_1 \cap S_2| = 0$), out-of-sample local midplane $\hat{u}_{\rm mid} = 0.315$ predictive transfer ($k = 0$ on held-out $|Z|$ strata and `strat50k`), 30-model hidden-triple completeness marginalization grid, continuous McMillan $\rho_b(R, Z)$ vs. $|g_{\rm ext}(R, Z)|$ partial-correlation control, and Solar System 6-element Keplerian orbital-absorption force-injection recovery
-- `step_038_uniform_g_degrouping_and_2d_test.py` — uniform $G_{\max} < 14.5$ all-separation live Gaia DR4 expansion (7,083 RV-confirmed FLAME binaries), live 66-month 100 kAU and 250 kAU wide-field degrouping against 1,221,272 Gaia DR4 field stars (6,240 six-channel-degrouped binaries), tail-immune core estimators and Boufourou (2026) 20-model long-period triple $\times$ eccentricity-gradient evasion matrix, 1:1 caliper-matched vertical $|Z|$ contrasts, coupled Milky Way quadrature screening law ($u_{\rm kin} = 0.1629$ + split-hemisphere cross-validated $u_\rho$), and strictly disjoint 10,848-system 9-bin and 15-bin 2D $(g_N \times |Z|)$ comparison
-
-The canonical DR4 validation sample is the inverse-probability-stratified wide-angle parent-candidate sample. When `gaia_dr4_wide_binaries_strat50k.parquet` is present and `TEP_DR4_RUN_TAG` is unset, the master runner automatically uses `_strat` output tags so stratified validation outputs do not overwrite legacy exploratory outputs.
+- Step 034 fits the full selected quasar sample and checks spatial covariance.
+- Steps 035 and 036 compare spectroscopic and extended FLAME samples.
+- Step 037 tests withheld predictions, companion populations and synthetic orbit recovery.
+- Step 038 searches the full 250 kAU footprints and computes the joint profiles and velocity distributions for 43 prescriptions. Repeated draws for a selected pair receive a total weight of one. The pre-RV transfer in Step 037 retains the acceptance probability.
+- Step 039 tests cache integrity, numerical reconstruction, selection and sensitivity. Its thresholds include diagnostic assumptions. Passing these checks does not establish a theory.
+- Step 040 reconstructs the Solar and planar fields, applies per-component radii, replays companion host assignments and tests the height residuals and paired caps. Its frozen results are checked independently by the offline verifier.
+- Step 023 checks reported values, named table rows, abstracts and release metadata after the manuscript build. The offline verifier additionally checks the PDF with the --exports option.
 
 ### Block II: Epoch Astrometry Temporal Shear (Steps 010-014)
 - `step_010_epoch_ingestion.py` — DR4 epoch astrometry time-series ingestion (per-source position/parallax time series)

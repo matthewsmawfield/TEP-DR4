@@ -88,15 +88,9 @@ def compute_per_transit_residuals(df_src):
     w = np.where(np.isfinite(w) & (w > 0), w, 0.0)
     w = np.clip(w, 0, 1e8)
 
-    AtWA = (w[:, None] * A).T @ A
-    AtWy = A.T @ (w * y)
-
-    try:
-        params = np.linalg.solve(AtWA, AtWy)
-    except np.linalg.LinAlgError:
-        params, *_ = np.linalg.lstsq(A, y, rcond=None)
-
-    df_valid["residual"] = y - A @ params
+    from scripts.utils.epoch_fit import weighted_fit
+    params, residuals = weighted_fit(A, y, w)
+    df_valid["residual"] = residuals
 
     return df_valid.groupby("transit_id").agg(
         obs_time_jd=("obs_time_jd", "mean"),
@@ -131,31 +125,28 @@ def fit_quadratic_drift(transit_resid):
 
     # Linear fit: r = a + b*t
     A_lin = np.column_stack([np.ones_like(t_yr), t_yr])
-    AtWA_lin = (w[:, None] * A_lin).T @ A_lin
-    AtWy_lin = A_lin.T @ (w * r)
+    from scripts.utils.epoch_fit import weighted_fit
     try:
-        p_lin = np.linalg.solve(AtWA_lin, AtWy_lin)
+        p_lin, resid_lin = weighted_fit(A_lin, r, w)
     except np.linalg.LinAlgError:
         return None
-    resid_lin = r - A_lin @ p_lin
     chi2_lin = np.sum(w * resid_lin**2)
     dof_lin = np.sum(w > 0) - 2
 
     # Quadratic fit: r = a + b*t + c*t^2
     A_quad = np.column_stack([np.ones_like(t_yr), t_yr, t_yr**2])
-    AtWA_quad = (w[:, None] * A_quad).T @ A_quad
-    AtWy_quad = A_quad.T @ (w * r)
+    from scripts.utils.epoch_fit import weighted_fit
     try:
-        p_quad = np.linalg.solve(AtWA_quad, AtWy_quad)
+        p_quad, resid_quad = weighted_fit(A_quad, r, w)
     except np.linalg.LinAlgError:
         return None
-    resid_quad = r - A_quad @ p_quad
     chi2_quad = np.sum(w * resid_quad**2)
     dof_quad = np.sum(w > 0) - 3
 
     # Quadratic coefficient and its uncertainty
     c = p_quad[2]
-    cov_quad = np.linalg.inv(AtWA_quad)
+    pinv = np.linalg.pinv(A_quad * np.sqrt(w)[:, None])
+    cov_quad = np.einsum("ik,jk->ij", pinv, pinv)
     c_err = np.sqrt(cov_quad[2, 2]) if np.isfinite(cov_quad[2, 2]) else np.nan
 
     # Significance of quadratic term

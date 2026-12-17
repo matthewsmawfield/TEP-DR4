@@ -1,19 +1,6 @@
 #!/usr/bin/env python3
-"""
-Step 018: Gaia DR4 Exoplanet Environmental Screening and Orbital Perturbation Audit
-
-Analyzes real Gaia DR4 exoplanet candidates (`gaia_dr4_exoplanet_candidates.parquet`)
-across Galactic environments (vertical height |Z| and local baryonic density rho_b(|Z|))
-and orbital periods (P = 30 to >1,500 d, corresponding to semi-major axes a ~ 0.2 to ~3 AU).
-
-Physics scope:
-For an exoplanet orbiting a ~1 M_sun host at a ~ 0.2-3 AU, the host gravitational
-acceleration is g ~ 10^-3 to 10^-1 m/s^2, roughly 7-9 orders of magnitude above the
-TEP transition scale g_t = 3.40e-10 m/s^2 (r_* ~ 4,175 AU). Under the canonical TEP
-screening operator, intra-system orbits at AU scales lie deep inside the screened regime,
-so TEP predicts a null environmental perturbation (no Galactic-|Z| excess in orbital
-goodness-of-fit or non-Keplerian acceleration/jerk fraction after distance and
-G-magnitude matching). This step performs that cross-scale screened-regime consistency test.
+"""Compare candidate-host catalogue fit quality across height windows.
+Require Orbital solutions for goodness-of-fit comparisons and report their sample sizes.
 """
 
 import json
@@ -76,12 +63,16 @@ def main():
     ].copy()
     print_status(f"Astrometric orbital exoplanet candidates with finite |Z| and GOF: {len(orb):,}", "INFO")
 
-    # Scan-law transit-count (N_good_obs_al) & ecliptic-latitude control
+    nss_counts = orb.nss_solution_type.value_counts().to_dict()
+    orb = orb[orb.nss_solution_type.eq("Orbital")].copy()
+    # Scan-law observation-count (N_good_obs_al) & ecliptic-latitude control
     nobs_cache = proc_dir / "gaia_dr4_exoplanet_nobs_cache.parquet"
     scan_law_diagnostics = {}
+    if not nobs_cache.exists():
+        raise FileNotFoundError("Run Step 017 for observation counts")
     if nobs_cache.exists():
         nobs_df = pd.read_parquet(nobs_cache)
-        orb = orb.merge(nobs_df, on="source_id", how="left")
+        orb = orb.merge(nobs_df, on="source_id", how="left", validate="one_to_one")
         from astropy.coordinates import SkyCoord
         import astropy.units as u
         sc = SkyCoord(ra=orb["ra"].to_numpy(float) * u.deg, dec=orb["dec"].to_numpy(float) * u.deg, frame="icrs")
@@ -139,6 +130,12 @@ def main():
             "spearman_abs_z_gof_rho": float(rho_z),
             "spearman_abs_z_gof_p": float(p_rho),
         }
+        rng = np.random.default_rng(20261217)
+        def boot_median(group):
+            x = group.goodness_of_fit.to_numpy()
+            return np.concatenate([np.median(rng.choice(x,(100,len(x))),axis=1) for _ in range(30)])
+        ci = np.quantile(boot_median(high_z)-boot_median(low_z),[.025,.975])
+        gof_tests[label]["median_difference_ci95"] = ci.tolist()
         g = gof_tests[label]
         print_status(
             f"Exoplanet GOF [{label:34s}] n_lo={g['n_low_z']:4d}, n_hi={g['n_high_z']:4d} | "
@@ -198,17 +195,13 @@ def main():
     summary = {
         "data_release": "Gaia DR4",
         "n_total_candidates": int(len(df)),
+        "eligible_nss_types": nss_counts,
         "n_orbital_analyzed": int(len(orb)),
         "scan_law_diagnostics": scan_law_diagnostics,
         "gof_environmental_tests": gof_tests,
         "non_keplerian_incidence_test": accel_test,
         "period_profile": p_rows,
-        "interpretation": (
-            "Across real Gaia DR4 astrometric exoplanet orbits spanning 0.1 to ~3 AU (host accelerations ~10^-3 to 10^-1 m/s^2, "
-            "deep inside the TEP screening radius r_* ~ 4,175 AU), orbital goodness-of-fit and non-Keplerian acceleration/jerk "
-            "incidence show no Galactic-|Z| unscreening anomaly after distance control, confirming cross-scale consistency with "
-            "TEP screening in the high-acceleration regime."
-        ),
+        "interpretation": "The orbital goodness-of-fit comparison is conditional on the stated sample cuts and does not establish equivalence.",
     }
     summary_path = out_dir / "step_018_exoplanet_timing_summary.json"
     summary_path.write_text(json.dumps(summary, indent=2), encoding="utf-8")

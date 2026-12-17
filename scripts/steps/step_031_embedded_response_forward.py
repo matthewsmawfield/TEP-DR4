@@ -91,7 +91,7 @@ def interpolate_u_stack(us, interpolators, x, u0):
 
 def load_pair_stack():
     local_dir = PROJECT_ROOT / "data" / "theory"
-    outdir = PROJECT_ROOT.parent / "TEP-WB" / "results" / "outputs"
+    outdir = Path(os.environ.get("TEP_WB_ROOT", PROJECT_ROOT.parent / "TEP-WB")) / "results" / "outputs"
     tepres = PROJECT_ROOT.parent / "TEP" / "results"
     stack = {}
     for fname in [
@@ -102,7 +102,7 @@ def load_pair_stack():
         path = local_dir / fname if (local_dir / fname).exists() else outdir / fname
         if not path.exists():
             continue
-        data = json.load(open(path))
+        data = json.loads(path.read_text())
         rows = data["rows"]
         if isinstance(rows, dict):
             iterable = rows.items()
@@ -115,7 +115,7 @@ def load_pair_stack():
             )
     p59 = local_dir / "step_59_two_center.json" if (local_dir / "step_59_two_center.json").exists() else tepres / "step_59_two_center.json"
     if p59.exists():
-        data = json.load(open(p59)).get("two_branch", {})
+        data = json.loads(p59.read_text()).get("two_branch", {})
         for u0, rr in data.items():
             u0 = float(u0)
             if u0 > 0.23 and u0 not in stack:
@@ -136,9 +136,8 @@ def load_perp_stack():
     if not main_path.exists():
         raise FileNotFoundError(main_path)
     stack = {}
-    main = json.load(open(main_path))["two_branch"]
-    low_path = local_dir / "step_56_emb_low_u0.json" if (local_dir / "step_56_emb_low_u0.json").exists() else tepres / "step_56_emb_low_u0.json"
-    low = json.load(open(low_path)) if low_path.exists() else {}
+    main = json.loads(main_path.read_text())["two_branch"]
+    low = {}
     for _, entry in list(main.items()) + list(low.items()):
         if "y_emb_perp" in entry and "s_over_rstar" in entry:
             stack[float(entry["u0"])] = (
@@ -186,22 +185,52 @@ class EmbeddedResponse:
         ypair = self._interpolate_stack_vector(self.us_pair, self.ip_pair, x, u0)
         return (2.0 / 3.0) * yperp + (1.0 / 3.0) * ypair
 
-    def y_oriented_screened_vector(self, x, u0):
-        """Canonical smoothly screened two-branch embedded PDE response (single source of truth).
+    def _screened_tables(self):
+        # Extend each response at its own first resolved radius, before
+        # interpolation in ambient shear. Historical unmodified tables remain
+        # available to the legacy component calculations.
+        radial = self.perp_stack.copy()
+        pairs = self.pair_stack.copy()
+        for u in (0.02,0.075,0.4):
+            grid = json.loads((PROJECT_ROOT / "data/theory" / f"response_{u}.json").read_text())
+            if grid["u"] != u or not grid["max_interior_residual"] < 1e-8:
+                raise ValueError("Invalid supplemental response table")
+            radial[u] = np.asarray(grid["perp"])
+            pairs[u] = np.asarray(grid["pair"]).T
+        def extend(xs,ys):
+            fn = mk_interp(xs,ys)
+            first = float(min(xs))
+            return lambda x: fn(x)*np.minimum(1.,x/first)**(4./3.)
+        up = np.array(sorted(radial))
+        ip = {u:extend(*radial[u]) for u in up}
+        def pair_fn(u,xs,ys):
+            first = float(min(xs))
+            fn = mk_interp(xs,ys)
+            # Retain the historical perpendicular shape inside each unresolved pair node.
+            j = int(np.clip(np.searchsorted(up,u),1,len(up)-1))
+            a,b = up[j-1:j+1]
+            t = np.log(u/a)/np.log(b/a)
+            def perp(x):
+                return ip[a](x)**(1-t)*ip[b](x)**t
+            norm = fn(first)/perp(first)
+            def lookup(x):
+                value = fn(x)
+                low = x < first
+                if low.any():
+                    value[low] = norm*perp(x[low])
+                return value
+            return lookup
+        self._screened = up,ip,np.array(sorted(pairs)),{u:pair_fn(u,*pairs[u]) for u in pairs}
 
-        Below the two-center PDE table lower boundary x_floor (0.5 for u0 <= 0.35, 1.0 above),
-        scales y_pair proportionally to the resolved perpendicular branch y_perp so inner
-        screened pairs (r << r_*) recover y -> 0 smoothly without flat left-clamping artifacts.
-        Velocity boost is always sqrt(1 + 2 * y).
-        """
-        xarr, uarr = np.broadcast_arrays(np.asarray(x, dtype=float), np.asarray(u0, dtype=float))
-        yperp = self._interpolate_stack_vector(self.us_perp, self.ip_perp, xarr, uarr)
-        x_floor = np.where(uarr > 0.35, 1.0, 0.5)
-        ypair_raw = self._interpolate_stack_vector(self.us_pair, self.ip_pair, np.maximum(xarr, x_floor), uarr)
-        yperp_floor = self._interpolate_stack_vector(self.us_perp, self.ip_perp, x_floor, uarr)
-        scale_low = np.where(xarr < x_floor, np.clip(yperp / np.maximum(yperp_floor, 1e-30), 0.0, 1.0), 1.0)
-        ypair = ypair_raw * scale_low
-        return (2.0 / 3.0) * yperp + (1.0 / 3.0) * ypair
+    def y_oriented_screened_vector(self, x, u0):
+        """Resolved profiles with a continuous small-radius continuation."""
+        if not hasattr(self,"_screened"):
+            self._screened_tables()
+        up,ip,uq,iq = self._screened
+        if any(not np.isfinite(v).all() or np.any(np.asarray(v)<=0) for v in (x,u0)):
+            raise ValueError("Radius and ambient must be positive")
+        return (2*self._interpolate_stack_vector(up,ip,x,u0)
+                + self._interpolate_stack_vector(uq,iq,x,u0))/3
 
 
 def add_embedded_mass_columns(systems, valid):
@@ -222,7 +251,7 @@ def add_embedded_mass_columns(systems, valid):
 
 
 def simulate_embedded(systems, templates, response, u0, n_real=N_REAL_SCAN,
-                      seed=RANDOM_SEED, batch_size=512):
+                      seed=RANDOM_SEED, batch_size=512, *, screened_total=False):
     """Propagate the embedded response through the step-030 measurement chain."""
     s30 = sys.modules.get("step_030_orbital_forward_control")
     rng = np.random.default_rng(seed)
@@ -251,7 +280,10 @@ def simulate_embedded(systems, templates, response, u0, n_real=N_REAL_SCAN,
             mt = systems["mass_total_components"][start:end, None]
             x2scale = r3 / systems["rstar2_au"][start:end, None]
             x1scale = r3 / systems["rstar1_au"][start:end, None]
-            if np.isscalar(u0):
+            if screened_total:
+                ub = u0 if np.isscalar(u0) else np.asarray(u0)[start:end, None]
+                yb = response.y_oriented_screened_vector(r3 / rstar_au(mt), ub)
+            elif np.isscalar(u0):
                 yb = (
                     (m2 / mt) * response.y_oriented(x2scale, u0)
                     + (m1 / mt) * response.y_oriented(x1scale, u0)
@@ -299,6 +331,8 @@ def simulate_embedded(systems, templates, response, u0, n_real=N_REAL_SCAN,
             trial_counts["all"] += trials
 
         weight = np.broadcast_to(systems["weight"][start:end, None], passed.shape)
+        # This carrier is pre-RV. Retain acceptance probabilities when
+        # integrating the selection function over the whole parent.
         noise_b = np.broadcast_to(noise_nominal, passed.shape)
         sep_b = np.broadcast_to(sep, passed.shape)
         vtrue_norm = np.sqrt(vx_true * vx_true + vy_true * vy_true) / vcirc
@@ -357,7 +391,7 @@ def load_observed_reference(run_tag):
     path = PROJECT_ROOT / "results" / "outputs" / f"step_030_orbital_forward_control_summary{run_tag}.json"
     if not path.exists():
         raise FileNotFoundError(f"step 030 summary required before embedded-response comparison: {path}")
-    data = json.load(open(path))
+    data = json.loads(path.read_text())
     observed = data["observed_rv_confirmed"]["observed"]
     boot = data["observed_rv_confirmed"]["bootstrap"]
     sigmas = {stat: boot[stat]["sigma_approx"] for stat in STAT_NAMES}

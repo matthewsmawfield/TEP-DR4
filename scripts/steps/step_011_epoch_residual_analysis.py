@@ -110,22 +110,11 @@ def fit_astrometric_model(df_valid):
     # Weights: 1/sigma^2, with clipping to prevent overflow from tiny uncertainties
     w = 1.0 / errors**2
     w = np.where(np.isfinite(w) & (w > 0), w, 0.0)
-    # Clip weights to prevent numerical overflow (max weight corresponds to sigma ~ 0.01 mas)
+    # Clip weights to prevent numerical overflow (max weight corresponds to sigma ~ 0.0001 mas)
     w = np.clip(w, 0, 1e8)
 
-    # Weighted normal equations: (A^T W A) x = A^T W y
-    # Efficient: (w[:, None] * A).T @ A = A^T @ diag(w) @ A
-    AtWA = (w[:, None] * A).T @ A
-    AtWy = A.T @ (w * y)
-
-    try:
-        params = np.linalg.solve(AtWA, AtWy)
-    except np.linalg.LinAlgError:
-        # Singular matrix — try least-squares fallback
-        params, *_ = np.linalg.lstsq(A, y, rcond=None)
-
-    model = A @ params
-    residuals = y - model
+    from scripts.utils.epoch_fit import weighted_fit
+    params, residuals = weighted_fit(A, y, w)
 
     mask = w > 0
     dof = int(np.sum(mask)) - 5

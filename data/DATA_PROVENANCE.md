@@ -8,19 +8,11 @@
 
 **Observation baseline:** 66 months (25 July 2014 – 20 January 2020)
 
-**Sources:** ~2.8 billion sources with ~142 billion detections
+The [ESA release inventory](https://www.esa.int/media/about-us/directorates/science/gaia/gaia-data-release-in-numbers) reports approximately 2.8 billion celestial sources. The selected samples below use catalogue-specific quality and availability cuts.
 
 **Access:** Gaia ESA Archive (https://archives.esa.int/gaia) and partner data centres (CDS, ASDC, ARI, AIP, Flatiron). Data is extracted via ADQL queries using `astroquery.gaia`.
 
-**Key data products used in this analysis:**
-
-1. **gaiadr4.gaia_source** — Integrated astrometric parameters (position, parallax, proper motion) for all sources. Used for wide-binary pair identification and kinematic analysis.
-
-2. **gaiadr4.astrometry_epoch** — Per-transit epoch astrometry (position time series). Used for the epoch-level temporal shear analysis (Block II). Each source has approximately 70 transit observations over the 66-month baseline.
-
-3. **gaiadr4.gaia_source radial_velocity** — DR4 radial velocities. Used for three-dimensional velocity deprojection of wide-binary systems, enabling the velocity-anisotropy test predicted by TEP.
-
-4. **Minor-planet astrometry** — DR4 observations of minor planets and trans-Neptunian objects. Used for the solar-system screening test (Block III).
+The parent catalogue, archive inputs and frozen products are listed in [the manifest](DATA_MANIFEST.md). The catalogue-level quasar fit uses proper motions. Only the twelve prerelease sources below enter the stellar transit pipeline. The Solar System sample uses separate CCD residual records. Velocity predictions and injected accelerations are simulated.
 
 ## DR4 Epoch Prerelease
 
@@ -94,33 +86,8 @@ Three TEP-specific tests were performed:
 
 3. Orbit-system modulation (step_014): A Lomb-Scargle periodogram on the 1D AL residuals of the three orbit sources detects scan-law window function artifacts (Gaia-4: 62 days, HD 114762: 243 days, Gaia BH3: 480 days), not orbital periods. Injection tests confirm that even a pure sinusoid injected at the known orbital period (Gaia-4: 860d, HD 114762: 89.3d, Gaia BH3: 1858d) is not recoverable from 1D AL residuals because the orbital signal is scan-angle-modulated: al_orb(t) = dra(t)·sin(ψ)·cos(δ₀) + ddec(t)·cos(ψ). A 2D Keplerian fit is required for proper orbital analysis and TEP proper-time modulation testing.
 
-These results are from a 12-source validation sample and are NOT scientifically representative. The full DR4 release (2 December 2026) will provide ~10^6 QSOs for statistically powerful coherence and temporal shear tests.
+The prerelease sample validates the processing of a small set of sources. It does not support a population-level constraint.
 
-## Spectroscopic Surveys
+## Numerical checks
 
-### LAMOST
-- **Provider:** LAMOST collaboration
-- **Use:** Spectroscopic metallicities for wide-binary components, enabling non-circular metallicity-dependent mass estimation.
-- **Access:** Cross-match via `scripts/utils/lamost_crossmatch.py`
-
-### GALAH
-- **Provider:** GALAH collaboration
-- **Use:** Independent spectroscopic metallicities for cross-validation.
-
-### APOGEE
-- **Provider:** SDSS-IV/APOGEE
-- **Use:** Independent spectroscopic metallicities for cross-validation.
-
-## Stellar Properties
-
-### Pecaut & Mamajek (2013, updated 2022)
-- **Use:** Empirical main-sequence relations for solar-metallicity mass estimation.
-- **File:** `data/raw/EEM_dwarf_UBVIJHK_colors_Teff.txt` (downloaded by pipeline if absent)
-
-## Data Integrity
-
-- All raw data is downloaded directly from official archives and is never modified.
-- Checksums are verified where provided by the archive.
-- Processed data is derived deterministically from raw data by the pipeline.
-- No data is fabricated, synthesised, or artificially generated.
-- All analysis is based on real observational data.
+The Step 038 search covered 569,292 nested level-9 pixels in 1,151 query batches and returned 1,458,659 distinct field sources. Step 034 used all 12 base regions and retained 147,075 quasar candidates after clipping. The offline validation script checks the packaged products. Its checksums cover the derived files, not the remote Gaia tables.

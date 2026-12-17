@@ -340,12 +340,14 @@ def boot_ratio(v_in, s_in, v_out, s_out, rng, n_b=3000):
     }
 
 
-def boot_diff(v_lo, s_lo, v_hi, s_hi, rng, n_b=4000):
+def boot_diff(v_lo, s_lo, v_hi, s_hi, rng, n_b=4000, *, paired=False):
     r_lo = rms_noise_corr(v_lo, s_lo)
     r_hi = rms_noise_corr(v_hi, s_hi)
     diff = r_hi - r_lo
     blo = rng.integers(0, len(v_lo), (n_b, len(v_lo)))
-    bhi = rng.integers(0, len(v_hi), (n_b, len(v_hi)))
+    if paired and len(v_lo) != len(v_hi):
+        raise ValueError("Unequal matched sample sizes")
+    bhi = blo if paired else rng.integers(0, len(v_hi), (n_b, len(v_hi)))
     d_b = (
         np.sqrt(np.maximum(np.mean(v_hi[bhi] ** 2 - s_hi[bhi] ** 2, axis=1), 1e-8))
         - np.sqrt(np.maximum(np.mean(v_lo[blo] ** 2 - s_lo[blo] ** 2, axis=1), 1e-8))
@@ -1010,7 +1012,7 @@ def run_step_036():
         ("tep_3d_galactic_p67", "3D-Galactic TEP PDE (u_mid=0.35, p=2/3)", lambda c, r3: np.sqrt(1.0 + 2.0 * step035.y_oriented_screened_vec(resp_all, np.maximum(r3 / rstar_c4, 1e-4), u0_c4_p67)), 0.0, 2, "tep_3d_galactic_p67"),
     ]):
         sim = step035.simulate_full_model(
-            car_c4, tpl_all, bfn, step035.SEP_EDGES, step035.GN_EDGES, n_real=96, triple_frac=tf, seed=RANDOM_SEED + 400 + idx_m
+            car_c4, tpl_all, bfn, step035.SEP_EDGES, step035.GN_EDGES, n_real=512, triple_frac=tf, seed=RANDOM_SEED + 400
         )
         sc_gn = step035.score_ratio_profile(sim["gn_rms"], obs_gn_4ch, boot_gn_4ch, n_params=npar, ref_bins=(6, 7))
         c2_gn = float(sc_gn["chi2_shape_6dof"])
@@ -1272,7 +1274,7 @@ def run_step_036():
             label=f"MOND+EFE (RAR): $\\Delta={z4['predictions']['mond_efe_rar']['diff']:+.3f}$")
     ax.set_xlabel(r"Galactic Vertical Height $|Z|$ (pc)")
     ax.set_ylabel(r"Outer ($\geq 10$ kAU) Noise-Corrected $\tilde{v}_{\rm rms}$")
-    ax.set_title("(d) Dust-Immune Equal-Distance Vertical $|Z|$ Test", pad=8, fontweight="bold")
+    ax.set_title("(d) Dust-Controlled Distance-Shell $|Z|$ Test", pad=8, fontweight="bold")
     ax.set_ylim(0.555, 0.825)
     ax.text(
         0.035, 0.96,

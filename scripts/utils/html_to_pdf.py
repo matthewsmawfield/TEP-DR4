@@ -165,6 +165,20 @@ class HTMLToPDFConverter:
             self.context = await self.browser.new_context(**context_options)
             page = await self.context.new_page()
             
+            # Serve the pinned MathJax package, including extension scripts and fonts.
+            if options.get("mathjax_dir"):
+                library = Path(options["mathjax_dir"]).resolve()
+                prefix = "https://cdn.jsdelivr.net/npm/mathjax@3/es5/"
+                async def local_asset(route):
+                    url = route.request.url
+                    if url.startswith(prefix):
+                        file = (library / url[len(prefix):].split("?")[0]).resolve()
+                        if library in file.parents and file.is_file():
+                            return await route.fulfill(path=str(file), headers={"Access-Control-Allow-Origin":"*"})
+                        return await route.abort()
+                    return await route.fulfill(status=204,headers={"Access-Control-Allow-Origin":"*"})
+                await page.route("https://**/*",local_asset)
+
             # Handle network issues more gracefully
             page.on('requestfailed', lambda request: 
                 logger.warning(f"Request failed: {request.url} - {request.failure}")
@@ -193,6 +207,10 @@ class HTMLToPDFConverter:
                 # Default wait for images to load
                 await page.wait_for_load_state('networkidle')
             
+            if options.get("mathjax_dir"):
+                await page.evaluate("async () => {await MathJax.startup.promise; await document.fonts.ready;}")
+                if not await page.locator("mjx-container").count() or await page.locator("mjx-merror").count():
+                    raise ValueError("Missing or malformed mathematical content in PDF source")
             # Additional check for dynamic content completion
             try:
                 # Wait for the loading indicator to disappear (if present)

@@ -103,15 +103,17 @@ BLOCKS = {
         "step_020_referee_hardening.py",
         "step_021_mond_comparison.py",
         "step_022_newtonian_forward_model.py",
-        "step_023_claim_consistency_audit.py",
         "step_024_manuscript_figures.py",
+        "step_039_forensic_audit.py",
+        "step_040_framework_controls.py",
+        "step_023_claim_consistency_audit.py",
     ],
 }
 
 # Full pipeline (all blocks in order)
 ALL_STEPS = []
-for block_steps in BLOCKS.values():
-    ALL_STEPS.extend(block_steps)
+for block in ("ingestion","widebinary","epoch","solarsystem","stratified_validation","hardening"):
+    ALL_STEPS.extend(BLOCKS[block])
 
 
 def print_header(title):
@@ -123,8 +125,7 @@ def print_header(title):
 def run_step(script_name, continue_on_error=False):
     script_path = STEPS_DIR / script_name
     if not script_path.exists():
-        print(f"  [SKIP] {script_name} — not yet implemented")
-        return True
+        raise FileNotFoundError(script_path)
 
     print_header(f"Running {script_name}")
     result = subprocess.run(
@@ -132,9 +133,7 @@ def run_step(script_name, continue_on_error=False):
     )
     if result.returncode != 0:
         print(f"\n[WARNING] {script_name} exited with code {result.returncode}.")
-        if not continue_on_error:
-            print(f"[ERROR] Pipeline halted. {script_name} failed.")
-            return False
+        return False
     return True
 
 
@@ -165,9 +164,8 @@ def main():
     # Determine which steps to run
     if args.step:
         # Run a single step
-        step_num = args.step.lstrip("step_").lstrip("0") if not args.step.startswith("step_") else args.step
-        # Find matching step file
-        matching = [s for s in ALL_STEPS if args.step in s or f"step_{args.step.zfill(3)}" in s]
+        step_num = args.step.removeprefix("step_").split("_")[0]
+        matching = [s for s in ALL_STEPS if s.split("_")[1] == step_num.zfill(3)]
         if not matching:
             print(f"[ERROR] No step found matching '{args.step}'")
             sys.exit(1)
@@ -177,18 +175,21 @@ def main():
     else:
         steps_to_run = BLOCKS[args.block]
 
-    if not os.environ.get("TEP_DR4_RUN_TAG") and (
-        PROJECT_ROOT / "data" / "processed" / "gaia_dr4_wide_binaries_strat50k.parquet"
-    ).exists():
+    if not os.environ.get("TEP_DR4_RUN_TAG") and os.getenv("TEP_DR4_INGESTION_MODE", "stratified") in {"stratified","strat","parent_stratified"}:
         os.environ["TEP_DR4_RUN_TAG"] = "_strat"
         print("Using stratified DR4 validation tag: TEP_DR4_RUN_TAG=_strat")
 
     print_header(f"TEP-DR4 Pipeline — {len(steps_to_run)} step(s)")
 
+    failed = []
     for step in steps_to_run:
         success = run_step(step, continue_on_error=args.continue_on_error)
-        if not success and not args.continue_on_error:
-            sys.exit(1)
+        if not success:
+            failed.append(step)
+            if not args.continue_on_error:
+                break
+    if failed:
+        sys.exit("Failed steps: "+", ".join(failed))
 
     print_header("Pipeline Execution Complete")
 

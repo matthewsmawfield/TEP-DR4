@@ -107,7 +107,7 @@ def cache_batch_matches(cache_path, batch):
     except Exception:
         return False
 
-LEGACY_ROOT = PROJECT_ROOT.parent / "TEP-WB"
+LEGACY_ROOT = Path(os.environ.get("TEP_WB_ROOT", PROJECT_ROOT.parent / "TEP-WB"))
 LEGACY_CSV = LEGACY_ROOT / "data" / "raw" / "gaia_dr3_wide_binaries_elbadry.csv"
 LEGACY_CLEAN = LEGACY_ROOT / "data" / "processed" / "clean_binary_sample.parquet"
 
@@ -301,6 +301,27 @@ def _valid_stratified_pair_cache(pairs):
         )
     except Exception:
         return False
+
+
+def materialize_parent(processed_dir):
+    """Keep exact integer identifiers, original CSV row numbers and all expanded-sample columns."""
+    target = processed_dir / "dr3_legacy_parent_candidates.parquet"
+    if target.exists():
+        return target
+    cols = _selected_legacy_columns()
+    parts = []
+    for chunk in pd.read_csv(LEGACY_CSV, usecols=cols, chunksize=100000,
+                             dtype={"source_id1": "int64", "source_id2": "int64"}):
+        part = chunk.loc[_legacy_parent_candidate_mask(chunk), cols].copy()
+        part.insert(0, "legacy_row_index", part.index.to_numpy(dtype=np.int64))
+        parts.append(part)
+    parent = pd.concat(parts, ignore_index=True)
+    if parent.empty or parent.duplicated(["source_id1","source_id2"]).any():
+        raise ValueError("Invalid parent catalogue")
+    temporary = target.with_suffix(".tmp")
+    parent.to_parquet(temporary, index=False)
+    temporary.replace(target)
+    return target
 
 
 def load_legacy_stratified_validation_pairs(processed_dir):
@@ -1068,6 +1089,7 @@ def ingest_catalog():
 
     use_stratified = INGESTION_MODE in {"stratified", "strat", "parent_stratified"}
     if use_stratified:
+        materialize_parent(processed_dir)
         catalog_path = processed_dir / "gaia_dr4_wide_binaries_strat50k.parquet"
         raw_catalog_path = data_dir / "gaia_dr4_raw_pairs_strat50k.parquet"
     elif INGESTION_MODE in {"random", "legacy_random"}:

@@ -1,28 +1,7 @@
 #!/usr/bin/env python3
-"""
-Step 037: Predictive Closure, Star-Level Independence, Hidden-Triple Marginalization,
-Continuous Galactic Density vs. External Field Discrimination, and Solar System
-Orbital-Absorption Force Recovery.
-
-Directly executes five quantitative tests on real Gaia DR4 data:
-1. Exact Individual-Star Source-ID Independence Audit (S1 ∩ S2) between Channel 1
-   (Step 035 N=2,798 & Step 036 N=3,973) and Channel 2 (strat50k environmental sample).
-2. Out-of-Sample Ambient Shear Cross-Prediction: calibrate u_mid exclusively on the
-   local midplane training set (|Z| < 100 pc, d < 200 pc) and predict with k=0 free
-   parameters across five strictly held-out populations (intermediate |Z|, high |Z|,
-   low-mass outer, high-mass outer, 200-450 pc shell, and independent strat50k RV sample).
-3. Realistic Hidden-Triple Completeness & Parameter Marginalization Grid: marginalize
-   triple fraction f_triple, inner period distribution, and mass ratio through Gaia DR4's
-   empirical 66-month detection floors (nss_acceleration_astro, nss_two_body_orbit,
-   nss_resolved_pair, RVS SB2, and |Delta RV| < 2 v_c) and score simultaneously against
-   outer RMS, median, low-velocity core (v_tilde < 1.5), tail fraction, and vertical |Z| step.
-4. Continuous Galactic Baryonic Density rho_b(R_gc, Z) vs. External Field |g_ext(R_gc, Z)|
-   Discrimination: multivariable regression & partial correlations controlling simultaneously
-   for distance d, internal acceleration g_N, stellar mass M, and metallicity [M/H].
-5. Solar System Orbital-Absorption Force-Injection Recovery: inject a radial anomalous force
-   a_anom into 3D Keplerian orbits evaluated at the real Gaia DR4 66-month transit epochs of
-   outer TNOs (Haumea, Makemake, Eris, Quaoar), refit standard 6-element Keplerian orbits to
-   quantify orbital-element absorption, and derive formal absorption-corrected 95% upper limits.
+"""Check star overlap, frozen training predictions, simulated companion grids and regression controls.
+Only disjoint height partitions enter the joint transfer statistic. The grid is a sensitivity
+analysis, not a marginal likelihood. Orbit injections estimate synthetic sensitivity.
 """
 
 import importlib.util
@@ -178,7 +157,7 @@ def predict_subset_rms_ratio(sub_df, u_mid, p_exp, resp, templates, step031, ste
     drv_err = np.hypot(sub_df["radial_velocity_error1"].to_numpy(float), sub_df["radial_velocity_error2"].to_numpy(float))
 
     rng = np.random.default_rng(seed)
-    n_rep = 80
+    n_rep = 256
     n_sys = len(sub_df)
     idx = rng.integers(0, len(templates["qx"]), size=(n_rep, n_sys))
     r3_fac = templates["r3_over_s"][idx]
@@ -187,11 +166,7 @@ def predict_subset_rms_ratio(sub_df, u_mid, p_exp, resp, templates, step031, ste
     else:
         u_vec = np.clip(step031.corpus_environmental_u0(z_pc, exponent=p_exp, anchor_u0=u_mid, z_anchor_pc=47.0), 0.02, 1.50)
         r3_au = sep[None, :] * r3_fac
-        x1 = r3_au / step031.rstar_au(m1)[None, :]
-        x2 = r3_au / step031.rstar_au(m2)[None, :]
-        y1 = resp.y_oriented_vector(x1, u_vec[None, :])
-        y2 = resp.y_oriented_vector(x2, u_vec[None, :])
-        y_pair = (m1[None, :] * y1 + m2[None, :] * y2) / np.maximum((m1 + m2)[None, :], 1e-6)
+        y_pair = resp.y_oriented_screened_vector(r3_au / step031.rstar_au(m1+m2)[None,:], u_vec[None,:])
         boost = np.sqrt(1.0 + 2.0 * y_pair)
 
     vx_b = templates["qx"][idx] * boost * vcirc[None, :]
@@ -208,10 +183,12 @@ def predict_subset_rms_ratio(sub_df, u_mid, p_exp, resp, templates, step031, ste
 
     m_in = sep < 1000.0
     m_out = sep >= 10000.0
-    x2_in_vals = x2_sim[:, m_in][keep[:, m_in]]
-    x2_out_vals = x2_sim[:, m_out][keep[:, m_out]]
-    rms_in = float(np.sqrt(max(np.mean(x2_in_vals), 1e-8)))
-    rms_out = float(np.sqrt(max(np.mean(x2_out_vals), 1e-8)))
+    accepted = keep.sum(axis=0)
+    if not np.all(accepted):
+        raise ValueError("Empty conditional orbit sample")
+    per_pair = np.where(keep, x2_sim, 0.).sum(axis=0) / accepted
+    rms_in = np.sqrt(max(np.mean(per_pair[m_in]), 1e-8))
+    rms_out = np.sqrt(max(np.mean(per_pair[m_out]), 1e-8))
     return {"rms_in": rms_in, "rms_out": rms_out, "ratio": rms_out / rms_in}
 
 
@@ -317,7 +294,7 @@ def run_out_of_sample_cross_prediction(c5_df, resp, templates, step031, step035)
 
     held_out_results = {}
     chi2_tep_oos = 0.0
-    chi2_tep_oos_with_cal_err = 0.0
+    residuals, calibration, errors, memberships = [], [], [], []
     chi2_newt_oos = 0.0
     oos_table_rows = []
     # Use the 3 mutually disjoint held-out partitions for clean joint OOS chi2:
@@ -366,7 +343,12 @@ def run_out_of_sample_cross_prediction(c5_df, resp, templates, step031, step035)
         }
         if name.startswith("oos_"):
             chi2_tep_oos += z_tep_cal ** 2
-            chi2_tep_oos_with_cal_err += z_tep_tot ** 2
+            residuals.append(obs["ratio"] - pred_tep_cal["ratio"])
+            calibration.append(dr_du_sub * sig_u_cal)
+            errors.append(obs["se"])
+            if n_shared_stars:
+                raise ValueError("Holdout overlaps training")
+            memberships.append(sub[[sid1,sid2]].assign(partition=name))
             chi2_newt_oos += z_newt ** 2
             oos_table_rows.append({
                 "partition": name,
@@ -387,6 +369,12 @@ def run_out_of_sample_cross_prediction(c5_df, resp, templates, step031, step035)
                 "z_with_cal_se": round(float(z_tep_tot), 4),
             })
 
+    assignments = pd.concat([train_df[[sid1,sid2]].assign(partition="train"), *memberships])
+    if assignments[[sid1,sid2]].stack().duplicated().any():
+        raise ValueError("Repeated source in prediction partitions")
+    assignments.to_csv(PROJECT_ROOT / "results/outputs/step_037_membership.csv", index=False)
+    covariance = np.diag(np.square(errors)) + np.outer(calibration, calibration)
+    chi2_tep_oos_with_cal_err = float(residuals @ np.linalg.solve(covariance, residuals))
     pd.DataFrame(oos_table_rows).to_csv(
         PROJECT_ROOT / "results" / "outputs" / "step_037_oos_verification_table.csv", index=False
     )
@@ -402,8 +390,8 @@ def run_out_of_sample_cross_prediction(c5_df, resp, templates, step031, step035)
     sys_disj = step031.add_embedded_mass_columns(step030.system_arrays(valid_disj), valid_disj)
     tpl_s30 = step030.orbit_templates(40000, "thermal", seed=RANDOM_SEED)
     u_per_sys_disj = step031.corpus_environmental_u0(sys_disj["z_pc"], exponent=0.5, anchor_u0=u_cal, z_anchor_pc=47.0)
-    sim_strat_tep = step031.simulate_embedded(sys_disj, tpl_s30, resp, u_per_sys_disj, n_real=48, seed=RANDOM_SEED)
-    sim_strat_newt = step031.simulate_embedded(sys_disj, tpl_s30, resp, None, n_real=48, seed=RANDOM_SEED)
+    sim_strat_tep = step031.simulate_embedded(sys_disj, tpl_s30, resp, u_per_sys_disj, n_real=256, seed=RANDOM_SEED, screened_total=True)
+    sim_strat_newt = step031.simulate_embedded(sys_disj, tpl_s30, resp, None, n_real=256, seed=RANDOM_SEED, screened_total=True)
     obs_boot_disj = step030.observed_ratio_bootstrap(rv_mod_s30, valid_disj, n_boot=500, seed=RANDOM_SEED + 77)
     ord_5 = obs_boot_disj["covariance"]["stat_order"]
     cov_inv_5 = obs_boot_disj["covariance"]["cov_inv"]
@@ -431,6 +419,7 @@ def run_out_of_sample_cross_prediction(c5_df, resp, templates, step031, step035)
         "disjoint_3partition_oos_k0_chi2": {
             "dof": 3,
             "n_shared_stars_across_all_partitions": 0,
+            "predictive_covariance": covariance.tolist(),
             "chi2_tep_k0": float(chi2_tep_oos),
             "p_tep_k0": float(stats.chi2.sf(chi2_tep_oos, 3)),
             "chi2_tep_k0_with_calibration_se": float(chi2_tep_oos_with_cal_err),
@@ -482,9 +471,24 @@ def run_hidden_triple_completeness_marginalization(c5_df, templates, seed=RANDOM
     )
     obs_med_se = float(np.std(b_med, ddof=1))
 
+    # Bootstrap all four summaries together. A height contrast requires a separate population model.
+    def sample_summaries(d):
+        x, v = d["x2"].to_numpy(), d["vt_any"].to_numpy()
+        ix = rng_b.integers(len(x), size=(4000,len(x)))
+        vv, xx = v[ix], x[ix]
+        return (np.sqrt(xx.mean(1)), np.median(vv,axis=1),
+                np.sqrt(np.where(vv < 1.5, xx, 0).sum(1)/(vv < 1.5).sum(1)), (vv>=1.5).mean(1))
+    bi, bo = sample_summaries(inn), sample_summaries(out)
+    kin_cov = np.cov([bo[i]/bi[i] for i in range(3)] + [bo[3]])
+    obs_kin = np.array([obs_rms["ratio"], obs_med_ratio, obs_core["ratio"], obs_tail_frac])
+    def distance4(*pred):
+        residual = np.array(pred) - obs_kin
+        return float(residual @ np.linalg.solve(kin_cov, residual))
+
     # Build carrier arrays for inner & outer
     rng = np.random.default_rng(seed + 100)
-    n_sim = 120_000
+    from scripts.utils.conditional_draws import summarize, equal_weights
+    n_sim = 160_000
     # Sample real outer/inner carrier properties
     idx_out = rng.integers(0, len(out), size=n_sim)
     idx_in = rng.integers(0, len(inn), size=n_sim)
@@ -496,6 +500,8 @@ def run_hidden_triple_completeness_marginalization(c5_df, templates, seed=RANDOM
     d_in = inn["dist_pc"].to_numpy(float)[idx_in]
     m1_out = out["mass1_flame_any"].to_numpy(float)[idx_out]
     m1_in = inn["mass1_flame_any"].to_numpy(float)[idx_in]
+    mt_in = inn.mass_total_flame_any.to_numpy()[idx_in]
+    mt_out = out.mass_total_flame_any.to_numpy()[idx_out]
     drv_err_out = np.hypot(out["radial_velocity_error1"].to_numpy(float), out["radial_velocity_error2"].to_numpy(float))[idx_out]
     drv_err_in = np.hypot(inn["radial_velocity_error1"].to_numpy(float), inn["radial_velocity_error2"].to_numpy(float))[idx_in]
     pm_err_out = np.hypot(out["pmra_error1"].to_numpy(float), out["pmdec_error1"].to_numpy(float))[idx_out]
@@ -558,6 +564,14 @@ def run_hidden_triple_completeness_marginalization(c5_df, templates, seed=RANDOM
                     surviving_tr = has_tr & (~detected)
 
                     # Combine vectors + proper-motion noise
+                    # Uniform-time linear proper-motion slope response over 66 months.
+                    u_pm = np.pi*5.5/p_yr
+                    v_phot_sky *= np.abs(3*(np.sin(u_pm)-u_pm*np.cos(u_pm))/u_pm**3)
+                    total = mt_in if is_inner_pop else mt_out
+                    blend = m_host * ((1+q**3.5)**(1/3.5)-1)
+                    mass_factor = np.where(surviving_tr,np.sqrt((total+m_host*q)/(total+blend)),1.)
+                    vsky_base = vsky_base*mass_factor
+                    vlos_base = vlos_base*mass_factor
                     ang_tr = rng.uniform(0.0, 2.0 * np.pi, size=n_sim)
                     vx = vsky_base * np.cos(phi_base) + np.where(surviving_tr, v_phot_sky * np.cos(ang_tr), 0.0) + rng.normal(0.0, sig * vc / np.sqrt(2.0))
                     vy = vsky_base * np.sin(phi_base) + np.where(surviving_tr, v_phot_sky * np.sin(ang_tr), 0.0) + rng.normal(0.0, sig * vc / np.sqrt(2.0))
@@ -568,34 +582,30 @@ def run_hidden_triple_completeness_marginalization(c5_df, templates, seed=RANDOM
                     vt = np.hypot(vx, vy) / vc
                     keep = (~detected) & (np.abs(vlos) < 2.0 * vc) & (vt < 5.0)
                     x2 = vt ** 2 - sig ** 2
-                    return vt[keep], x2[keep], float(detected.mean()), float(surviving_tr[keep].mean())
+                    ids, n = (idx_in,len(inn)) if is_inner_pop else (idx_out,len(out))
+                    w = equal_weights(ids[keep],n)
+                    values = summarize(vt[keep],x2[keep],w)
+                    return values, float(detected.mean()), float(np.average(surviving_tr[keep],weights=w))
 
-                vt_i, x2_i, det_i, surv_i = sim_pop(vsky_i, vlos_i, phi_i, vc_in, sig_in, d_in, m1_in, drv_err_in, True)
-                vt_o, x2_o, det_o, surv_o = sim_pop(vsky_o, vlos_o, phi_o, vc_out, sig_out, d_out, m1_out, drv_err_out, False)
+                stats_i, det_i, surv_i = sim_pop(vsky_i, vlos_i, phi_i, vc_in, sig_in, d_in, m1_in, drv_err_in, True)
+                stats_o, det_o, surv_o = sim_pop(vsky_o, vlos_o, phi_o, vc_out, sig_out, d_out, m1_out, drv_err_out, False)
 
-                rms_rat = float(np.sqrt(max(np.mean(x2_o), 1e-8)) / np.sqrt(max(np.mean(x2_i), 1e-8)))
-                med_rat = float(np.median(vt_o) / np.median(vt_i))
-                core_rat = float(np.sqrt(max(np.mean(x2_o[vt_o < 1.5]), 1e-8)) / np.sqrt(max(np.mean(x2_i[vt_i < 1.5]), 1e-8)))
-                tail_frac = float((vt_o >= 1.5).mean())
-
-                # Simultaneous 5-observable chi2 (RMS, median, low-v core, tail fraction, and |Z| step=0 vs +0.120+/-0.053)
-                chi2_4kin = (
-                    ((rms_rat - obs_rms["ratio"]) / obs_rms["se"]) ** 2
-                    + ((med_rat - obs_med_ratio) / obs_med_se) ** 2
-                    + ((core_rat - obs_core["ratio"]) / obs_core["se"]) ** 2
-                    + ((tail_frac - obs_tail_frac) / obs_tail_se) ** 2
-                )
-                chi2_5tot = chi2_4kin + ((0.0 - 0.1196) / 0.0534) ** 2
+                rms_rat = stats_o["rms_noise_corrected"]/stats_i["rms_noise_corrected"]
+                med_rat = stats_o["median"]/stats_i["median"]
+                core_rat = stats_o["core"]/stats_i["core"]
+                tail_frac = stats_o["tail"]
+                # Joint four-summary distance. No grid-selected p-value.
+                chi2_4kin = distance4(rms_rat, med_rat, core_rat, tail_frac)
                 grid_results.append({
                     "f_triple": f_tr, "a_range": a_label, "q_dist": q_label,
                     "det_rate_inner": det_i, "det_rate_outer": det_o,
                     "surv_undetected_outer_frac": surv_o,
                     "pred_rms_ratio": rms_rat, "pred_med_ratio": med_rat,
                     "pred_core_v_lt1p5_ratio": core_rat, "pred_tail_v_ge1p5_frac": tail_frac,
-                    "chi2_4kin": float(chi2_4kin), "chi2_5tot_incl_Z": float(chi2_5tot),
+                    "chi2_4kin": float(chi2_4kin),
                 })
 
-    grid_results.sort(key=lambda r: r["chi2_5tot_incl_Z"])
+    grid_results.sort(key=lambda r: r["chi2_4kin"])
     best_grid = grid_results[0]
     best_4kin = min(grid_results, key=lambda r: r["chi2_4kin"])
     max_core_possible = max(r["pred_core_v_lt1p5_ratio"] for r in grid_results)
@@ -618,7 +628,9 @@ def run_hidden_triple_completeness_marginalization(c5_df, templates, seed=RANDOM
                     p_yr = np.sqrt((a_in ** 3) / m_in_tot)
                     # Instantaneous inner separation r_in with eccentricity phase
                     M_anom = rng.uniform(0.0, 2.0 * np.pi, size=n_sim)
-                    E_anom = M_anom + e_in * np.sin(M_anom) + 0.5 * (e_in ** 2) * np.sin(2.0 * M_anom)
+                    E_anom = np.where(e_in < .8,M_anom,np.pi)
+                    for _ in range(16):
+                        E_anom -= (E_anom-e_in*np.sin(E_anom)-M_anom)/(1-e_in*np.cos(E_anom))
                     r_over_a = np.maximum(1.0 - e_in * np.cos(E_anom), 0.08)
                     r_in_au = a_in * r_over_a
                     v_in_orb = 29.7847 * np.sqrt(m_in_tot * np.maximum(2.0 / r_in_au - 1.0 / a_in, 1e-4))
@@ -654,6 +666,14 @@ def run_hidden_triple_completeness_marginalization(c5_df, templates, seed=RANDOM
                     detected = has_tr & (rng.random(n_sim) < p_det_tot)
                     surviving_tr = has_tr & (~detected)
 
+                    # Uniform-time linear proper-motion slope response over 66 months.
+                    u_pm = np.pi*5.5/p_yr
+                    v_phot_sky *= np.abs(3*(np.sin(u_pm)-u_pm*np.cos(u_pm))/u_pm**3)
+                    total = mt_in if is_inner_pop else mt_out
+                    blend = m_host * ((1+q**3.5)**(1/3.5)-1)
+                    mass_factor = np.where(surviving_tr,np.sqrt((total+m_host*q)/(total+blend)),1.)
+                    vsky_base = vsky_base*mass_factor
+                    vlos_base = vlos_base*mass_factor
                     ang_tr = rng.uniform(0.0, 2.0 * np.pi, size=n_sim)
                     vx = vsky_base * np.cos(phi_base) + np.where(surviving_tr, v_phot_sky * np.cos(ang_tr), 0.0) + rng.normal(0.0, sig * vc / np.sqrt(2.0))
                     vy = vsky_base * np.sin(phi_base) + np.where(surviving_tr, v_phot_sky * np.sin(ang_tr), 0.0) + rng.normal(0.0, sig * vc / np.sqrt(2.0))
@@ -661,21 +681,18 @@ def run_hidden_triple_completeness_marginalization(c5_df, templates, seed=RANDOM
                     vt = np.hypot(vx, vy) / vc
                     keep = (~detected) & (np.abs(vlos) < 2.0 * vc) & (vt < 5.0)
                     x2 = vt ** 2 - sig ** 2
-                    return vt[keep], x2[keep], float(detected.mean()), float(surviving_tr[keep].mean())
+                    ids, n = (idx_in,len(inn)) if is_inner_pop else (idx_out,len(out))
+                    w = equal_weights(ids[keep],n)
+                    values = summarize(vt[keep],x2[keep],w)
+                    return values, float(detected.mean()), float(np.average(surviving_tr[keep],weights=w))
 
-                vt_ip, x2_ip, det_ip, _ = sim_pop_prob(vsky_i, vlos_i, phi_i, vc_in, sig_in, d_in, m1_in, drv_err_in, pm_err_in, True)
-                vt_op, x2_op, det_op, surv_op = sim_pop_prob(vsky_o, vlos_o, phi_o, vc_out, sig_out, d_out, m1_out, drv_err_out, pm_err_out, False)
-                rms_p = float(np.sqrt(max(np.mean(x2_op), 1e-8)) / np.sqrt(max(np.mean(x2_ip), 1e-8)))
-                med_p = float(np.median(vt_op) / np.median(vt_ip))
-                core_p = float(np.sqrt(max(np.mean(x2_op[vt_op < 1.5]), 1e-8)) / np.sqrt(max(np.mean(x2_ip[vt_ip < 1.5]), 1e-8)))
-                tail_p = float((vt_op >= 1.5).mean())
-                c4_p = (
-                    ((rms_p - obs_rms["ratio"]) / obs_rms["se"]) ** 2
-                    + ((med_p - obs_med_ratio) / obs_med_se) ** 2
-                    + ((core_p - obs_core["ratio"]) / obs_core["se"]) ** 2
-                    + ((tail_p - obs_tail_frac) / obs_tail_se) ** 2
-                )
-                c5_p = c4_p + ((0.0 - 0.1196) / 0.0534) ** 2
+                stats_i, det_ip, _ = sim_pop_prob(vsky_i, vlos_i, phi_i, vc_in, sig_in, d_in, m1_in, drv_err_in, pm_err_in, True)
+                stats_o, det_op, surv_op = sim_pop_prob(vsky_o, vlos_o, phi_o, vc_out, sig_out, d_out, m1_out, drv_err_out, pm_err_out, False)
+                rms_p = stats_o["rms_noise_corrected"]/stats_i["rms_noise_corrected"]
+                med_p = stats_o["median"]/stats_i["median"]
+                core_p = stats_o["core"]/stats_i["core"]
+                tail_p = stats_o["tail"]
+                c4_p = distance4(rms_p, med_p, core_p, tail_p)
                 prob_grid_results.append({
                     "f_triple": f_tr, "a_range": a_label, "q_dist": q_label,
                     "det_rate_inner": det_ip, "det_rate_outer": det_op,
@@ -683,10 +700,10 @@ def run_hidden_triple_completeness_marginalization(c5_df, templates, seed=RANDOM
                     "surv_undetected_outer_frac": surv_op,
                     "pred_rms_ratio": rms_p, "pred_med_ratio": med_p,
                     "pred_core_v_lt1p5_ratio": core_p, "pred_tail_v_ge1p5_frac": tail_p,
-                    "chi2_4kin": float(c4_p), "chi2_5tot_incl_Z": float(c5_p),
+                    "chi2_4kin": float(c4_p),
                 })
 
-    prob_grid_results.sort(key=lambda r: r["chi2_5tot_incl_Z"])
+    prob_grid_results.sort(key=lambda r: r["chi2_4kin"])
     mult_matched_prob = [r for r in prob_grid_results if r["matches_obs_multiplicity_7_to_13pct"]]
 
     # Common-synthetic-catalog stage regression reconciling Steps 030/033 (~2.5-3.5 RMS) vs Steps 035-038 (~1.10-1.16 RMS)
@@ -727,7 +744,8 @@ def run_hidden_triple_completeness_marginalization(c5_df, templates, seed=RANDOM
             vt = np.hypot(vx, vy) / vc
             vt_cap = 5.0 if apply_vt5 else 25.0
             kp = (~det) & (np.abs(vl) < 2.0 * vc) & (vt < vt_cap)
-            return vt[kp], (vt[kp] ** 2 - sig[kp] ** 2)
+            ids,n = (idx_in,len(inn)) if vc is vc_in else (idx_out,len(out))
+            return summarize(vt[kp],vt[kp]**2-sig[kp]**2,equal_weights(ids[kp],n))
 
         stages = {}
         for st_name, vt5, nss in [
@@ -735,13 +753,10 @@ def run_hidden_triple_completeness_marginalization(c5_df, templates, seed=RANDOM
             ("stage2_add_bound_window_vt5_no_nss", True, False),
             ("stage3_add_66m_dr4_5ch_nss_veto_like_steps035_038", True, True),
         ]:
-            vti, x2i = eval_stage(vsky_i, vlos_i, phi_i, vc_in, sig_in, d_in, m1_in, drv_err_in, has_t_i, a_i, q_i, vt5, nss)
-            vto, x2o = eval_stage(vsky_o, vlos_o, phi_o, vc_out, sig_out, d_out, m1_out, drv_err_out, has_t_o, a_o, q_o, vt5, nss)
-            stages[st_name] = {
-                "rms_ratio": float(np.sqrt(max(np.mean(x2o), 1e-8)) / np.sqrt(max(np.mean(x2i), 1e-8))),
-                "median_ratio": float(np.median(vto) / np.median(vti)),
-                "low_v_core_lt1p5_ratio": float(np.sqrt(max(np.mean(x2o[vto < 1.5]), 1e-8)) / np.sqrt(max(np.mean(x2i[vti < 1.5]), 1e-8))),
-            }
+            st_i = eval_stage(vsky_i, vlos_i, phi_i, vc_in, sig_in, d_in, m1_in, drv_err_in, has_t_i, a_i, q_i, vt5, nss)
+            st_o = eval_stage(vsky_o, vlos_o, phi_o, vc_out, sig_out, d_out, m1_out, drv_err_out, has_t_o, a_o, q_o, vt5, nss)
+            stages[st_name] = {name:st_o[k]/st_i[k] for name,k in
+                               [("rms_ratio","rms_noise_corrected"),("median_ratio","median"),("low_v_core_lt1p5_ratio","core")]}
         return stages
 
     stage_regression = run_triple_stage_regression()
@@ -752,19 +767,16 @@ def run_hidden_triple_completeness_marginalization(c5_df, templates, seed=RANDOM
             "median_ratio": obs_med_ratio, "median_se": obs_med_se,
             "core_v_lt1p5_ratio": obs_core["ratio"], "core_se": obs_core["se"],
             "tail_v_ge1p5_frac": obs_tail_frac, "tail_se": obs_tail_se,
-            "rvs_spec_z_step": 0.1196, "rvs_spec_z_se": 0.0534,
+            "kinematic_covariance": kin_cov.tolist(),
         },
         "n_grid_models_evaluated": len(grid_results),
-        "best_marginalized_triple_5obs": best_grid,
+        "best_grid_triple_4obs": best_grid,
         "best_marginalized_triple_4kin_only": best_4kin,
         "max_core_v_lt1p5_ratio_across_entire_grid": float(max_core_possible),
-        "p_best_triple_5obs": float(stats.chi2.sf(best_grid["chi2_5tot_incl_Z"], 5)),
-        "p_best_triple_4kin": float(stats.chi2.sf(best_4kin["chi2_4kin"], 4)),
         "probabilistic_snr_detection_audit": {
             "n_models": len(prob_grid_results),
             "n_multiplicity_incidence_matched_models": len(mult_matched_prob),
-            "best_probabilistic_triple_5obs": prob_grid_results[0],
-            "p_best_probabilistic_5obs": float(stats.chi2.sf(prob_grid_results[0]["chi2_5tot_incl_Z"], 5)),
+            "best_probabilistic_triple_4obs": prob_grid_results[0],
             "max_core_v_lt1p5_probabilistic_all": float(max(r["pred_core_v_lt1p5_ratio"] for r in prob_grid_results)),
             "max_core_v_lt1p5_multiplicity_matched": float(max(r["pred_core_v_lt1p5_ratio"] for r in mult_matched_prob)) if mult_matched_prob else None,
         },
@@ -907,7 +919,7 @@ def run_solar_system_force_injection_recovery():
     """6.5: Inject a constant radial anomalous acceleration a_anom into 3D Keplerian orbits
     sampled at the exact real Gaia DR4 66-month transit timestamps of benchmark TNOs
     (Haumea, Makemake, Eris, Quaoar), refit standard 6-element Keplerian orbits, measure
-    orbital-element absorption fraction, and derive formal absorption-corrected 95% upper limits."""
+    orbital-element absorption fraction, and estimate synthetic sensitivity."""
     cat = pd.read_parquet(PROJECT_ROOT / "data" / "processed" / "gaia_dr4_sso_catalog.parquet")
     obs = pd.read_parquet(PROJECT_ROOT / "data" / "processed" / "gaia_dr4_sso_observations.parquet")
     per_obj = pd.read_csv(PROJECT_ROOT / "results" / "outputs" / "step_016_sso_per_object_residuals.csv")
@@ -1020,12 +1032,10 @@ def run_solar_system_force_injection_recovery():
         c_raw = float(np.linalg.lstsq(X_q, raw_diff_al, rcond=None)[0][2])
         c_post = float(np.linalg.lstsq(X_q, post_refit_resid, rcond=None)[0][2])
 
-        # Formal 95% upper limit on |a_anom| given observed AL RMS (and observed c_AL +/- 1.96*sigma)
+        # Synthetic post-fit response scale
         # Since linear perturbation scales linearly with a_anom:
         # Post-refit RMS per unit a_anom is (post_refit_rms_mas / a_naive_n2)
         obs_al_rms = float(r["al_rms_mas"])
-        # 95% RMS limit (requiring injected post-refit RMS <= sqrt(1.96) * obs_al_rms_excess or direct 1.96 * obs_al_rms / sqrt(N_eff))
-        # Conservative single-object 95% upper bound from observed AL RMS: a_95 = a_naive_n2 * (obs_al_rms / post_refit_rms_mas)
         a_95_rms_single = float(a_naive_n2 * (obs_al_rms / max(post_refit_rms_mas, 1e-12)))
         # And the SNR with which naive n=2 floor would appear in observed AL residuals (even AFTER full 6-element Keplerian absorption!)
         naive_n2_post_refit_rms_ratio = float(post_refit_rms_mas / max(obs_al_rms, 1e-6))
@@ -1033,7 +1043,8 @@ def run_solar_system_force_injection_recovery():
         obj_results.append({
             "name": name, "number_mp": int(mp_num),
             "r_au": float(r["r_au"]), "a_au": float(r["a_au"]),
-            "n_accepted_transits": int(len(t_s)),
+            "n_accepted_rows": int(len(t_s)),
+            "n_visit_clusters": int(1 + np.count_nonzero(np.diff(np.sort(t_s)) > 60)) ,
             "obs_al_rms_mas": obs_al_rms,
             "injected_naive_n2_m_s2": a_naive_n2,
             "raw_al_rms_mas_before_refit": raw_rms_mas,
@@ -1043,32 +1054,17 @@ def run_solar_system_force_injection_recovery():
             "c_al_raw_mas_yr2": c_raw,
             "c_al_post_refit_mas_yr2": c_post,
             "naive_n2_post_refit_over_obs_rms": naive_n2_post_refit_rms_ratio,
-            "conservative_single_obj_rms_bound_m_s2": a_95_rms_single,
+            "single_object_rms_scale_m_s2": a_95_rms_single,
         })
 
-    # Combined TNO-only AND full cross-radial (MBA+Trojan+Centaur+TNO) matched-filter 95% upper limits
-    fisher_tno = 0.0
-    fisher_all = 0.0
+    # Sensitivity only. Perfect within-visit correlation is a diagnostic scenario.
     for o in obj_results:
-        snr_inj_sq = o["n_accepted_transits"] * (o["post_6elem_refit_al_rms_mas"] / o["obs_al_rms_mas"]) ** 2
-        fisher_all += snr_inj_sq / (a_naive_n2 ** 2)
-        if o["a_au"] >= 30.0:
-            fisher_tno += snr_inj_sq / (a_naive_n2 ** 2)
-    sigma_a_tno = float(1.0 / np.sqrt(max(fisher_tno, 1e-30)))
-    a_95_tno = float(1.96 * sigma_a_tno)
-    sigma_a_all = float(1.0 / np.sqrt(max(fisher_all, 1e-30)))
-    a_95_all = float(1.96 * sigma_a_all)
-
-    return {
-        "benchmark_tno_injections": obj_results,
-        "tno_4body_formal_95pct_upper_limit_m_s2": a_95_tno,
-        "tno_4body_naive_n2_exclusion_sigma": float(a_naive_n2 / sigma_a_tno),
-        "combined_10body_cross_radial_formal_95pct_upper_limit_m_s2": a_95_all,
-        "formal_95pct_upper_limit_after_6elem_absorption_m_s2": a_95_all,
-        "naive_n2_floor_exclusion_factor_95pct": float(a_naive_n2 / a_95_all),
-        "naive_n2_floor_exclusion_sigma": float(a_naive_n2 / sigma_a_all),
-        "quadratic_convention_verified": "al(t) = a0 + a1*dt + 0.5*c_AL*dt^2 (exact angular acceleration; no factor-of-2 error)",
-    }
+        o["visit_information"] = o["n_visit_clusters"] * (o["naive_n2_post_refit_over_obs_rms"]/a_naive_n2)**2
+    def forecast(sample):
+        return float(1.96 / np.sqrt(sum(o["visit_information"] for o in sample)))
+    return {"benchmark_tno_injections": obj_results, "type": "synthetic sensitivity, no measured upper bound",
+            "visit_gap_seconds": 60, "tno_forecast_m_s2": forecast([o for o in obj_results if o["a_au"]>=30]),
+            "combined_forecast_m_s2": forecast(obj_results)}
 
 
 def main():
@@ -1149,13 +1145,13 @@ def main():
     # 3. Realistic hidden-triple marginalization & completeness grid (6.2)
     print_status("3/5: Running 30-model hidden-triple DR4 completeness marginalization grid...", "INFO")
     triple_marg = run_hidden_triple_completeness_marginalization(c5_df, templates)
-    bt = triple_marg["best_marginalized_triple_5obs"]
+    bt = triple_marg["best_grid_triple_4obs"]
     print_status(
         f"  Best triple over entire {triple_marg['n_grid_models_evaluated']}-model grid: "
         f"f={bt['f_triple']:.2f}, {bt['a_range']}, {bt['q_dist']} -> "
         f"RMS={bt['pred_rms_ratio']:.3f}, med={bt['pred_med_ratio']:.3f}, core(v<1.5)={bt['pred_core_v_lt1p5_ratio']:.3f}, "
-        f"tail={100*bt['pred_tail_v_ge1p5_frac']:.2f}% | chi2_4kin={bt['chi2_4kin']:.2f}, chi2_5tot={bt['chi2_5tot_incl_Z']:.2f} "
-        f"(p={triple_marg['p_best_triple_5obs']:.3g}); max core across grid={triple_marg['max_core_v_lt1p5_ratio_across_entire_grid']:.3f} vs obs 1.132",
+        f"tail={100*bt['pred_tail_v_ge1p5_frac']:.2f}% | chi2_4kin={bt['chi2_4kin']:.2f} "
+        f"max core across grid={triple_marg['max_core_v_lt1p5_ratio_across_entire_grid']:.3f} vs obs 1.132",
         "SUCCESS",
     )
 
@@ -1176,18 +1172,12 @@ def main():
     sso_inj = run_solar_system_force_injection_recovery()
     for o in sso_inj["benchmark_tno_injections"]:
         print_status(
-            f"  [{o['name']:8s}] r={o['r_au']:4.1f} AU, N={o['n_accepted_transits']:3d}: "
+            f"  [{o['name']:8s}] r={o['r_au']:4.1f} AU, N={o['n_accepted_rows']:3d}: "
             f"raw={o['raw_al_rms_mas_before_refit']:.2f} mas -> post-6elem-refit={o['post_6elem_refit_al_rms_mas']:.2f} mas "
             f"(absorbed {100*o['orbital_absorption_fraction']:.1f}%), obs={o['obs_al_rms_mas']:.2f} mas",
             "INFO",
         )
-    print_status(
-        f"  Combined 10-body formal 95% upper limit (AFTER 6-elem orbital absorption): "
-        f"|a_anom| < {sso_inj['formal_95pct_upper_limit_after_6elem_absorption_m_s2']:.2e} m/s^2 "
-        f"(excludes naive n=2 floor 4.34e-10 by {sso_inj['naive_n2_floor_exclusion_factor_95pct']:.1f}x / {sso_inj['naive_n2_floor_exclusion_sigma']:.1f} sigma; "
-        f"4-TNO-only 95% limit: {sso_inj['tno_4body_formal_95pct_upper_limit_m_s2']:.2e} m/s^2, {sso_inj['tno_4body_naive_n2_exclusion_sigma']:.1f} sigma)",
-        "SUCCESS",
-    )
+    print_status(f"Visit-level synthetic sensitivity {sso_inj['combined_forecast_m_s2']:.3g} m/s²", "INFO")
 
     out = {
         "star_level_independence_audit": star_audit,

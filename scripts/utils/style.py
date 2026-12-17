@@ -89,23 +89,23 @@ def set_pub_style(scale=1.0, dpi=300, transparent=False):
     })
     
     import matplotlib as mpl
-    # Set color cycle to blues/slate/gold
+    # Set color cycle to header-matched Prussian cerulean, celestial gold, and cosmic slate
     mpl.rcParams['axes.prop_cycle'] = mpl.cycler(color=[
-        '#1B5272', '#C0881A', '#227082', '#647888', '#DDAE32'
+        '#165B8C', '#D49B1A', '#3E92CC', '#708499', '#E6B83A'
     ])
 
 
 CORPUS_PALETTE = {
-    'navy': '#0E2235',         # Deep cosmic midnight (data / primary anchor)
-    'blue': '#1B5272',         # Deep steel / peacock blue (MOND RAR / secondary)
-    'sky': '#4E98A8',          # Radiant seafoam cyan-teal (header ribbon edge, MOND Std)
-    'slate': '#647888',        # Cool cosmic slate (Newtonian null)
-    'crimson': '#C0881A',      # Rich celestial gold (TEP primary, matches radiant header ribbon)
-    'crimson_dark': '#8A5C0A', # Deep antique bronze (TEP secondary)
-    'amber': '#DDAE32',        # Luminous solar gold (highlights / discovery window)
-    'teal': '#227082',         # Cosmic oceanic teal (conservation / geometry / outer)
-    'indigo': '#1C4258',       # Midnight teal-blue (fixed-theta / controls)
-    'taupe': '#7A8E9C',        # Celestial silver-slate (replaces old olive-taupe)
+    'navy': '#0B1F3A',         # Deep midnight cosmos (data / primary anchor)
+    'blue': '#165B8C',         # Prussian cerulean (header ribbon core / MOND RAR)
+    'sky': '#3E92CC',          # Luminous azure (header ribbon highlight / MOND Std)
+    'slate': '#708499',        # Cool starlight slate (Newtonian null)
+    'crimson': '#D49B1A',      # Celestial gold (TEP primary, matches luminous header ribbon)
+    'crimson_dark': '#A67512', # Deep burnished gold (TEP secondary)
+    'amber': '#E6B83A',        # Warm champagne gold (highlights / discovery window)
+    'teal': '#1D6F8A',         # Deep ocean cerulean (conservation / geometry / outer)
+    'indigo': '#133C5C',       # Deep sapphire navy (fixed-theta / controls)
+    'taupe': '#8499AE',        # Cool silver-blue slate
     'grid': '#CBD5E1',
 }
 

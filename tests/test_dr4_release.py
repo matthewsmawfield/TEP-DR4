@@ -1,0 +1,70 @@
+"""Guard against errors that either suppress or inflate a model comparison."""
+import copy
+import json
+import unittest
+import numpy as np
+import pandas as pd
+
+from scripts.verify_release import ROOT, verify_summary
+from scripts.utils.epoch_fit import weighted_fit
+
+
+class ReleaseTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        d = ROOT / "validation"
+        cls.data = json.loads(next(d.glob("step_038*json")).read_text())
+        cls.pairs = pd.read_csv(d/"step_038_endpoints.csv")
+
+    def test_score_changes_in_either_direction(self):
+        for delta in (-1.,1.):
+            data = copy.deepcopy(self.data)
+            data["joint_15bin_and_9bin_models"]["tep_3d_quadrature_oos"]["chi2_15bin_2d_total"] += delta
+            with self.assertRaisesRegex(ValueError, "profile score mismatch"):
+                verify_summary(data, self.pairs)
+
+    def test_crossed_environment_models(self):
+        data = copy.deepcopy(self.data)
+        env = data["environment"]["models"]
+        env["mond_efe_rar"] = env["newton_thermal"]
+        with self.assertRaisesRegex(ValueError, "profile score mismatch"):
+            verify_summary(data, self.pairs)
+
+    def test_corrupt_speed_distribution(self):
+        data = copy.deepcopy(self.data)
+        data["joint_15bin_and_9bin_models"]["quadrature_mix5"]["pred5"][1] *= 1.01
+        with self.assertRaisesRegex(ValueError, "profile score mismatch"):
+            verify_summary(data,self.pairs)
+
+    def test_missing_grid_cell(self):
+        data = copy.deepcopy(self.data)
+        del data["joint_15bin_and_9bin_models"]["newton_mix35"]
+        with self.assertRaisesRegex(ValueError, "Model set"):
+            verify_summary(data,self.pairs)
+
+    def test_wrong_isolation_flags(self):
+        pairs = self.pairs.copy()
+        pairs.loc[0, ["has_neighbor_100kAU","has_neighbor_250kAU"]] = [True,False]
+        with self.assertRaisesRegex(ValueError, "non-nested"):
+            verify_summary(self.data, pairs)
+
+    def test_wrong_noise_subtraction(self):
+        pairs = self.pairs.copy()
+        pairs["sig_any"] = 0.
+        with self.assertRaises(AssertionError):
+            verify_summary(self.data, pairs)
+
+    def test_weighted_fit(self):
+        x = np.arange(10.)
+        a = np.column_stack((x, np.ones_like(x)))
+        y = 2*x - 3
+        y[-1] = 1e5
+        fit, residual = weighted_fit(a, y, np.r_[np.ones(9),0.])
+        np.testing.assert_allclose(fit,[2.,-3.])
+        self.assertLess(abs(residual[:-1]).max(), 1e-12)
+        with self.assertRaises(np.linalg.LinAlgError):
+            weighted_fit(np.ones_like(a), y, np.ones(10))
+
+
+if __name__ == "__main__":
+    unittest.main()

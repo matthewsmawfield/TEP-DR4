@@ -1,36 +1,11 @@
 #!/usr/bin/env python3
-"""
-Step 038: Decisive Gaia DR4 TEP Validation — Complete Uniform G<14.5 Expansion,
-Live 66-Month Wide-Field (100–250 kAU) Degrouping, Caliper-Matched & 2D (g_N x |Z|)
-Discriminator, Out-of-Sample Milky Way Quadrature Screening, and Boufourou (2026)
-Long-Period Eccentricity-Triple Evasion Forensics.
-
-Closes every remaining methodological and model-selection objection:
-1. Uniform Magnitude-Complete All-Separation Expansion (G_max < 14.5 across 100-45,000 AU,
-   plus G_max < 15.0 outer pairs): eliminates inner/outer magnitude-cut asymmetry and more
-   than doubles the 5-channel-vetoed RV-confirmed FLAME sample across the 1-10 kAU
-   transition and plateau.
-2. Live 66-Month Gaia DR4 Wide-Radius Degrouping (100 kAU & 250 kAU): combines an exact 3D
-   Cartesian KD-tree across all 716,740 parent stars with a live inclusive HEALPix B-tree
-   range census on gaiadr4.gaia_source to veto any binary with a co-moving third star or
-   moving-group neighbor within 100 kAU (and 250 kAU Jacobi tidal control).
-3. High-Power Caliper-Matched & Mass-Free Vertical |Z| Discriminator: pairs equal-distance
-   200-450 pc tests with exact 1:1 nearest-neighbor caliper matching on (ln d, ln M, ln s)
-   across 150-550 pc on both dust-controlled FLAME masses and the 100% mass-model-free
-   physical Kepler velocity invariant dv_pcorr * sqrt(s / 10^4 AU).
-4. Coupled Milky Way Quadrature Screening Law & Joint 15-Bin 2D (g_N x |Z|) Surface Fit:
-   evaluates u_eff(|Z|) = sqrt(u_kin^2 + u_rho^2 * rho_b(|Z|)/rho_b(0)) with u_kin = 0.1629
-   fixed by the Paper 0/13 radial Galactic kinetic flux equation and u_rho calibrated
-   strictly out-of-sample (Channel 2 disjoint environmental onset and North/South hemisphere
-   cross-validation, k_oos = 0), scored across a 12-cell 2D (g_N x |Z|) covariance surface
-   plus the 3-bin strictly disjoint environmental channel (15 observables, zero overlap).
-5. Boufourou (2026, arXiv:2608.24556) Estimator Forensics & Long-Period (P = 6-1,000 yr)
-   Triple x Eccentricity-Gradient Evasion Matrix: tests tail-immune core estimators (Huber
-   M-estimator, 25-75% interquartile mean, v_tilde < 1.25 / < 1.50 bound core, median)
-   against a 20-model grid of DR4-evading long-period triples coupled with separation-
-   dependent eccentricity gradients e(s).
+"""Uniform DR4 magnitude selection, projected neighbour searches and matched height comparisons.
+Score the same 43 prescriptions across a six-bin profile or a twelve-cell surface and
+three disjoint environmental contrasts. Opposite-hemisphere predictions are held out.
+The pooled quadrature amplitude averages both fits. Also evaluate a 20-cell companion grid.
 """
 
+import hashlib
 import concurrent.futures
 import importlib.util
 import io
@@ -53,6 +28,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
 
 from scripts.utils.logger import TEPLogger, print_status, set_step_logger
+from scripts.utils.dr4_validation import endpoint_tests, rv_shuffle, matched_balance
 from scripts.utils.style import CORPUS_PALETTE, set_pub_style, style_axes
 
 TAP_SYNC = "https://gea.esac.esa.int/tap-server/tap/sync"
@@ -65,7 +41,7 @@ G_AU_KMS2 = 887.128
 PC_M = 3.0856775814913673e16
 YR_S = 365.25 * 86400.0
 RAD_TO_UAS = (180.0 / np.pi) * 3600.0 * 1e6
-U_KIN_FLOOR = 0.16291037  # Paper 0/13 zero-density radial Galactic kinetic floor
+U_KIN_FLOOR = 0.16291037  # Solar-circle reference used as a hypothesized floor
 
 
 def load_module(name, filename):
@@ -83,7 +59,7 @@ def load_module(name, filename):
 
 def _tap_query_csv(sql, timeout=90, retries=4):
     data = urllib.parse.urlencode(
-        {"REQUEST": "doQuery", "LANG": "ADQL", "FORMAT": "csv", "QUERY": sql}
+        {"REQUEST": "doQuery", "LANG": "ADQL", "FORMAT": "csv", "MAXREC": "100000", "QUERY": sql}
     ).encode("utf-8")
     last_err = None
     for attempt in range(1, retries + 1):
@@ -309,18 +285,17 @@ def _merge_id_intervals(intervals):
 
 
 def run_wide_radius_degrouping(rv_binaries, parent_df):
-    """
-    Executes two complementary wide-radius degrouping checks around every RV-confirmed binary:
-    1. Exact 3D Cartesian KD-tree across all 716,740 stars in the 358,370-pair parent catalog
-       (zero boundary effects out to 300 kAU / 1.5 pc).
-    2. Live 66-month Gaia DR4 (gaiadr4.gaia_source) inclusive nested HEALPix B-tree disc scan
-       out to r_perp = 100 kAU and 250 kAU (theta capped at 0.35 deg for ultra-local d < 45 pc
-       stars; 100% sky-complete to 250 kAU for all d >= 110 pc and to 100 kAU for all d >= 45 pc),
-       vetoing any third DR4 star with |Delta_plx|/sigma < 3 and |Delta_v_perp| < 5 km/s.
+    """Search inclusive 250 kAU footprints and apply nested projected cuts.
+    Field coverage is conditional on measured parallax S/N > 6 and available PM.
+    The legacy parent tree supplies an additional 3D veto.
     """
     proc_dir = PROJECT_ROOT / "data" / "processed"
-    deg_cache = proc_dir / "gaia_dr4_step038_degrouping_flags.parquet"
-
+    digest = hashlib.sha256(b"full250-v3")
+    for frame in (rv_binaries, parent_df):
+        digest.update(pd.util.hash_pandas_object(frame, index=False).values.tobytes())
+    deg_cache = proc_dir / f"step038_full250_{digest.hexdigest()[:20]}.parquet"
+    batch_dir = proc_dir / "field250"
+    batch_dir.mkdir(exist_ok=True)
     if deg_cache.exists():
         cached = pd.read_parquet(deg_cache)
         key_have = set(zip(cached["dr3_source_id1"].astype(np.int64), cached["dr3_source_id2"].astype(np.int64)))
@@ -328,7 +303,7 @@ def run_wide_radius_degrouping(rv_binaries, parent_df):
         if key_need.issubset(key_have):
             print_status(f"Loading cached live DR4 wide-radius degrouping flags ({len(cached):,} pairs)", "INFO")
             return rv_binaries.merge(
-                cached[["dr3_source_id1", "dr3_source_id2", "has_neighbor_100kAU", "has_neighbor_250kAU", "n_comoving_neighbors_250kAU"]],
+                cached,
                 on=["dr3_source_id1", "dr3_source_id2"],
                 how="left",
             )
@@ -336,8 +311,6 @@ def run_wide_radius_degrouping(rv_binaries, parent_df):
     print_status(f"Running live 66-month Gaia DR4 100-250 kAU wide-field degrouping across {len(rv_binaries):,} RV-confirmed binaries...", "INFO")
 
     # Use nested HEALPix nside=512 (level 9, 0.114 deg = 412'' pixels, scale9 = 2^41)
-    # Angular search cone: exact 100 kAU (and up to 250 kAU in 200-550 pc), capped at 600'' (10 arcmin,
-    # matching El-Badry et al. 2021's 10' wide-field ceiling), supplemented by boundary-free 3D KD-tree to 250 kAU!
     nside = 512
     scale9 = (1 << 35) * (4 ** (12 - 9))  # 2^41
 
@@ -352,8 +325,9 @@ def run_wide_radius_degrouping(rv_binaries, parent_df):
     plx_b = (w1 * rv_binaries["parallax1"].to_numpy(float) + w2 * rv_binaries["parallax2"].to_numpy(float)) / (w1 + w2)
     plx_err_b = 1.0 / np.sqrt(w1 + w2)
 
-    # Search radius: covers >=100 kAU everywhere d >= 167 pc and up to 250 kAU at d >= 417 pc (capped at 600'' = 0.1667 deg)
-    theta_arcsec = np.minimum(np.maximum(100_000.0 / np.maximum(dist_pc, 15.0), 360.0), 600.0)
+    if not np.all(np.isfinite(dist_pc) & (dist_pc > 0)):
+        raise ValueError("Invalid field search distances")
+    theta_arcsec = 250_000.0 / dist_pc
     theta_rad_arr = (theta_arcsec / 3600.0) * (np.pi / 180.0)
     vecs = hp.ang2vec(ra_mid, dec_mid, lonlat=True)
 
@@ -363,38 +337,50 @@ def run_wide_radius_degrouping(rv_binaries, parent_df):
         pix = hp.query_disc(nside, vecs[i], float(theta_rad_arr[i]), inclusive=True, nest=True)
         p_list = [int(p) for p in pix]
         binary_pixels.append(p_list)
-        p_floor = max(float(plx_b[i] - 3.5 * max(plx_err_b[i], 0.15)), 1.4)
+        p_floor = max(0., float(plx_b[i] - 3 * plx_err_b[i]) / 1.5)
         for p in p_list:
             if p not in pix_min_plx or p_floor < pix_min_plx[p]:
                 pix_min_plx[p] = p_floor
 
-    sorted_pix = sorted(pix_min_plx.keys())
-    intervals = _merge_id_intervals([(p * scale9, (p + 1) * scale9 - 1) for p in sorted_pix])
-    print_status(
-        f"  Sky footprint: {len(sorted_pix):,} unique HEALPix level-9 pixels -> {len(intervals):,} contiguous primary-key intervals",
-        "INFO",
-    )
-
-    # Batch 85 contiguous primary-key intervals per TAP query across 10 worker threads
-    min_plx_global = max(float(np.min(plx_b)) - 0.8, 1.4)
-    batch_sz = 85
-    int_batches = [intervals[i : i + batch_sz] for i in range(0, len(intervals), batch_sz)]
+    # For S/N>6 a passing neighbour has plx_b < 1.5*plx + 3*err_b.
+    # Group intervals by conservative lower parallax bounds to avoid huge nearby fields.
+    groups = {}
+    for pix, floor in pix_min_plx.items():
+        groups.setdefault(int(floor * 2) / 2, []).append(pix)
+    int_batches = []
+    for floor, pixels in sorted(groups.items()):
+        intervals = _merge_id_intervals([(p*scale9, (p+1)*scale9-1) for p in sorted(pixels)])
+        int_batches.extend((floor, intervals[i:i+85]) for i in range(0,len(intervals),85))
     n_ib = len(int_batches)
+    print_status(f"Full 250 kAU footprint: {len(pix_min_plx)} pixels in {n_ib} batches", "INFO")
 
-    def _fetch_nb_batch(iv_list, b_idx):
+    def _fetch_nb_batch(batch, b_idx):
+        floor, iv_list = batch
         where_or = " OR ".join(f"(source_id BETWEEN {lo} AND {hi})" for lo, hi in iv_list)
-        sql = f"""
-        SELECT source_id, ra, dec, parallax, parallax_error, pmra, pmdec, phot_g_mean_mag
-        FROM gaiadr4.gaia_source
-        WHERE ({where_or})
-          AND parallax > {min_plx_global:.2f}
-          AND parallax_over_error > 6
-        """
-        return b_idx, _tap_query_csv(sql, timeout=95, retries=4)
+        sql = f"""SELECT TOP 50001 source_id, ra, dec, parallax, parallax_error, pmra, pmdec
+        FROM gaiadr4.gaia_source WHERE ({where_or})
+        AND parallax > {floor:.2f} AND parallax_over_error > 6"""
+        path = batch_dir / (hashlib.sha256(sql.encode()).hexdigest() + ".parquet")
+        if path.exists():
+            return b_idx, pd.read_parquet(path)
+        rows = _tap_query_csv(sql, timeout=150)
+        if "source_id" not in rows or not set("ra dec pmra pmdec parallax parallax_error".split()) <= set(rows):
+            raise RuntimeError("Unexpected field TAP response")
+        if len(rows) >= 50001:
+            if len(iv_list) == 1:
+                lo, hi = iv_list[0]
+                mid = (lo+hi)//2
+                iv_list = [(lo,mid),(mid+1,hi)]
+            mid = len(iv_list)//2
+            rows = pd.concat([_fetch_nb_batch((floor,part), b_idx)[1] for part in (iv_list[:mid],iv_list[mid:])])
+        tmp = path.with_suffix(".tmp")
+        rows.to_parquet(tmp,index=False)
+        tmp.replace(path)
+        return b_idx, rows
 
     nb_parts = []
     t0 = time.time()
-    with concurrent.futures.ThreadPoolExecutor(max_workers=10) as ex:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=5) as ex:
         futs = [ex.submit(_fetch_nb_batch, b, i) for i, b in enumerate(int_batches)]
         done = 0
         for fut in concurrent.futures.as_completed(futs):
@@ -501,6 +487,8 @@ def run_wide_radius_degrouping(rv_binaries, parent_df):
         "has_neighbor_250kAU": has_250k,
         "n_comoving_neighbors_250kAU": n_nb_250k,
     })
+    out_flags["field_stars"] = len(nb_df)
+    out_flags["field_pixels"] = len(pix_min_plx)
     out_flags.to_parquet(deg_cache, index=False)
     print_status(
         f"  Wide-radius degrouping complete: {int(has_100k.sum())}/{len(rv_binaries)} ({100*has_100k.mean():.2f}%) "
@@ -511,6 +499,8 @@ def run_wide_radius_degrouping(rv_binaries, parent_df):
     res_df["has_neighbor_100kAU"] = has_100k
     res_df["has_neighbor_250kAU"] = has_250k
     res_df["n_comoving_neighbors_250kAU"] = n_nb_250k
+    res_df["field_stars"] = len(nb_df)
+    res_df["field_pixels"] = len(pix_min_plx)
     return res_df
 
 
@@ -563,7 +553,7 @@ def caliper_match_1to1_z(df_sub, z_lo_max=100.0, z_hi_min=150.0, cal_lnd=0.10, c
     """
     Greedy minimum-distance 1:1 matching without replacement between high-|Z| (>150 pc)
     and low-|Z| (<100 pc) binaries on standardized (ln dist_pc, ln mass_total, ln sep_AU)
-    within strict per-axis calipers. Guarantees identical distance, mass, and separation!
+    within strict per-axis calipers. Returns low and high samples in matched order.
     """
     lo = df_sub[df_sub["abs_z_pc"] < z_lo_max].copy().reset_index(drop=True)
     hi = df_sub[df_sub["abs_z_pc"] > z_hi_min].copy().reset_index(drop=True)
@@ -646,9 +636,9 @@ def calibrate_u_rho_split_hemisphere_oos(c6, car_c6, obs_gn6, boot_gn6, step031,
         sim = step035.simulate_full_model(
             car_c6, tpl,
             lambda c, r3, uv=u_vec: np.sqrt(1.0 + 2.0 * step035.y_oriented_screened_vec(resp, np.maximum(r3 / rstar_all, 1e-4), uv)),
-            step035.SEP_EDGES, step035.GN_EDGES, n_real=64, triple_frac=0.0, seed=RANDOM_SEED + 730
+            step035.SEP_EDGES, step035.GN_EDGES, n_real=256, triple_frac=0.0, seed=RANDOM_SEED + 730, moments_only=True
         )
-        pm = sim["pair_mean_x2"]
+        pm = sim
         row_scores = {}
         for hkey, (hmask, o_h, b_h) in sub_obs.items():
             gn_pred_h = np.array([
@@ -802,7 +792,7 @@ def simulate_boufourou_evasion_matrix(carrier, obs_5stat, cov5_inv, obs_core_rat
     ]
     f_triples = [0.0, 0.10, 0.20, 0.35, 0.50]
 
-    n_real = 32
+    n_real = 96
     m_in_mask = sep < 1000.0
     m_out_mask = sep >= 10000.0
 
@@ -824,7 +814,7 @@ def simulate_boufourou_evasion_matrix(carrier, obs_5stat, cov5_inv, obs_core_rat
             q_in = rng.uniform(0.10, 0.90, size=(n_real, n_pairs))
             m_host = m1[None, :]
             a_in_au = ((m_host * (1.0 + q_in)) * (P_in_yr ** 2)) ** (1.0 / 3.0)
-            # Dynamic stability (Mardling-Aarseth): a_in < 0.25 * sep
+            # Approximate hierarchy cut: a_in < 0.25 * sep
             stable = a_in_au < (0.25 * sep[None, :])
             has_tr = has_tr & stable
 
@@ -839,16 +829,22 @@ def simulate_boufourou_evasion_matrix(carrier, obs_5stat, cov5_inv, obs_core_rat
             v_in_orb_kms = np.sqrt(G_AU_KMS2 * m_host * (1.0 + q_in) / np.maximum(a_in_au, 0.05))
             v_photo_x = np.where(has_tr, delta_photo * v_in_orb_kms * (-np.sin(phi_in)), 0.0)
             v_photo_y = np.where(has_tr, delta_photo * v_in_orb_kms * (np.cos(phi_in) * cos_i), 0.0)
-            v_photo_z = np.where(has_tr, delta_photo * v_in_orb_kms * (np.cos(phi_in) * sin_i), 0.0)
+            phase_window = np.pi*5.5/P_in_yr
+            attenuation = 3*(np.sin(phase_window)-phase_window*np.cos(phase_window))/phase_window**3
+            v_photo_x *= attenuation
+            v_photo_y *= attenuation
+            # Primary RV, rather than the photocentre velocity.
+            v_photo_z = np.where(has_tr, q_in/(1+q_in) * v_in_orb_kms * (np.cos(phi_in) * sin_i), 0.0)
 
             # Check 66-month DR4 6-channel evasion conditions!
             # 1) Photocenter sky acceleration < 14.1 uas/yr^2 (for P_in > 6 yr; for P_in < 11 yr NSS 2-body catches large wobble)
             a_in_si = G_SI * (m_host * (1.0 + q_in) * M_SUN) / ((np.maximum(a_in_au, 0.05) * AU_M) ** 2)
             acc_photo_uas_yr2 = delta_photo * (a_in_si / (dist[None, :] * PC_M)) * (YR_S ** 2) * RAD_TO_UAS
-            # Time-averaged curvature efficiency over 5.5 yr baseline: sinc-like rolloff for P < 5.5 yr, full for P >= 6 yr
-            evades_nss_accel = acc_photo_uas_yr2 < 14.1
+            # Projected instantaneous curvature proxy, without a scan-law efficiency model.
+            projected = np.sqrt(np.cos(phi_in)**2 + (np.sin(phi_in)*cos_i)**2)
+            evades_nss_accel = acc_photo_uas_yr2 * projected < 14.1
             # 2) Angular separation < 0.4'' OR faint companion Delta_G = -2.5*log10(q^3.5) > 4.0 (evades IPD <= 2% & <4'' resolved pair)
-            theta_in_arcsec = a_in_au / dist[None, :]
+            theta_in_arcsec = a_in_au * projected / dist[None, :]
             delta_g_mag = -2.5 * np.log10(np.maximum(lum_q, 1e-8))
             evades_resolved = (theta_in_arcsec < 0.40) | (delta_g_mag > 4.0)
             evades_dr4 = evades_nss_accel & evades_resolved
@@ -870,38 +866,20 @@ def simulate_boufourou_evasion_matrix(carrier, obs_5stat, cov5_inv, obs_core_rat
 
             pass_rv = np.abs(vz_obs) < (2.0 * vcirc[None, :])
             vt = np.hypot(vx_obs, vy_obs) / vcirc[None, :]
-            pass_all = pass_rv & (vt < 5.0)
+            pass_all = pass_rv & (vt < 5.0) & (~has_tr | evades_dr4)
 
-            # Pool surviving inner and outer vt realizations
-            vt_in_pool = vt[:, m_in_mask][pass_all[:, m_in_mask]]
-            vt_out_pool = vt[:, m_out_mask][pass_all[:, m_out_mask]]
-            sig_in_pool = np.broadcast_to(carrier["sig_vt"][None, m_in_mask], (n_real, int(m_in_mask.sum())))[pass_all[:, m_in_mask]]
-            sig_out_pool = np.broadcast_to(carrier["sig_vt"][None, m_out_mask], (n_real, int(m_out_mask.sum())))[pass_all[:, m_out_mask]]
-
-            rms_in = float(np.sqrt(np.maximum(np.mean(vt_in_pool ** 2 - sig_in_pool ** 2), 1e-8)))
-            rms_out = float(np.sqrt(np.maximum(np.mean(vt_out_pool ** 2 - sig_out_pool ** 2), 1e-8)))
-            pred_5 = np.array([
-                float(np.median(vt_out_pool) / np.median(vt_in_pool)),
-                float(np.percentile(vt_out_pool, 80) / np.percentile(vt_in_pool, 80)),
-                float(np.percentile(vt_out_pool, 90) / np.percentile(vt_in_pool, 90)),
-                float(np.percentile(vt_out_pool, 95) / np.percentile(vt_in_pool, 95)),
-                float(rms_out / rms_in),
-            ])
+            from scripts.utils.conditional_draws import matrix_summary, equal_weights
+            inner,outer = [matrix_summary(np.where(pass_all[:,mask],vt[:,mask],np.nan),
+                           carrier["sig_vt"][mask], robust=True) for mask in (m_in_mask,m_out_mask)]
+            pred_5 = np.array([outer[k]/inner[k] for k in step035.STAT_NAMES])
             d5 = obs_5stat - pred_5
             chi2_5 = float(d5 @ cov5_inv @ d5)
-
-            # Tail-immune core estimators (subsample 25,000 from pool for fast Huber evaluation)
-            sub_in = vt_in_pool[:25000]
-            sub_out = vt_out_pool[:25000]
-            huber_rat = huber_location(sub_out) / huber_location(sub_in)
-            iqm_rat = interquartile_mean(sub_out) / interquartile_mean(sub_in)
-            bc125_in = vt_in_pool < 1.25
-            bc125_out = vt_out_pool < 1.25
-            rms_bc125 = float(
-                np.sqrt(np.maximum(np.mean(vt_out_pool[bc125_out] ** 2 - sig_out_pool[bc125_out] ** 2), 1e-8))
-                / np.sqrt(np.maximum(np.mean(vt_in_pool[bc125_in] ** 2 - sig_in_pool[bc125_in] ** 2), 1e-8))
-            )
-            surv_outer_tr_frac = float(np.mean(surv_tr[:, m_out_mask][pass_all[:, m_out_mask]])) if ft > 0 else 0.0
+            huber_rat = outer["huber"]/inner["huber"]
+            iqm_rat = outer["iqm"]/inner["iqm"]
+            rms_bc125 = outer["core125"]/inner["core125"]
+            io,jo = np.nonzero(pass_all[:,m_out_mask])
+            surv_outer_tr_frac = float(np.average(surv_tr[:,m_out_mask][io,jo],
+                weights=equal_weights(jo,m_out_mask.sum())))
 
             results_grid.append({
                 "eccentricity_mode": em_name,
@@ -921,13 +899,7 @@ def simulate_boufourou_evasion_matrix(carrier, obs_5stat, cov5_inv, obs_core_rat
 # MAIN EXECUTION
 # =============================================================================
 
-def run_step_038():
-    print_status("Initializing Step 038: Decisive Gaia DR4 Degrouping, 2D (g_N x |Z|), & Forensics Suite", "TITLE")
-    step031 = load_module("step031_s37", "step_031_embedded_response_forward.py")
-    step032 = load_module("step032_s37", "step_032_environmental_forward_control.py")
-    step035 = load_module("step035_s37", "step_035_multimodel_dr4_validation.py")
-    step036 = load_module("step036_s37", "step_036_deep_dr4_apxp_multiplicity_and_z_test.py")
-
+def uniform_sample(step036):
     parent_df = pd.read_parquet(PROJECT_ROOT / "data" / "processed" / "dr3_legacy_parent_candidates.parquet")
     _, pairs_raw = ingest_uniform_g14p5_catalog(step036)
 
@@ -948,10 +920,8 @@ def run_step_038():
         & (np.hypot(df["pmra1"], df["pmdec1"]) / np.hypot(df["pmra_error1"], df["pmdec_error1"]) > 10.0)
         & (np.hypot(df["pmra2"], df["pmdec2"]) / np.hypot(df["pmra_error2"], df["pmdec_error2"]) > 10.0)
     )
-    conf_flame = (
+    before_rv = (
         base_step001 & rv_ok
-        & (drv_err < 1.0)
-        & (drv < 2.0 * df["v_circ_any"])
         & (plx_sig < 3.0)
         & np.isfinite(df["mass_total_flame_any"])
         & (df["mass1_flame_any"] > 0.1) & (df["mass2_flame_any"] > 0.1)
@@ -959,6 +929,9 @@ def run_step_038():
         & (df["sig_any"] < 0.5)
         & (df["sep_AU"] >= 100.0) & (df["sep_AU"] < 45000.0)
     )
+    before_rv &= df.phot_g_mean_mag1.lt(14.5) & df.phot_g_mean_mag2.lt(14.5)
+    conf_flame = before_rv & (drv_err < 1.) & (drv < 2.*df.v_circ_any)
+    shuffle = rv_shuffle(df[before_rv], RANDOM_SEED+28)
     cs_all = df[conf_flame].copy().reset_index(drop=True)
     print_status(
         f"Enlarged RV-confirmed FLAME sample: N = {len(cs_all):,} "
@@ -975,6 +948,48 @@ def run_step_038():
     gmax_dr4 = np.maximum(cs_all["phot_g_mean_mag1"].to_numpy(float), cs_all["phot_g_mean_mag2"].to_numpy(float))
     cs_all["is_strict_uniform_dr4_g14p5"] = gmax_dr4 < 14.5
 
+    return cs_all, shuffle
+
+
+def uniform_carrier(c6, step035):
+    dist_6 = c6["dist_pc"].to_numpy(float)
+    sc_6 = K_KMS * 1e-3 * dist_6
+    c11_6 = np.maximum((c6["pmra_error1"].to_numpy(float) ** 2 + c6["pmra_error2"].to_numpy(float) ** 2) * sc_6 ** 2, 1e-30)
+    c22_6 = np.maximum((c6["pmdec_error1"].to_numpy(float) ** 2 + c6["pmdec_error2"].to_numpy(float) ** 2) * sc_6 ** 2, 1e-30)
+    dpm_cov6 = (
+        c6["pmra_pmdec_corr1"].fillna(0.0).to_numpy(float) * c6["pmra_error1"].to_numpy(float) * c6["pmdec_error1"].to_numpy(float)
+        + c6["pmra_pmdec_corr2"].fillna(0.0).to_numpy(float) * c6["pmra_error2"].to_numpy(float) * c6["pmdec_error2"].to_numpy(float)
+    )
+    c12_6 = np.clip(dpm_cov6 * sc_6 ** 2, -0.999 * np.sqrt(c11_6 * c22_6), 0.999 * np.sqrt(c11_6 * c22_6))
+    l11_6 = np.sqrt(c11_6)
+    l21_6 = c12_6 / l11_6
+    l22_6 = np.sqrt(np.maximum(c22_6 - l21_6 ** 2, 0.0))
+    z_6 = c6["abs_z_pc"].to_numpy(float)
+    car_c6 = {
+        "sep": c6["sep_AU"].to_numpy(float),
+        "vcirc": c6["v_circ_any"].to_numpy(float),
+        "sig_vt": c6["sig_any"].to_numpy(float),
+        "l11": l11_6, "l21": l21_6, "l22": l22_6,
+        "drv_err": np.hypot(c6["radial_velocity_error1"].to_numpy(float), c6["radial_velocity_error2"].to_numpy(float)),
+        "m1": c6["mass1_flame_any"].to_numpy(float),
+        "m2": c6["mass2_flame_any"].to_numpy(float),
+        "mtot": c6["mass_total_flame_any"].to_numpy(float),
+        "z_pc": z_6, "dist": dist_6,
+        "g_N": c6["g_N_any"].to_numpy(float),
+        "g_ext": step035.mcmillan_g_ext_si(z_6),
+    }
+    return car_c6
+
+
+def run_step_038():
+    from scripts.utils.dr4_validation import common_profile
+    print_status("Initializing Step 038: Decisive Gaia DR4 Degrouping, 2D (g_N x |Z|), & Forensics Suite", "TITLE")
+    step031 = load_module("step031_s37", "step_031_embedded_response_forward.py")
+    step032 = load_module("step032_s37", "step_032_environmental_forward_control.py")
+    step035 = load_module("step035_s37", "step_035_multimodel_dr4_validation.py")
+    step036 = load_module("step036_s37", "step_036_deep_dr4_apxp_multiplicity_and_z_test.py")
+
+    cs_all, shuffle = uniform_sample(step036)
     rng = np.random.default_rng(RANDOM_SEED)
 
     # Multiplicity & wide-degrouping incidence inner vs outer
@@ -1092,8 +1107,8 @@ def run_step_038():
         if mode_est == "huber":
             h_lo, h_hi = huber_location(vlo), huber_location(vhi)
             b_hd = np.array([
-                huber_location(vhi[rng.integers(0, len(vhi), len(vhi))]) - huber_location(vlo[rng.integers(0, len(vlo), len(vlo))])
-                for _ in range(3000)
+                huber_location(vhi[ix]) - huber_location(vlo[ix])
+                for ix in rng.integers(0, len(vlo), (4000,len(vlo)))
             ])
             bd_vt = {
                 "n_low": int(len(mlo)), "n_high": int(len(mhi)),
@@ -1104,7 +1119,7 @@ def run_step_038():
                 "estimator": "huber_m_all_vt",
             }
         else:
-            bd_vt = step036.boot_diff(vlo, mlo["sig_any"].to_numpy(float), vhi, mhi["sig_any"].to_numpy(float), rng)
+            bd_vt = step036.boot_diff(vlo, mlo["sig_any"].to_numpy(float), vhi, mhi["sig_any"].to_numpy(float), rng, paired=True)
             bd_vt["estimator"] = "bound_core_rms_lt1p5"
         bd_vt["median_dist_low_pc"] = float(mlo["dist_pc"].median())
         bd_vt["median_dist_high_pc"] = float(mhi["dist_pc"].median())
@@ -1113,6 +1128,7 @@ def run_step_038():
         bd_vt["median_sep_low_au"] = float(mlo["sep_AU"].median())
         bd_vt["median_sep_high_au"] = float(mhi["sep_AU"].median())
         bd_vt["z_sigma_equiv"] = float(bd_vt["diff"] / max(bd_vt["se"], 1e-8))
+        bd_vt["standardized_log_differences"] = matched_balance(mlo,mhi)
         z_discriminator[ckey] = bd_vt
         print_status(
             f"  1:1 Caliper [{ckey:44s}]: {bd_vt['n_low']} pairs (d={bd_vt['median_dist_low_pc']:.0f}/{bd_vt['median_dist_high_pc']:.0f}pc, "
@@ -1128,35 +1144,10 @@ def run_step_038():
     ids_c6 = set(zip(c6["dr3_source_id1"].astype(np.int64), c6["dr3_source_id2"].astype(np.int64)))
     resp_all = step031.EmbeddedResponse()
     tpl_all = step035.build_orbital_templates(250_000, alpha_e=1.0, circular=False, seed=RANDOM_SEED + 302)
-    env_disj = step035.compute_strictly_disjoint_env_channel(ids_c6, step031, step032, tpl_all, resp_all, n_boot=3000)
 
     # Build Channel 1 carrier for all N_c6 6ch-degrouped RV-confirmed FLAME binaries
-    dist_6 = c6["dist_pc"].to_numpy(float)
-    sc_6 = K_KMS * 1e-3 * dist_6
-    c11_6 = np.maximum((c6["pmra_error1"].to_numpy(float) ** 2 + c6["pmra_error2"].to_numpy(float) ** 2) * sc_6 ** 2, 1e-30)
-    c22_6 = np.maximum((c6["pmdec_error1"].to_numpy(float) ** 2 + c6["pmdec_error2"].to_numpy(float) ** 2) * sc_6 ** 2, 1e-30)
-    dpm_cov6 = (
-        c6["pmra_pmdec_corr1"].fillna(0.0).to_numpy(float) * c6["pmra_error1"].to_numpy(float) * c6["pmdec_error1"].to_numpy(float)
-        + c6["pmra_pmdec_corr2"].fillna(0.0).to_numpy(float) * c6["pmra_error2"].to_numpy(float) * c6["pmdec_error2"].to_numpy(float)
-    )
-    c12_6 = np.clip(dpm_cov6 * sc_6 ** 2, -0.999 * np.sqrt(c11_6 * c22_6), 0.999 * np.sqrt(c11_6 * c22_6))
-    l11_6 = np.sqrt(c11_6)
-    l21_6 = c12_6 / l11_6
-    l22_6 = np.sqrt(np.maximum(c22_6 - l21_6 ** 2, 0.0))
-    z_6 = c6["abs_z_pc"].to_numpy(float)
-    car_c6 = {
-        "sep": c6["sep_AU"].to_numpy(float),
-        "vcirc": c6["v_circ_any"].to_numpy(float),
-        "sig_vt": c6["sig_any"].to_numpy(float),
-        "l11": l11_6, "l21": l21_6, "l22": l22_6,
-        "drv_err": np.hypot(c6["radial_velocity_error1"].to_numpy(float), c6["radial_velocity_error2"].to_numpy(float)),
-        "m1": c6["mass1_flame_any"].to_numpy(float),
-        "m2": c6["mass2_flame_any"].to_numpy(float),
-        "mtot": c6["mass_total_flame_any"].to_numpy(float),
-        "z_pc": z_6, "dist": dist_6,
-        "g_N": c6["g_N_any"].to_numpy(float),
-        "g_ext": step035.mcmillan_g_ext_si(z_6),
-    }
+    car_c6 = uniform_carrier(c6, step035)
+    z_6 = car_c6["z_pc"]
     rstar_6 = step031.rstar_au(car_c6["mtot"])
 
     # Compute BOTH 1D 6-bin g_N covariance AND 12-cell 2D (g_N x |Z|) surface covariance on c6
@@ -1173,8 +1164,42 @@ def run_step_038():
     cv_hemi = calibrate_u_rho_split_hemisphere_oos(c6, car_c6, obs_gn6, boot_gn6, step031, step032, step035, tpl_all, resp_all)
     u_rho_oos = cv_hemi["u_rho_cv_mean"]
     u_eff_midplane_oos = float(u_eff_quadrature(47.0, u_rho_oos, step032))
-    # Evaluate Channel 2 chi2 at this cross-validated u_rho (interpolated between p=1/2 u_mid=0.35 and u_rho)
-    chi2_env_urho = float(env_disj["models"]["tep_3d_galactic_p50"]["chi2_cov_3dof"])
+    def additional(car,z):
+        # The same companion demographics and gravity prescriptions on both channels.
+        result = {}
+        m1,m2 = car["m1"],car["m2"]
+        mt = m1+m2
+        def response(u,component=False):
+            scales = [step031.rstar_au(m) for m in (m1,m2,mt)]
+            def boost(c,r):
+                def y(i):
+                    return resp_all.y_oriented_screened_vector(r/scales[i],u)
+                field = (m1*y(0)+m2*y(1))/mt if component else y(2)
+                return np.sqrt(1+2*field)
+            return boost
+        uq = u_eff_quadrature(z,u_rho_oos,step032)
+        ref = step032.u0_density_mapping(z,.5,.20,47.)
+        solar = np.full_like(z,U_KIN_FLOOR)
+        for key,u,comp,k in [("solar_fixed",solar,False,0),("solar_components",solar,True,0),
+                            ("density020",ref,False,0),("density020_components",ref,True,0),
+                            ("quadrature_components",uq,True,1)]:
+            result[key]=(key,response(u,comp),0.,k)
+        def efe(kind):
+            gext = step035.mcmillan_g_ext_si(z)
+            return lambda c,r:step035.mond_efe_velocity_boost(G_SI*M_SUN*mt/(AU_M*r)**2,gext,kind=kind)
+        for name,fn,k in [("newton",lambda c,r:np.ones_like(r),0),("quadrature",response(uq),1),
+                          ("rar",efe("rar"),0),("simple",efe("simple"),0),("standard",efe("standard"),0)]:
+            for percent in (5,10,20,30,35,40):
+                if name=="newton" and percent==20:
+                    continue
+                key = f"{name}_mix{percent}"
+                result[key]=(key,fn,percent/100,k+1)
+        return result
+
+    env_disj = step035.compute_strictly_disjoint_env_channel(
+        ids_c6, step031, step032, tpl_all, resp_all, n_boot=3000,
+        quadrature=lambda z: u_eff_quadrature(z, u_rho_oos, step032), additional=additional)
+    chi2_env_urho = env_disj["models"]["tep_3d_quadrature_oos"]["chi2_cov_3dof"]
     print_status(
         f"  Split-hemisphere out-of-sample quadrature xval: u_rho(North)={cv_hemi['u_rho_fit_north']:.3f} "
         f"-> South OOS chi2_6={cv_hemi['chi2_6dof_oos_south_given_north_k0']:.2f} (p={cv_hemi['p_oos_south_given_north_k0']:.3f}); "
@@ -1194,15 +1219,22 @@ def run_step_038():
         ("newton_triples_20pct", "Newtonian + 20% filtered triples", lambda c, r3: np.ones_like(r3), 0.20, 1, 1, float(env_disj["models"]["newton_triples_20pct"]["chi2_cov_3dof"])),
         ("mond_efe_standard", "MOND + EFE (Standard nu)", lambda c, r3: step035.mond_efe_velocity_boost(G_SI * (c["mtot"] * M_SUN) / ((r3 * AU_M) ** 2), c["g_ext"], kind="standard", include_dilation=True), 0.0, 0, 0, float(env_disj["models"]["mond_efe_standard"]["chi2_cov_3dof"])),
         ("mond_efe_rar", "MOND + EFE (McGaugh RAR nu)", lambda c, r3: step035.mond_efe_velocity_boost(G_SI * (c["mtot"] * M_SUN) / ((r3 * AU_M) ** 2), c["g_ext"], kind="rar", include_dilation=True), 0.0, 0, 0, float(env_disj["models"]["mond_efe_rar"]["chi2_cov_3dof"])),
+        ("mond_efe_simple", "MOND + EFE (Simple nu)", lambda c, r3: step035.mond_efe_velocity_boost(G_SI * (c["mtot"] * M_SUN) / ((r3 * AU_M) ** 2), c["g_ext"], kind="simple", include_dilation=True), 0.0, 0, 0, float(env_disj["models"]["mond_efe_simple"]["chi2_cov_3dof"])),
         ("tep_constant_u0_0p35", "Constant-u0 unmodulated TEP (u0=0.35)", lambda c, r3: np.sqrt(1.0 + 2.0 * step035.y_oriented_screened_vec(resp_all, np.maximum(r3 / rstar_6, 1e-4), u_const_vec)), 0.0, 1, 1, float(env_disj["models"]["tep_constant_u0_0p35"]["chi2_cov_3dof"])),
         ("tep_3d_galactic_p50", "3D-Galactic TEP PDE (u_mid=0.35, DR3 p=1/2)", lambda c, r3: np.sqrt(1.0 + 2.0 * step035.y_oriented_screened_vec(resp_all, np.maximum(r3 / rstar_6, 1e-4), u_p50_vec)), 0.0, 1, 1, float(env_disj["models"]["tep_3d_galactic_p50"]["chi2_cov_3dof"])),
-        ("tep_3d_quadrature_oos", f"3D-Galactic Quadrature TEP (u_kin=0.1629, out-of-sample u_rho={u_rho_oos:.2f})", lambda c, r3: np.sqrt(1.0 + 2.0 * step035.y_oriented_screened_vec(resp_all, np.maximum(r3 / rstar_6, 1e-4), u_quad_oos_vec)), 0.0, 1, 0, chi2_env_urho),
+        ("tep_3d_galactic_p67", "3D-Galactic TEP PDE (u_mid=0.35, p=2/3)", lambda c, r3: np.sqrt(1.0 + 2.0 * step035.y_oriented_screened_vec(resp_all, np.maximum(r3 / rstar_6, 1e-4), u_p67_vec)), 0.0, 2, 2, float(env_disj["models"]["tep_3d_galactic_p67"]["chi2_cov_3dof"])),
+        ("tep_3d_quadrature_oos", f"3D-Galactic Quadrature TEP (u_kin=0.1629, fold-mean u_rho={u_rho_oos:.2f})", lambda c, r3: np.sqrt(1.0 + 2.0 * step035.y_oriented_screened_vec(resp_all, np.maximum(r3 / rstar_6, 1e-4), u_quad_oos_vec)), 0.0, 1, 1, chi2_env_urho),
     ]
 
+    for key,(name,boost,frac,k) in additional(car_c6,z_6).items():
+        model_specs.append((key,name,boost,frac,k,k,env_disj["models"][key]["chi2_cov_3dof"]))
+    obs_5_c6, cov_5_c6, _ = step035.compute_observed_five_ratios_and_cov(c6_s35,n_boot=3000,seed=RANDOM_SEED+555)
     pred_2d_by_model = {}
-    for idx_m, (mkey, mlbl, bfn, tf, k_joint, k_ch1_oos, c2_env3) in enumerate(model_specs):
+    for mkey, mlbl, bfn, tf, k_joint, k_ch1_oos, c2_env3 in model_specs:
+        if c2_env3 != env_disj["models"][mkey]["chi2_cov_3dof"]:
+            raise ValueError(f"Cross-model environmental score for {mkey}")
         sim = step035.simulate_full_model(
-            car_c6, tpl_all, bfn, step035.SEP_EDGES, step035.GN_EDGES, n_real=96, triple_frac=tf, seed=RANDOM_SEED + 600 + idx_m
+            car_c6, tpl_all, bfn, step035.SEP_EDGES, step035.GN_EDGES, n_real=1024, triple_frac=tf, seed=RANDOM_SEED + 600
         )
         sc_1d = step035.score_ratio_profile(sim["gn_rms"], obs_gn6, boot_gn6, n_params=k_joint, ref_bins=(6, 7))
         c2_gn6 = float(sc_1d["chi2_shape_6dof"])
@@ -1211,47 +1243,55 @@ def run_step_038():
 
         c2_9tot = c2_gn6 + c2_env3
         c2_15tot = c2_2d12 + c2_env3
+        pred5 = np.array([sim["five_ratios"][k] for k in step035.STAT_NAMES])
+        delta5 = obs_5_c6-pred5
         models_15bin[mkey] = {
+            "fraction":tf,"pred5":pred5.tolist(),"distance5":float(delta5@np.linalg.solve(cov_5_c6,delta5)),
+            "core_ratio":sim["outer_inner_ratio_v1p5"],
+            "absolute_inner":sim["absolute_inner"], "absolute_outer":sim["absolute_outer"],
             "label": mlbl,
             "k_joint": int(k_joint),
             "k_ch1_out_of_sample": int(k_ch1_oos),
             "pred_outer_inner_ratio": float(sim["outer_inner_ratio"]),
+            "profile": sc_1d,
             "chi2_ch1_1d_6bin": c2_gn6,
             "chi2_ch1_2d_12bin": c2_2d12,
-            "chi2_ch1_2d_p_oos": float(stats.chi2.sf(c2_2d12, 12 - k_ch1_oos)),
+            "chi2_ch1_2d_p_nominal": float(stats.chi2.sf(c2_2d12, 12 - k_ch1_oos)),
             "chi2_ch2_env_3bin": c2_env3,
             "chi2_9bin_total": c2_9tot,
             "p_9bin": float(stats.chi2.sf(c2_9tot, 9 - k_joint)),
-            "aic_9bin": float(c2_9tot + 2.0 * k_joint),
+            "score_9bin": float(c2_9tot),
             "chi2_15bin_2d_total": c2_15tot,
             "dof_15bin": int(15 - k_joint),
             "p_15bin": float(stats.chi2.sf(c2_15tot, 15 - k_joint)),
-            "aic_15bin": float(c2_15tot + 2.0 * k_joint),
+            "score_15bin": float(c2_15tot),
         }
 
-    best_aic9 = min(v["aic_9bin"] for v in models_15bin.values())
-    best_aic15 = min(v["aic_15bin"] for v in models_15bin.values())
+    best_aic9 = min(v["score_9bin"] for v in models_15bin.values())
+    best_aic15 = min(v["score_15bin"] for v in models_15bin.values())
     for mkey, v in models_15bin.items():
-        v["delta_aic_9bin"] = float(v["aic_9bin"] - best_aic9)
-        v["delta_aic_15bin"] = float(v["aic_15bin"] - best_aic15)
+        v["delta_chi2_9bin"] = float(v["score_9bin"] - best_aic9)
+        v["delta_chi2_15bin"] = float(v["score_15bin"] - best_aic15)
         print_status(
             f"  2D 15-bin [{mkey:22s}] (k={v['k_joint']}): 2D_Ch1(12)={v['chi2_ch1_2d_12bin']:5.2f} + Env(3)={v['chi2_ch2_env_3bin']:4.2f} "
-            f"=> TOTAL={v['chi2_15bin_2d_total']:5.2f} (p={v['p_15bin']:.4g}, dAIC_15={v['delta_aic_15bin']:+5.1f} | 9-bin dAIC={v['delta_aic_9bin']:+5.1f})",
-            "SUCCESS" if v["delta_aic_15bin"] < 2.5 else "INFO",
+            f"=> TOTAL={v['chi2_15bin_2d_total']:5.2f} (p={v['p_15bin']:.4g}, dChi2_15={v['delta_chi2_15bin']:+5.1f} | 9-bin dChi2={v['delta_chi2_9bin']:+5.1f})",
+            "SUCCESS" if v["delta_chi2_15bin"] < 2.5 else "INFO",
         )
 
     # Split-hemisphere (North b > 0 -> South b < 0) out-of-sample cross-validation of quadrature u_rho
     b_mid6 = 0.5 * (c6["b1"].to_numpy(float) + c6["b2"].to_numpy(float))
     north_idx = np.where(b_mid6 > 0.0)[0]
     south_idx = np.where(b_mid6 < 0.0)[0]
-    # Evaluate fixed Channel-2-calibrated u_rho_oos (k = 0!) separately on North and South 6ch-degrouped subsamples
+    # Out-of-fold prediction for each carrier uses only the other hemisphere.
+    u_fold = np.where(b_mid6 > 0, cv_hemi["u_rho_fit_south"], cv_hemi["u_rho_fit_north"])
+    u_fold_vec = u_eff_quadrature(z_6, u_fold, step032)
     sim_quad = step035.simulate_full_model(
         car_c6, tpl_all,
-        lambda c, r3: np.sqrt(1.0 + 2.0 * step035.y_oriented_screened_vec(resp_all, np.maximum(r3 / rstar_6, 1e-4), u_quad_oos_vec)),
-        step035.SEP_EDGES, step035.GN_EDGES, n_real=96, triple_frac=0.0, seed=RANDOM_SEED + 699
+        lambda c, r3: np.sqrt(1.0 + 2.0 * step035.y_oriented_screened_vec(resp_all, np.maximum(r3 / rstar_6, 1e-4), u_fold_vec)),
+        step035.SEP_EDGES, step035.GN_EDGES, n_real=512, triple_frac=0.0, seed=RANDOM_SEED + 699
     )
     hemisphere_oos = {}
-    for hname, hmask in [("north_b_gt_0", b_mid6 > 0.0), ("south_b_lt_0", b_mid6 < 0.0)]:
+    for hname, hmask in [("north_b_gt_0", b_mid6 > 0.0), ("south_b_le_0", b_mid6 <= 0.0)]:
         hsub = c6[hmask]
         hi_in = hsub["sep_AU"] < 1000.0
         hi_out = hsub["sep_AU"] >= 10000.0
@@ -1309,6 +1349,15 @@ def run_step_038():
             "n_excluded_overlap_tuples": int(env_disj["n_excluded_overlap"]),
             "n_total_15bin_disjoint_systems": int(len(c6) + env_disj["n_disjoint_env_systems"]),
         },
+        "endpoint_tests": endpoint_tests(c6),
+        "rv_shuffle_pre_veto": shuffle,
+        "distribution_covariance":cov_5_c6.tolist(),
+        "distribution_observed":obs_5_c6.tolist(),
+        "height_invariant":common_profile(obs_2d12,cov_2d12),
+        "field_stars": int(cs_all.field_stars.iloc[0]),
+        "field_pixels": int(cs_all.field_pixels.iloc[0]),
+        "environment": env_disj,
+        "surface_covariance": cov_2d12.tolist(),
         "wide_degrouping_census": degroup_census,
         "degroup_boost_battery": degroup_boost_battery,
         "tail_immune_core_estimators_6ch": core_estimators,
@@ -1334,8 +1383,13 @@ def run_step_038():
             "grid_20_cells": evasion_grid,
         },
     }
+    if not (cs_all.has_neighbor_100kAU <= cs_all.has_neighbor_250kAU).all():
+        raise ValueError("Neighbour radii must be nested")
+    cols = ["dr3_source_id1","dr3_source_id2","sep_AU","dist_pc","abs_z_pc","mass_total_flame_any",
+            "vt_any","sig_any","g_N_any","flag_any_5ch_mult","has_neighbor_100kAU","has_neighbor_250kAU"]
+    cs_all[cols].to_csv(PROJECT_ROOT / "results/outputs/step_038_endpoints.csv", index=False)
     out_json = PROJECT_ROOT / "results" / "outputs" / "step_038_decisive_tep_validation_summary.json"
-    out_json.write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    out_json.write_text(json.dumps(summary, indent=2, allow_nan=False), encoding="utf-8")
     print_status(f"Saved Step 038 summary -> {out_json}", "SUCCESS")
 
     # Render publication-grade 2x2 figure matching CORPUS_PALETTE
@@ -1348,8 +1402,8 @@ def run_step_038():
     style_axes(ax, grid_axis="x")
     items_a = [
         ("6-Ch Degrouped (<100 kAU)", degroup_boost_battery["veto_6ch_degrouped_100kAU"]),
-        ("6-Ch Jacobi (<250 kAU)", degroup_boost_battery["veto_6ch_degrouped_250kAU_jacobi"]),
-        ("Uniform G<14.5 All-Sep (6-Ch)", degroup_boost_battery["strict_uniform_G14p5_all_sep_6ch_100kAU"]),
+        ("6-Ch Neighbour (<250 kAU)", degroup_boost_battery["veto_6ch_degrouped_250kAU_jacobi"]),
+        ("Five internal vetoes", degroup_boost_battery["veto_5ch_internal_66m"]),
         ("Huber M-Estimator Core", core_estimators["huber_m_estimator"]),
         ("Interquartile Mean (25-75%)", core_estimators["interquartile_mean_25_75"]),
         ("Low-$\\tilde{v}$ Core ($\\tilde{v} < 1.25$)", degroup_boost_battery["bound_core_lt1p25_6ch_100kAU"]),
@@ -1358,7 +1412,7 @@ def run_step_038():
     ra_v = [it[1]["ratio"] for it in items_a]
     elo_a = [it[1]["ratio"] - it[1]["ci95"][0] for it in items_a]
     ehi_a = [it[1]["ci95"][1] - it[1]["ratio"] for it in items_a]
-    ax.axvline(1.0, color=P["slate"], ls="--", lw=1.2, label="Newtonian null (1.00)")
+    ax.axvline(1.0, color=P["slate"], ls="--", lw=1.2, label="Equal RMS (1.00)")
     ax.axvspan(
         min(r["pred_huber_ratio"] for r in evasion_grid),
         max(r["pred_huber_ratio"] for r in evasion_grid),
@@ -1370,9 +1424,9 @@ def run_step_038():
     ax.set_yticks(ya)
     ax.set_yticklabels([it[0] for it in items_a], fontsize=8.8)
     ax.set_ylim(len(items_a) + 0.65, -0.55)
-    ax.set_xlim(0.90, 1.33)
+    ax.set_xlim(.90,max(1.33,max(v["ci95"][1] for _,v in items_a)+.08))
     ax.set_xlabel(r"Outer ($\geq 10$ kAU) / Inner ($<1$ kAU) Ratio")
-    ax.set_title("(a) 6-Channel 100–250 kAU Degrouping & Tail-Immune Core")
+    ax.set_title("(a) 6-Channel 100–250 kAU Degrouping & Robust Core")
     ax.legend(loc="lower right", frameon=True, fontsize=8)
 
     # (b) 2D (g_N x |Z|) 12-cell surface: all three |Z| strata (<80 pc, 80-160 pc, >=160 pc)
@@ -1388,19 +1442,19 @@ def run_step_038():
     err_md_y = [meta_2d12[i]["err"] for i in range(4, 8)]
     err_hi_y = [meta_2d12[i]["err"] for i in range(8, 12)]
 
-    ax.errorbar(gn_lo_x, obs_lo_y, yerr=err_lo_y, fmt="o", color=P["blue"], capsize=3.2, lw=1.5, ms=5.8, label=r"DR4 $|Z|<80$ pc ($n_{\rm ref}=1{,}735$)")
-    ax.errorbar(gn_md_x, obs_md_y, yerr=err_md_y, fmt="^", color=P["teal"], capsize=3.2, lw=1.5, ms=5.8, label=r"DR4 $80\leq|Z|<160$ pc ($n_{\rm ref}=881$)")
-    ax.errorbar(gn_hi_x, obs_hi_y, yerr=err_hi_y, fmt="s", color=P["crimson"], capsize=3.2, lw=1.5, ms=5.8, label=r"DR4 $|Z|\geq 160$ pc ($n_{\rm ref}=511$)")
+    ax.errorbar(gn_lo_x, obs_lo_y, yerr=err_lo_y, fmt="o", color=P["blue"], capsize=3.2, lw=1.5, ms=5.8, label=r"DR4 $|Z|<80$ pc")
+    ax.errorbar(gn_md_x, obs_md_y, yerr=err_md_y, fmt="^", color=P["teal"], capsize=3.2, lw=1.5, ms=5.8, label=r"DR4 $80\leq|Z|<160$ pc")
+    ax.errorbar(gn_hi_x, obs_hi_y, yerr=err_hi_y, fmt="s", color=P["crimson"], capsize=3.2, lw=1.5, ms=5.8, label=r"DR4 $|Z|\geq 160$ pc")
     p_tep = pred_2d_by_model["tep_3d_quadrature_oos"]
     p_rar = pred_2d_by_model["mond_efe_rar"]
-    ax.plot(gn_lo_x, p_tep[0:4], "--", color=P["blue"], lw=1.6, label=r"Quadrature TEP ($|Z|<80$ pc, $k_{\rm oos}=0$)")
-    ax.plot(gn_md_x, p_tep[4:8], "-.", color=P["teal"], lw=1.7, label=r"Quadrature TEP (80–160 pc, $k_{\rm oos}=0$)")
-    ax.plot(gn_hi_x, p_tep[8:12], "-", color=P["crimson"], lw=2.0, label=r"Quadrature TEP ($|Z|\geq 160$ pc, $k_{\rm oos}=0$)")
+    ax.plot(gn_lo_x, p_tep[0:4], "--", color=P["blue"], lw=1.6, label=r"Quadrature TEP ($|Z|<80$ pc)")
+    ax.plot(gn_md_x, p_tep[4:8], "-.", color=P["teal"], lw=1.7, label=r"Quadrature TEP (80–160 pc)")
+    ax.plot(gn_hi_x, p_tep[8:12], "-", color=P["crimson"], lw=2.0, label=r"Quadrature TEP ($|Z|\geq 160$ pc)")
     ax.plot(gn_hi_x, p_rar[8:12], ":", color=P["slate"], lw=1.9, label=r"MOND+EFE RAR ($|Z|\geq 160$ pc)")
     ax.axhline(1.0, color=P["slate"], ls="--", lw=1.0, alpha=0.6)
     ax.set_xscale("log")
     ax.invert_xaxis()
-    ax.set_ylim(0.92, 1.37)
+    ax.set_ylim(min(.92, np.min(obs_2d12-err_2d12)-.03),max(1.37,np.max(obs_2d12+err_2d12)+.04))
     ax.set_xlabel(r"Internal Newtonian Acceleration $g_N = GM_{\rm FLAME}/s^2$ ($\mathrm{m\,s^{-2}}$)")
     ax.set_ylabel(r"Stratum-Normalized $\tilde{v}_{\rm rms} / \tilde{v}_{\rm rms}(g_N \geq 10^{-8.5})$")
     ax.set_title(r"(b) Joint 12-Cell $(g_N \times |Z|)$ Surface ($N=" + f"{len(c6):,}" + r"$ Degrouped)")
@@ -1410,68 +1464,71 @@ def run_step_038():
     ax = axes[1, 0]
     style_axes(ax, grid_axis="x")
     z_items = [
-        ("180–450 pc Outer ($\\geq 10$ kAU)\n6-Ch RVS-Spec ($n=74/83$)", z_discriminator["eqdist_180_450_outer10k_6ch_rvs_spec"]),
-        ("200–450 pc Outer ($\\geq 10$ kAU)\n6-Ch RVS-Spec ($n=65/80$)", z_discriminator["eqdist_200_450_outer10k_6ch_rvs_spec"]),
-        ("150–550 pc 1:1 Caliper\nAll-$\\tilde{v}$ Huber ($n=59/59$)", z_discriminator["caliper_1to1_outer10k_allvt_huber_rvs"]),
-        ("150–550 pc 1:1 Caliper\nLow-$\\tilde{v}$ Core ($n=65/65$)", z_discriminator["caliper_1to1_outer10k_boundcore_dust_immune"]),
+        ("180–450 pc Outer ($\\geq 10$ kAU)\n6-Ch RVS-Spec", z_discriminator["eqdist_180_450_outer10k_6ch_rvs_spec"]),
+        ("200–450 pc Outer ($\\geq 10$ kAU)\n6-Ch RVS-Spec", z_discriminator["eqdist_200_450_outer10k_6ch_rvs_spec"]),
+        ("150–550 pc 1:1 Caliper\nAll-$\\tilde{v}$ Huber", z_discriminator["caliper_1to1_outer10k_allvt_huber_rvs"]),
+        ("150–550 pc 1:1 Caliper\nLow-$\\tilde{v}$ Core", z_discriminator["caliper_1to1_outer10k_boundcore_dust_immune"]),
     ]
+    z_items = [(label+f" ({v['n_low']}/{v['n_high']})",v) for label,v in z_items]
     yz = np.arange(len(z_items))
     dz_v = [it[1]["diff"] for it in z_items]
     dz_e = [it[1]["se"] for it in z_items]
-    ax.axvline(0.0, color=P["slate"], ls="--", lw=1.2, label="MOND+EFE / Newton (~0.00)")
-    ax.axvline(0.055, color=P["crimson"], ls=":", lw=1.8, label="3D-Galactic TEP (+0.05 to +0.07)")
+    ax.axvline(0.0, color=P["slate"], ls="--", lw=1.2, label="Zero contrast")
+
     ax.errorbar(dz_v, yz, xerr=dz_e, fmt="s", color=P["navy"], ecolor=P["teal"], capsize=4, lw=1.8, ms=6.5)
     for i, (_, zd) in enumerate(z_items):
         ax.text(
             zd["diff"] + zd["se"] + 0.006, i,
-            f"{zd['diff']:+.3f} ($p={zd['p_one_sided_gt0']:.4f}$)",
+            f"{zd['diff']:+.3f} ± {zd['se']:.3f}",
             va="center", fontsize=8.3, color=P["navy"]
         )
     ax.set_yticks(yz)
     ax.set_yticklabels([it[0] for it in z_items], fontsize=8.5)
     ax.set_ylim(len(z_items) + 0.55, -0.55)
-    ax.set_xlim(-0.06, 0.275)
+    ax.set_xlim(min(-.06,min(np.array(dz_v)-dz_e)-.02),max(.28,max(np.array(dz_v)+dz_e)+.14))
     ax.set_xlabel(r"High-$|Z|$ ($>150$ pc) minus Midplane ($<100$ pc) $\Delta\tilde{v}_{\rm rms}$")
     ax.set_title(r"(c) 6-Channel Degrouped & 1:1 Caliper-Matched $|Z|$ Tests")
     ax.legend(loc="lower right", frameon=True, fontsize=8)
 
-    # (d) 9-Bin & 15-Bin Strictly Disjoint Delta-AIC Model Comparison (k=1 honest counting!)
+    # (d) 9-Bin & 15-Bin Strictly Disjoint Delta-chi2 Model Comparison (k=1 honest counting!)
     ax = axes[1, 1]
     style_axes(ax, grid_axis="x")
     m_order = [
         ("tep_3d_quadrature_oos", "Quadrature TEP ($u_{\\rm kin}+u_\\rho$, $k=1$)"),
         ("tep_3d_galactic_p50", "3D-Galactic TEP (DR3 $p=1/2$, $k=1$)"),
         ("tep_constant_u0_0p35", "Constant-$u_0$ TEP (no $|Z|$, $k=1$)"),
-        ("newton_triples_20pct", f"Newton + 20% Triples (5-stat $\\chi^2\\geq{min_evasion_cell['chi2_5stat_cov']:.1f}$)"),
+        ("newton_triples_20pct", "Newton + 20% filtered triples"),
+        ("mond_efe_simple", "MOND + EFE (Simple)"),
+        ("tep_3d_galactic_p67", "Density TEP (p = 2/3)"),
         ("mond_efe_rar", "MOND + EFE (McGaugh RAR, $k=0$)"),
         ("mond_efe_standard", "MOND + EFE (Standard $\\nu$, $k=0$)"),
         ("newton_thermal", "Newtonian Gravity (Thermal, $k=0$)"),
     ]
     ym = np.arange(len(m_order))
-    daic_9 = [models_15bin[k]["delta_aic_9bin"] for k, _ in m_order]
-    daic_15 = [models_15bin[k]["delta_aic_15bin"] for k, _ in m_order]
+    daic_9 = [models_15bin[k]["delta_chi2_9bin"] for k, _ in m_order]
+    daic_15 = [models_15bin[k]["delta_chi2_15bin"] for k, _ in m_order]
     h_bar = 0.34
     ax.barh(ym - h_bar / 2, daic_9, color=P["crimson"], height=h_bar, alpha=0.92, label=r"9-Bin Disjoint ($6\,g_N + 3\,\mathrm{Env}$)")
     ax.barh(ym + h_bar / 2, daic_15, color=P["blue"], height=h_bar, alpha=0.88, label=r"15-Bin 2D ($12\,g_N\times|Z| + 3\,\mathrm{Env}$)")
     for i, (mk, _) in enumerate(m_order):
         mv = models_15bin[mk]
-        xmax_i = max(mv["delta_aic_9bin"], mv["delta_aic_15bin"])
+        xmax_i = max(mv["delta_chi2_9bin"], mv["delta_chi2_15bin"])
         ax.text(
             xmax_i + 0.9, i,
-            f"9b:{mv['delta_aic_9bin']:+.1f} | 15b:{mv['delta_aic_15bin']:+.1f}",
+            f"9b:{mv['delta_chi2_9bin']:+.1f} | 15b:{mv['delta_chi2_15bin']:+.1f}",
             va="center", fontsize=7.9, color=P["navy"]
         )
     ax.set_yticks(ym)
     ax.set_yticklabels([lbl for _, lbl in m_order], fontsize=8.4)
     ax.invert_yaxis()
     ax.set_xlim(0, max(max(daic_9), max(daic_15)) * 1.42)
-    ax.set_xlabel(r"Strictly Disjoint $\Delta\mathrm{AIC}$ ($k=1$ for TEP, $k=0$ for MOND/Newton)")
-    ax.set_title(f"(d) Enlarged Disjoint Model Selection ($N={len(c6)+env_disj['n_disjoint_env_systems']:,}$)")
+    ax.set_xlabel(r"$\Delta\chi^2$ from grid minimum")
+    ax.set_title(f"(d) Disjoint model comparisons ($N={len(c6)+env_disj['n_disjoint_env_systems']:,}$)")
     ax.legend(loc="upper right", frameon=True, fontsize=7.8)
 
-    plt.tight_layout()
+    plt.tight_layout(pad=1.3, w_pad=2.2, h_pad=1.8)
     fig_out = PROJECT_ROOT / "results" / "figures" / "step_038_decisive_degrouping_2d_and_forensics.png"
-    fig.savefig(fig_out, dpi=300)
+    fig.savefig(fig_out, dpi=300, bbox_inches="tight", pad_inches=0.18)
     plt.close(fig)
     print_status(f"Saved Step 038 figure -> {fig_out}", "SUCCESS")
 
