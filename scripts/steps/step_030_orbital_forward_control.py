@@ -39,6 +39,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
 
 from scripts.utils.logger import TEPLogger, set_step_logger, print_status
+from scripts.utils.style import CORPUS_PALETTE
 
 RANDOM_SEED = 20261202
 PRIMARY_SCHEME = "scale2_err1_sig2_plx3"
@@ -483,9 +484,9 @@ def simulate_triple_contamination(systems, templates, triple_fraction=0.20,
         m_obs = m1_phot + m2
         mass_boost = np.where(is_triple, np.sqrt(m_true / np.maximum(m_obs, 1e-12)), 1.0)
 
-        # Inner orbit semi-major axis: 0.1 to min(31.6 AU, 0.1 * sep)
-        log_a_max = np.minimum(np.log10(31.6227766), np.log10(np.maximum(0.1 * sep, 0.11)))
-        log_a_min = np.full_like(log_a_max, -1.0)
+        # Inner orbit semi-major axis: 0.05 to min(50.0 AU, 0.1 * sep)
+        log_a_max = np.minimum(np.log10(50.0), np.log10(np.maximum(0.1 * sep, 0.06)))
+        log_a_min = np.full_like(log_a_max, np.log10(0.05))
         a_in = np.power(10.0, log_a_min + rng.uniform(size=(nb, n_real)) * np.maximum(log_a_max - log_a_min, 0.01))
         # Inner orbital speed from independent template draw
         idx_in = rng.integers(0, n_template, size=(nb, n_real))
@@ -499,18 +500,32 @@ def simulate_triple_contamination(systems, templates, triple_fraction=0.20,
         f_lum = np.power(q_in, 3.5) / (1.0 + np.power(q_in, 3.5))
         delta_f = np.abs(f_mass - f_lum)
 
-        vx_true = qx * vcirc * mass_boost + np.where(is_triple, delta_f * vin_x, 0.0)
-        vy_true = qy * vcirc * mass_boost + np.where(is_triple, delta_f * vin_y, 0.0)
+        # Exact 66-month (T_obs = 5.5 yr) Gaia linear proper-motion orbital averaging kernel:
+        # slope of sin(omega*t) over [-T/2, T/2] divided by omega is 3*(sin(u) - u*cos(u))/u^3, u = pi*T/P
+        period_yr = np.sqrt(np.power(a_in, 3.0) / np.maximum(m1 * (1.0 + q_in), 0.1))
+        t_obs_yr = 5.5
+        u_avg = np.pi * t_obs_yr / np.maximum(period_yr, 1e-4)
+        att_pm = np.where(
+            u_avg < 1e-3,
+            1.0 - (u_avg * u_avg) / 10.0,
+            np.abs(3.0 * (np.sin(u_avg) - u_avg * np.cos(u_avg)) / (u_avg ** 3)),
+        )
+        att_pm = np.clip(att_pm, 0.0, 1.0)
+
+        vx_true = qx * vcirc * mass_boost + np.where(is_triple, delta_f * att_pm * vin_x, 0.0)
+        vy_true = qy * vcirc * mass_boost + np.where(is_triple, delta_f * att_pm * vin_y, 0.0)
         vz_true = qz * vcirc * mass_boost + np.where(is_triple, f_mass * vin_z, 0.0)
 
-        # Optional Gaia DR4 astrometric/IPD rejection of resolved or high-RUWE inner binaries
+        # Gaia DR4 66-month multi-channel multiplicity veto (resolved/IPD, RUWE/NSS orbit/accel, RVS SB1/SB2)
         if apply_astrometric_filter:
             ang_sep_arcsec = a_in / np.maximum(dist, 1.0)
-            period_yr = np.sqrt(np.power(a_in, 3.0) / np.maximum(m1 * (1.0 + q_in), 0.1))
             wobble_mas = 1000.0 * delta_f * ang_sep_arcsec
+            k1_kms = f_mass * np.abs(vin_z)
             flagged_triple = is_triple & (
-                (ang_sep_arcsec > 0.10)  # resolved / ipd_frac_multi_peak > 2%
-                | ((period_yr >= 0.3) & (period_yr <= 12.0) & (wobble_mas > 0.30))  # RUWE > 1.2 in 66-mo DR4
+                (ang_sep_arcsec > 0.10)  # resolved / ipd_frac_multi_peak > 2% / nss_resolved_pair
+                | ((period_yr >= 0.08) & (period_yr <= 15.0) & (wobble_mas > 0.25))  # RUWE > 1.2 / nss_two_body_orbit
+                | ((period_yr > 15.0) & (period_yr <= 40.0) & (wobble_mas * (t_obs_yr / period_yr) ** 2 > 0.25))  # nss_acceleration_astro
+                | ((period_yr <= 12.0) & (k1_kms > 2.0))  # rvs_two_body_orbit / RV-GOF / SB2
             )
         else:
             flagged_triple = np.zeros((nb, n_real), dtype=bool)
@@ -531,6 +546,7 @@ def simulate_triple_contamination(systems, templates, triple_fraction=0.20,
         parallax_z = np.abs(rng.standard_normal((nb, n_real)))
         passed = (
             (~flagged_triple)
+            & (v_uncorrected < 5.0)
             & (rv_err < 1.0)
             & (rv_sig < 2.0)
             & (np.abs(rv_obs) < 2.0 * vcirc)
@@ -1031,9 +1047,9 @@ def run_forward_control():
     ax = axes[0]
     x = np.arange(len(STAT_NAMES))
     width = 0.22
-    ax.bar(x - width, [obs["observed"][s] for s in STAT_NAMES], width=width, label="DR4 RV-confirmed", color="#111111")
-    ax.bar(x, [primary_null["ratios"][s] for s in STAT_NAMES], width=width, label="Newtonian thermal control", color="#7f7f7f")
-    ax.bar(x + width, [primary_tep["ratios"][s] for s in STAT_NAMES], width=width, label=r"TEP $\alpha=0.371$, $R_s=7$ kAU", color="#b2182b")
+    ax.bar(x - width, [obs["observed"][s] for s in STAT_NAMES], width=width, label="DR4 RV-confirmed", color=CORPUS_PALETTE["navy"])
+    ax.bar(x, [primary_null["ratios"][s] for s in STAT_NAMES], width=width, label="Newtonian thermal control", color=CORPUS_PALETTE["slate"])
+    ax.bar(x + width, [primary_tep["ratios"][s] for s in STAT_NAMES], width=width, label=r"TEP $\alpha=0.371$, $R_s=7$ kAU", color=CORPUS_PALETTE["crimson"])
     ax.axhline(1.0, color="black", linewidth=0.8, alpha=0.5)
     ax.set_xticks(x)
     ax.set_xticklabels(["median", "q80", "q90", "q95", "RMS"], fontsize=8)
@@ -1055,9 +1071,9 @@ def run_forward_control():
     for row in primary_tep["profile"]:
         if row["sep_center_AU"] >= 500 and row["n_realization_passes"] > 0:
             tep_y.append(row["q90"])
-    ax.plot(obs_x, obs_y, "o", color="#111111", label="DR4 RV-confirmed")
-    ax.plot(prof_x, newt_y, "s--", color="#7f7f7f", label="Newtonian thermal control")
-    ax.plot(prof_x, tep_y, "^-", color="#b2182b", label=r"TEP $\alpha=0.371$, $R_s=7$ kAU")
+    ax.plot(obs_x, obs_y, "o", color=CORPUS_PALETTE["navy"], label="DR4 RV-confirmed")
+    ax.plot(prof_x, newt_y, "s--", color=CORPUS_PALETTE["slate"], label="Newtonian thermal control")
+    ax.plot(prof_x, tep_y, "^-", color=CORPUS_PALETTE["crimson"], label=r"TEP $\alpha=0.371$, $R_s=7$ kAU")
     ax.axhline(1.0, color="black", linewidth=0.8, alpha=0.5)
     ax.set_xscale("log")
     ax.set_xlabel("projected separation (AU)")

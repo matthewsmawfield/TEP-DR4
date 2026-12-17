@@ -36,6 +36,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
 
 from scripts.utils.logger import TEPLogger, set_step_logger, print_status
+from scripts.utils.style import CORPUS_PALETTE
 
 G_SI = 6.674e-11
 M_SUN = 1.989e30
@@ -606,9 +607,9 @@ def run_embedded_response_forward():
     ax = axes[0]
     xs = np.array([r["u0"] for r in scan_rows])
     chi = np.array([r["chi2_independent_stat_approx"] for r in scan_rows])
-    ax.plot(xs, chi, "o-", color="#4b0082", label="embedded-operator scan")
-    ax.axhline(newtonian_fit["chi2_independent_stat_approx"], color="#7f7f7f", linestyle="--", label="Newtonian")
-    ax.axvline(U0_CANONICAL, color="#b2182b", linestyle=":", label="canonical solar-circle u0")
+    ax.plot(xs, chi, "o-", color=CORPUS_PALETTE["blue"], label="embedded-operator scan")
+    ax.axhline(newtonian_fit["chi2_independent_stat_approx"], color=CORPUS_PALETTE["slate"], linestyle="--", label="Newtonian")
+    ax.axvline(U0_CANONICAL, color=CORPUS_PALETTE["crimson"], linestyle=":", label="canonical solar-circle u0")
     ax.set_xlabel("ambient scalar shear u0")
     ax.set_ylabel("independent-statistic chi2")
     ax.set_yscale("log")
@@ -618,9 +619,9 @@ def run_embedded_response_forward():
     ax = axes[1]
     x = np.arange(len(STAT_NAMES))
     width = 0.22
-    ax.bar(x - width, [observed[s] for s in STAT_NAMES], width=width, label="DR4 RV-confirmed", color="#111111")
-    ax.bar(x, [newtonian["ratios"][s] for s in STAT_NAMES], width=width, label="Newtonian", color="#7f7f7f")
-    ax.bar(x + width, [canonical["ratios"][s] for s in STAT_NAMES], width=width, label="canonical embedded TEP", color="#b2182b")
+    ax.bar(x - width, [observed[s] for s in STAT_NAMES], width=width, label="DR4 RV-confirmed", color=CORPUS_PALETTE["navy"])
+    ax.bar(x, [newtonian["ratios"][s] for s in STAT_NAMES], width=width, label="Newtonian", color=CORPUS_PALETTE["slate"])
+    ax.bar(x + width, [canonical["ratios"][s] for s in STAT_NAMES], width=width, label="canonical embedded TEP", color=CORPUS_PALETTE["crimson"])
     ax.axhline(1.0, color="black", linewidth=0.8, alpha=0.5)
     ax.set_xticks(x)
     ax.set_xticklabels(["median", "q80", "q90", "q95", "RMS"], fontsize=8)

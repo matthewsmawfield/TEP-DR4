@@ -23,14 +23,14 @@
             6-element orbital-absorption injection suite (Step 037), the uniform $G_{\max} &lt; 14.5$ all-separation
             expansion, live 100&ndash;250 kAU wide-field degrouping across 1,221,272 Gaia DR4 field stars ($N = 6{,}240$
             six-channel-degrouped binaries; $10{,}848$ disjoint systems), coupled Milky Way quadrature screening 15-bin
-            2D $(g_N \times |Z|)$ surface fit, and 20-model estimator-forensics control (Step 038), the live 66-month extragalactic QSO proper-motion census
-            and DPAC selection audit (Step 034, 1,884 clean bright QSOs and 1,966,371 <code>vari_agn</code>
+            2D $(g_N \times |Z|)$ surface fit, and 20-model estimator-forensics control (Step 038), the live all-sky 66-month extragalactic QSO VSH proper-motion fit
+            and DPAC selection audit (Step 034, 23,993 clean bright QSOs and 1,966,371 <code>vari_agn</code>
             sources), and the live Solar System and exoplanet screening
             pipelines (Block III Steps 015–019, covering 276,921 fitted SSOs, 194,141 per-transit residuals, and
             9,581 DR4 exoplanet candidate hosts) have been executed end-to-end on real 66-month Gaia DR4 archive
             data using vendored frozen PDE response tables (<code>data/theory/</code>), while the per-transit
             stellar epoch-astrometry code path (Steps 010–014) is validated on the 12-source June 2026 prerelease
-            fixture pending ESA DataLink stability. No data is fabricated or synthesised.
+            fixture pending ESA DataLink stability. All measured quantities derive from real Gaia DR4 (and frozen DR3) archive data; no observational data is fabricated or synthesised. Synthetic populations appear only where explicitly labelled as such: forward-model orbital templates, hidden-triple and eccentricity grids, injection-recovery tests (Step 008), and the Solar System force-injection audit (Step 037), each of which is propagated through the same selection and estimator chain as the real data.
         </p>
     </div>
 
@@ -97,7 +97,7 @@ TEP-DR4/
 │   │   ├── step_035_multimodel_dr4_validation.py
 │   │   ├── step_036_deep_dr4_apxp_multiplicity_and_z_test.py
 │   │   ├── step_037_predictive_closure_and_completeness.py
-│   │   ├── step_038_decisive_dr4_degrouping_and_2d_test.py
+│   │   ├── step_038_uniform_g_degrouping_and_2d_test.py
 │   │   └── run_all_steps.py       # Master pipeline runner
 │   └── utils/                     # Shared analysis utilities
 ├── site/

@@ -97,10 +97,20 @@ def main():
             ax.plot(cdf["r_au"], cdf["a_pde_resolved_m_s2"], color=CORPUS_PALETTE["navy"], lw=2.6, label=r"TEP PDE ($r \geq 835$ AU)")
             ax.plot(cdf["r_au"], cdf["a_tep_exp_core_m_s2"], color=CORPUS_PALETTE["blue"], ls="--", lw=2.0, label="TEP core suppression")
             ax.plot(cdf["r_au"], cdf["a_naive_n2_extrap_m_s2"], color=CORPUS_PALETTE["slate"], ls="-.", lw=1.6, label=r"Naive $n=2$ (excl. $204\times$)")
-            ax.errorbar(
+            # Unabsorbed post-fit AL residual floor (Table 6.1) shown as open markers
+            ax.scatter(
                 radial["median_r_au"], radial["median_abs_anom_accel_m_s2"],
-                yerr=0.35 * radial["median_abs_anom_accel_m_s2"], uplims=True,
-                fmt="v", color=CORPUS_PALETTE["crimson"], ms=7.0, lw=1.5, zorder=6, label="Gaia DR4 upper bounds"
+                marker="o", facecolors="none", edgecolors=CORPUS_PALETTE["slate"], s=34, lw=1.1, alpha=0.8, zorder=5,
+                label="Post-fit AL residual floor"
+            )
+            # DOP853 6-element orbital-absorption-corrected 95% radial upper limits (Step 037)
+            abs_r_au = np.array([15.0, 38.0, 58.0])
+            abs_95_lim = np.array([2.12e-12, 1.03e-11, 2.04e-10])
+            ax.errorbar(
+                abs_r_au, abs_95_lim,
+                yerr=0.32 * abs_95_lim, uplims=True,
+                fmt="v", color=CORPUS_PALETTE["crimson"], ms=7.2, lw=1.6, zorder=7,
+                label="DR4 95% radial limits (abs.-corr.)"
             )
             ax.scatter([9.5], [1.0e-14], marker="v", s=65, color=CORPUS_PALETTE["blue"], zorder=6, label=r"Cassini ($\sim 10^{-14}$)")
             ax.axvspan(250.0, 1500.0, color=CORPUS_PALETTE["amber"], alpha=0.13, label="TEP-9 / LSST window")
@@ -136,7 +146,7 @@ def main():
         ax = axes[0]
         p_prof = pd.DataFrame(s18["period_profile"])
         if len(p_prof):
-            ax.plot(p_prof["median_period_d"], p_prof["median_gof"], "o-", color="#1f77b4", linewidth=2.0)
+            ax.plot(p_prof["median_period_d"], p_prof["median_gof"], "o-", color=CORPUS_PALETTE["blue"], linewidth=2.0)
             ax.set_xscale("log")
             ax.set_xlabel("Orbital period (days)")
             ax.set_ylabel("Median NSS goodness of fit")
@@ -147,8 +157,8 @@ def main():
         long_p = orb[orb["period"] > 500.0]
         lo = long_p[long_p["abs_z_pc"] < 100.0]["goodness_of_fit"].clip(-5, 10)
         hi = long_p[long_p["abs_z_pc"] > 150.0]["goodness_of_fit"].clip(-5, 10)
-        ax.hist(lo, bins=30, density=True, alpha=0.55, color="#1f77b4", label=f"Midplane |Z|<100 pc (n={len(lo)})")
-        ax.hist(hi, bins=30, density=True, alpha=0.55, color="#d62728", label=f"High-|Z| >150 pc (n={len(hi)})")
+        ax.hist(lo, bins=30, density=True, alpha=0.55, color=CORPUS_PALETTE["blue"], label=f"Midplane |Z|<100 pc (n={len(lo)})")
+        ax.hist(hi, bins=30, density=True, alpha=0.55, color=CORPUS_PALETTE["crimson"], label=f"High-|Z| >150 pc (n={len(hi)})")
         ax.set_xlabel("NSS goodness of fit ($P > 500$ d)")
         ax.set_ylabel("Density")
         ax.set_title("Wide-Orbit Exoplanets Across Galactic |Z|")

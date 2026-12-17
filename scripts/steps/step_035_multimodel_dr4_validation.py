@@ -223,19 +223,53 @@ def mond_nu_and_dln(y, kind="rar"):
     raise ValueError(kind)
 
 
-def mond_efe_velocity_boost(g_n, g_ext, kind="rar", include_dilation=True):
-    """Angle-averaged AQUAL/QUMOND EFE velocity boost sqrt(gamma_eff)."""
+_G_N_EXT_CACHE = {}
+
+
+def invert_mond_newtonian_gext(g_obs_ext, kind="rar"):
+    """Invert physical Galactic external acceleration g_obs_ext = g_N_ext * nu(g_N_ext / a0)
+    to obtain the exact Newtonian baryonic external field g_N_ext required by QUMOND/AQUAL."""
+    if kind not in _G_N_EXT_CACHE:
+        y_grid = np.geomspace(0.01, 20.0, 4000)
+        nu_grid, _ = mond_nu_and_dln(y_grid, kind=kind)
+        _G_N_EXT_CACHE[kind] = (y_grid * nu_grid, y_grid)
+    yobs_grid, y_grid = _G_N_EXT_CACHE[kind]
+    g_obs_arr = np.asarray(g_obs_ext, dtype=float)
+    y_n = np.interp(g_obs_arr / A0_MOND, yobs_grid, y_grid)
+    return y_n * A0_MOND
+
+
+def mond_efe_velocity_boost(g_n, g_ext, kind="rar", include_dilation=True, g_ext_is_physical=True):
+    """Exact angle-averaged QUMOND EFE velocity boost sqrt(gamma_eff).
+
+    When g_ext_is_physical=True (default, matching McMillan 2017 observed Galactic
+    acceleration), g_ext is first inverted through g_N_ext * nu(g_N_ext/a0) = g_ext
+    so nu(y_N) is evaluated strictly on the Newtonian total field g_N_tot = sqrt(g_n^2 + g_N_ext^2).
+    """
     g_n = np.maximum(np.asarray(g_n, dtype=float), 1e-16)
-    g_ext = np.asarray(g_ext, dtype=float)
-    g_tot = np.sqrt(g_n * g_n + g_ext * g_ext)
+    g_ext_arr = invert_mond_newtonian_gext(g_ext, kind=kind) if g_ext_is_physical else np.asarray(g_ext, dtype=float)
+    g_tot = np.sqrt(g_n * g_n + g_ext_arr * g_ext_arr)
     y_eff = g_tot / A0_MOND
     nu, lhat = mond_nu_and_dln(y_eff, kind=kind)
     if include_dilation:
-        ext_frac = (g_ext * g_ext) / (g_tot * g_tot)
+        ext_frac = (g_ext_arr * g_ext_arr) / (g_tot * g_tot)
         gamma_eff = np.maximum(nu * (1.0 + (lhat / 3.0) * ext_frac), 1.0)
     else:
         gamma_eff = np.maximum(nu, 1.0)
     return np.sqrt(gamma_eff)
+
+
+def aqual_efe_velocity_boost(g_n, g_ext, kind="rar", g_ext_is_physical=True):
+    """Exact 3D solid-angle-averaged AQUAL EFE velocity boost sqrt(<a_r/a_N>)."""
+    g_n = np.maximum(np.asarray(g_n, dtype=float), 1e-16)
+    g_ext_arr = invert_mond_newtonian_gext(g_ext, kind=kind) if g_ext_is_physical else np.asarray(g_ext, dtype=float)
+    g_tot = np.sqrt(g_n * g_n + g_ext_arr * g_ext_arr)
+    nu, l_nu = mond_nu_and_dln(g_tot / A0_MOND, kind=kind)
+    l_mu = np.maximum(-l_nu / np.maximum(1.0 + l_nu, 1e-6), 0.0)
+    ext_frac = (g_ext_arr * g_ext_arr) / (g_tot * g_tot)
+    l_eff = l_mu * ext_frac
+    ang_fac = np.where(l_eff > 1e-6, np.arcsin(np.sqrt(l_eff / (1.0 + l_eff))) / np.sqrt(l_eff), 1.0 - l_eff / 3.0)
+    return np.sqrt(np.maximum(nu * ang_fac, 1.0))
 
 
 def build_orbital_templates(n_template, alpha_e=1.0, circular=False, seed=RANDOM_SEED):
@@ -350,28 +384,57 @@ def simulate_full_model(
         vy = boost * qy * carrier["vcirc"]
         vz = boost * qz * carrier["vcirc"]
 
+        flagged_trip = np.zeros(n, dtype=bool)
         if triple_frac > 0.0:
             is_trip = rng.random(n) < triple_frac
             n_t = int(np.sum(is_trip))
             if n_t > 0:
-                # Consistent Step 030/033 inner-binary population (a_in 0.05-50 AU, q 0.1-0.8)
-                a_in = 10.0 ** rng.uniform(-1.3, 1.7, n_t)
+                # Unified 66-month Gaia DR4 hierarchical-triple physics (identical to Step 030):
+                # photometric mass blending, exact 66-month linear PM averaging, primary RV reflex,
+                # and true denominator rejection of DR4-flagged multiples.
+                m1_t = np.maximum(carrier["m1"][is_trip], 0.08)
+                m2_t = np.maximum(carrier["m2"][is_trip], 0.08)
                 q_in = rng.uniform(0.1, 0.8, n_t)
-                m_host = carrier["m1"][is_trip]
-                v_orb_in = np.sqrt(G_SI * m_host * (1.0 + q_in) * M_SUN / (a_in * AU_M)) / 1000.0
-                f_ref = np.abs(q_in / (1.0 + q_in) - (q_in ** 3.5) / (1.0 + q_in ** 3.5))
-                v_ref = v_orb_in * f_ref
-                ct = rng.uniform(-1.0, 1.0, n_t)
-                st = np.sqrt(np.maximum(1.0 - ct * ct, 0.0))
-                ph = rng.uniform(0.0, 2.0 * np.pi, n_t)
-                # Face-on / longer-period companions escaping RUWE and 66-month acceleration veto:
-                # astrometric photocenter amplitude < 0.8 mas or period > 10 yr
-                a_phot_mas = (a_in * f_ref / np.maximum(carrier["dist"][is_trip], 10.0)) * 1000.0
-                p_yr = np.sqrt((a_in ** 3) / np.maximum(m_host * (1.0 + q_in), 0.2))
-                surv_astro = (a_phot_mas < 0.8) | (p_yr > 10.0)
-                vx[is_trip] += np.where(surv_astro, v_ref * st * np.cos(ph), 0.0)
-                vy[is_trip] += np.where(surv_astro, v_ref * st * np.sin(ph), 0.0)
-                vz[is_trip] += np.where(surv_astro, v_ref * ct, 0.0)
+                m1_phot = m1_t * np.power(1.0 + np.power(q_in, 3.5), 1.0 / 3.5)
+                mb = np.sqrt((m1_t * (1.0 + q_in) + m2_t) / np.maximum(m1_phot + m2_t, 1e-12))
+                vx[is_trip] *= mb
+                vy[is_trip] *= mb
+                vz[is_trip] *= mb
+
+                log_amax = np.minimum(np.log10(50.0), np.log10(np.maximum(0.1 * carrier["sep"][is_trip], 0.06)))
+                a_in = 10.0 ** (np.log10(0.05) + rng.random(n_t) * np.maximum(log_amax - np.log10(0.05), 0.01))
+                idx_in = rng.integers(0, n_tpl, n_t)
+                vc_in = np.sqrt(G_SI * m1_t * (1.0 + q_in) * M_SUN / (np.maximum(a_in, 1e-4) * AU_M)) / 1000.0
+                vin_x = templates["qx"][idx_in] * vc_in
+                vin_y = templates["qy"][idx_in] * vc_in
+                vin_z = templates["qz"][idx_in] * vc_in
+
+                f_mass = q_in / (1.0 + q_in)
+                f_lum = (q_in ** 3.5) / (1.0 + q_in ** 3.5)
+                delta_f = np.abs(f_mass - f_lum)
+                p_yr = np.sqrt((a_in ** 3) / np.maximum(m1_t * (1.0 + q_in), 0.1))
+                t_obs_yr = 5.5
+                u_avg = np.pi * t_obs_yr / np.maximum(p_yr, 1e-4)
+                att_pm = np.where(
+                    u_avg < 1e-3,
+                    1.0 - (u_avg * u_avg) / 10.0,
+                    np.abs(3.0 * (np.sin(u_avg) - u_avg * np.cos(u_avg)) / (u_avg ** 3)),
+                )
+                att_pm = np.clip(att_pm, 0.0, 1.0)
+
+                ang_sep = a_in / np.maximum(carrier["dist"][is_trip], 1.0)
+                wob_mas = 1000.0 * delta_f * ang_sep
+                k1_kms = f_mass * np.abs(vin_z)
+                flagged_t = (
+                    (ang_sep > 0.10)
+                    | ((p_yr >= 0.08) & (p_yr <= 15.0) & (wob_mas > 0.25))
+                    | ((p_yr > 15.0) & (p_yr <= 40.0) & (wob_mas * (t_obs_yr / p_yr) ** 2 > 0.25))
+                    | ((p_yr <= 12.0) & (k1_kms > 2.0))
+                )
+                flagged_trip[is_trip] = flagged_t
+                vx[is_trip] += delta_f * att_pm * vin_x
+                vy[is_trip] += delta_f * att_pm * vin_y
+                vz[is_trip] += f_mass * vin_z
 
         z1, z2, z3 = rng.standard_normal(n), rng.standard_normal(n), rng.standard_normal(n)
         vx_obs = vx + carrier["l11"] * z1
@@ -379,8 +442,8 @@ def simulate_full_model(
         vz_obs = vz + carrier["drv_err"] * z3
 
         vt_obs = np.hypot(vx_obs, vy_obs) / carrier["vcirc"]
-        keep5 = (np.abs(vz_obs) < 2.0 * carrier["vcirc"]) & (vt_obs < 5.0)
-        keep15 = (np.abs(vz_obs) < 2.0 * carrier["vcirc"]) & (vt_obs < 1.5)
+        keep5 = (~flagged_trip) & (np.abs(vz_obs) < 2.0 * carrier["vcirc"]) & (vt_obs < 5.0)
+        keep15 = (~flagged_trip) & (np.abs(vz_obs) < 2.0 * carrier["vcirc"]) & (vt_obs < 1.5)
         x2 = vt_obs * vt_obs - carrier["sig_vt"] * carrier["sig_vt"]
 
         pair_x2_sum += np.where(keep5, x2, 0.0)
@@ -1247,7 +1310,7 @@ def run_step_035():
     mond_z_p = equal_dist_z_test["outer_ge10k"]["mond_efe_rar_predicted_diff"]
     tep_z_p = equal_dist_z_test["outer_ge10k"]["tep_3d_p50_predicted_diff"]
     ax.scatter([0], [mond_z_p], marker="v", s=95, color=CORPUS_PALETTE["blue"], edgecolor="white", linewidth=0.6, zorder=12, label=f"MOND+EFE $|Z|$ prediction (${mond_z_p:+.3f}$)")
-    ax.scatter([0], [tep_z_p], marker="*", s=160, color="#fbbf24", edgecolor=CORPUS_PALETTE["navy"], linewidth=0.7, zorder=12, label=f"3D-Galactic TEP $|Z|$ prediction (${tep_z_p:+.3f}$)")
+    ax.scatter([0], [tep_z_p], marker="*", s=160, color=CORPUS_PALETTE["amber"], edgecolor=CORPUS_PALETTE["navy"], linewidth=0.7, zorder=12, label=f"3D-Galactic TEP $|Z|$ prediction (${tep_z_p:+.3f}$)")
     ax.axhline(0.0, color=CORPUS_PALETTE["navy"], lw=1.0)
     ax.axvline(0.5, color=CORPUS_PALETTE["slate"], ls="--", lw=1.0, alpha=0.65)
     ax.set_xticks(xpos)

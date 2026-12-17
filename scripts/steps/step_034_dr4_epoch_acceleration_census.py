@@ -144,8 +144,18 @@ def fit_qso_vector_spherical_harmonics(qso_df):
     g_expected = GALACTOCENTRIC_ABERRATION_UAS_YR * gc_unit
     g_resid = g_icrs - g_expected
     g_resid_mag = float(np.linalg.norm(g_resid))
-    g_resid_chi2 = float(g_resid @ np.linalg.inv(cov6[:3, :3]) @ g_resid)
+    g_cov3 = cov6[:3, :3]
+    g_resid_chi2 = float(g_resid @ np.linalg.inv(g_cov3) @ g_resid)
     g_resid_p = float(chi2_dist.sf(g_resid_chi2, 3))
+    rng_g = np.random.default_rng(42)
+    z_g = rng_g.standard_normal((250000, 3))
+    chol_g = np.linalg.cholesky(g_cov3)
+    draws_stat = g_resid[None, :] + z_g @ chol_g.T
+    g_resid_95cl_stat = float(np.percentile(np.linalg.norm(draws_stat, axis=1), 95.0))
+    # Empirical excess-variance + spatial-correlation inflation (sqrt(chi2_nu) x 1.25 sky-covariance factor)
+    infl_fac = float(np.sqrt(max(rchi2_6, 1.0)) * 1.25)
+    draws_infl = g_resid[None, :] + (infl_fac * z_g) @ chol_g.T
+    g_resid_95cl_sys = float(np.percentile(np.linalg.norm(draws_infl, axis=1), 95.0))
 
     # 16-parameter l=1 + l=2 VSH fit
     th16, err16, cov16, rchi2_16 = _gls(np.hstack([xa_l1, xa_l2]), np.hstack([xd_l1, xd_l2]))
@@ -168,6 +178,8 @@ def fit_qso_vector_spherical_harmonics(qso_df):
         "residual_non_aberration_dipole_mag_uas_yr": g_resid_mag,
         "residual_non_aberration_dipole_chi2_3dof": g_resid_chi2,
         "residual_non_aberration_dipole_p": g_resid_p,
+        "residual_non_aberration_dipole_95cl_stat_uas_yr": g_resid_95cl_stat,
+        "residual_non_aberration_dipole_95cl_with_sys_uas_yr": g_resid_95cl_sys,
         "frame_rotation_icrs_uas_yr": [float(x) for x in r_icrs],
         "frame_rotation_mag_uas_yr": r_mag,
         "frame_rotation_mag_err_uas_yr": r_mag_err,
@@ -275,6 +287,30 @@ def main():
     # Exact 2x2-covariance-weighted Vector Spherical Harmonic fit (l=1 glide + rotation, l=2 quadrupole)
     vsh = fit_qso_vector_spherical_harmonics(agn_clean)
 
+    # 12-HEALPix-base-pixel spatial jackknife (captures large-angle correlated sky systematics)
+    pix12 = (agn_clean["source_id"].astype(np.int64).to_numpy() >> 59)
+    uniq_p12 = sorted(np.unique(pix12))
+    if len(uniq_p12) >= 6:
+        g_jk = np.array([
+            fit_qso_vector_spherical_harmonics(agn_clean[pix12 != p_drop])["glide_dipole_icrs_uas_yr"]
+            for p_drop in uniq_p12
+        ])
+        k_jk = len(uniq_p12)
+        g_mean_jk = np.mean(g_jk, axis=0)
+        cov_jk = ((k_jk - 1.0) / k_jk) * ((g_jk - g_mean_jk).T @ (g_jk - g_mean_jk))
+        g_full = np.array(vsh["glide_dipole_icrs_uas_yr"])
+        g_exp = np.array(vsh["expected_galactocentric_aberration_icrs_uas_yr"])
+        g_res_jk = g_full - g_exp
+        g_mag_err_jk = float(np.sqrt(g_full @ cov_jk @ g_full) / max(np.linalg.norm(g_full), 1e-12))
+        chi2_jk = float(g_res_jk @ np.linalg.inv(cov_jk) @ g_res_jk)
+        vsh["healpix12_spatial_jackknife"] = {
+            "n_patches": int(k_jk),
+            "glide_dipole_mag_err_jk_uas_yr": g_mag_err_jk,
+            "inflation_vs_formal_gls": float(g_mag_err_jk / max(vsh["glide_dipole_mag_err_uas_yr"], 1e-12)),
+            "residual_non_aberration_chi2_3dof_jk": chi2_jk,
+            "residual_non_aberration_p_jk": float(chi2_dist.sf(chi2_jk, 3)),
+        }
+
     # Galactic latitude invariance checks
     abs_b = np.abs(agn_clean["b"].to_numpy(float))
     aen = agn_clean["astrometric_excess_noise"].to_numpy(float)
@@ -284,7 +320,7 @@ def main():
     rho_pm, p_pm = spearmanr(abs_b, pm_tot, nan_policy="omit")
 
     print_status(
-        f"Clean bright all-sky DR4 QSO VSH fit (N={len(agn_clean):,}, G<19.5, RUWE<1.2, |b|>15 deg): "
+        f"Clean bright all-sky DR4 QSO VSH fit (N={len(agn_clean):,}, G<19.0, RUWE<1.2, |b|>15 deg): "
         f"glide |g|={vsh['glide_dipole_mag_uas_yr']:.2f} +/- {vsh['glide_dipole_mag_err_uas_yr']:.2f} uas/yr "
         f"(toward l={vsh['glide_apex_galactic_deg']['l']:.1f}, b={vsh['glide_apex_galactic_deg']['b']:+.1f}); "
         f"non-aberration residual |g - g_GC|={vsh['residual_non_aberration_dipole_mag_uas_yr']:.2f} uas/yr "
@@ -321,7 +357,7 @@ def main():
         },
         "clean_bright_qso_census": {
             "n_qsos": int(len(agn_clean)),
-            "selection": "vari_agn x gaia_source, balanced 4-quadrant all-sky, G < 19.0, RUWE < 1.2, |b| > 15 deg, pm_chi2 < 25",
+            "selection": "vari_agn x gaia_source, 12-HEALPix equal-area all-sky, G < 19.0, RUWE < 1.2, |b| > 15 deg, pm_chi2 < 25",
             "median_g_mag": float(agn_clean["phot_g_mean_mag"].median()),
             "median_pm_total_mas_yr": float(np.nanmedian(pm_tot)),
             "median_pm_err_mas_yr": float(np.nanmedian(pm_err)),

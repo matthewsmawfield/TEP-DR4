@@ -1352,7 +1352,7 @@ def run_step_038():
         ("Uniform G<14.5 All-Sep (6-Ch)", degroup_boost_battery["strict_uniform_G14p5_all_sep_6ch_100kAU"]),
         ("Huber M-Estimator Core", core_estimators["huber_m_estimator"]),
         ("Interquartile Mean (25-75%)", core_estimators["interquartile_mean_25_75"]),
-        ("Bound Core ($\\tilde{v} < 1.25$)", degroup_boost_battery["bound_core_lt1p25_6ch_100kAU"]),
+        ("Low-$\\tilde{v}$ Core ($\\tilde{v} < 1.25$)", degroup_boost_battery["bound_core_lt1p25_6ch_100kAU"]),
     ]
     ya = np.arange(len(items_a))
     ra_v = [it[1]["ratio"] for it in items_a]
@@ -1375,30 +1375,36 @@ def run_step_038():
     ax.set_title("(a) 6-Channel 100–250 kAU Degrouping & Tail-Immune Core")
     ax.legend(loc="lower right", frameon=True, fontsize=8)
 
-    # (b) 2D (g_N x |Z|) 12-cell surface: Low-|Z| (<80 pc) vs High-|Z| (>=160 pc)
+    # (b) 2D (g_N x |Z|) 12-cell surface: all three |Z| strata (<80 pc, 80-160 pc, >=160 pc)
     ax = axes[0, 1]
     style_axes(ax, grid_axis="both")
     gn_lo_x = [meta_2d12[i]["gn_median"] for i in range(0, 4)]
+    gn_md_x = [meta_2d12[i]["gn_median"] for i in range(4, 8)]
     gn_hi_x = [meta_2d12[i]["gn_median"] for i in range(8, 12)]
     obs_lo_y = [meta_2d12[i]["obs_norm_ratio"] for i in range(0, 4)]
+    obs_md_y = [meta_2d12[i]["obs_norm_ratio"] for i in range(4, 8)]
     obs_hi_y = [meta_2d12[i]["obs_norm_ratio"] for i in range(8, 12)]
     err_lo_y = [meta_2d12[i]["err"] for i in range(0, 4)]
+    err_md_y = [meta_2d12[i]["err"] for i in range(4, 8)]
     err_hi_y = [meta_2d12[i]["err"] for i in range(8, 12)]
 
-    ax.errorbar(gn_lo_x, obs_lo_y, yerr=err_lo_y, fmt="o", color=P["blue"], capsize=3.5, lw=1.6, ms=6, label=r"DR4 Midplane ($|Z|<80$ pc)")
-    ax.errorbar(gn_hi_x, obs_hi_y, yerr=err_hi_y, fmt="s", color=P["crimson"], capsize=3.5, lw=1.6, ms=6, label=r"DR4 High-$|Z|$ ($\geq 160$ pc)")
+    ax.errorbar(gn_lo_x, obs_lo_y, yerr=err_lo_y, fmt="o", color=P["blue"], capsize=3.2, lw=1.5, ms=5.8, label=r"DR4 $|Z|<80$ pc ($n_{\rm ref}=1{,}735$)")
+    ax.errorbar(gn_md_x, obs_md_y, yerr=err_md_y, fmt="^", color=P["teal"], capsize=3.2, lw=1.5, ms=5.8, label=r"DR4 $80\leq|Z|<160$ pc ($n_{\rm ref}=881$)")
+    ax.errorbar(gn_hi_x, obs_hi_y, yerr=err_hi_y, fmt="s", color=P["crimson"], capsize=3.2, lw=1.5, ms=5.8, label=r"DR4 $|Z|\geq 160$ pc ($n_{\rm ref}=511$)")
     p_tep = pred_2d_by_model["tep_3d_quadrature_oos"]
     p_rar = pred_2d_by_model["mond_efe_rar"]
-    ax.plot(gn_lo_x, p_tep[0:4], "--", color=P["blue"], lw=1.7, label=r"Quadrature TEP ($|Z|<80$ pc, $k_{\rm oos}=0$)")
-    ax.plot(gn_hi_x, p_tep[8:12], "-", color=P["crimson"], lw=2.1, label=r"Quadrature TEP ($|Z|\geq 160$ pc, $k_{\rm oos}=0$)")
-    ax.plot(gn_hi_x, p_rar[8:12], ":", color=P["slate"], lw=2.0, label=r"MOND+EFE RAR ($|Z|\geq 160$ pc)")
+    ax.plot(gn_lo_x, p_tep[0:4], "--", color=P["blue"], lw=1.6, label=r"Quadrature TEP ($|Z|<80$ pc, $k_{\rm oos}=0$)")
+    ax.plot(gn_md_x, p_tep[4:8], "-.", color=P["teal"], lw=1.7, label=r"Quadrature TEP (80–160 pc, $k_{\rm oos}=0$)")
+    ax.plot(gn_hi_x, p_tep[8:12], "-", color=P["crimson"], lw=2.0, label=r"Quadrature TEP ($|Z|\geq 160$ pc, $k_{\rm oos}=0$)")
+    ax.plot(gn_hi_x, p_rar[8:12], ":", color=P["slate"], lw=1.9, label=r"MOND+EFE RAR ($|Z|\geq 160$ pc)")
     ax.axhline(1.0, color=P["slate"], ls="--", lw=1.0, alpha=0.6)
     ax.set_xscale("log")
     ax.invert_xaxis()
+    ax.set_ylim(0.92, 1.37)
     ax.set_xlabel(r"Internal Newtonian Acceleration $g_N = GM_{\rm FLAME}/s^2$ ($\mathrm{m\,s^{-2}}$)")
     ax.set_ylabel(r"Stratum-Normalized $\tilde{v}_{\rm rms} / \tilde{v}_{\rm rms}(g_N \geq 10^{-8.5})$")
-    ax.set_title(r"(b) Joint 2D $(g_N \times |Z|)$ Surface ($N=" + f"{len(c6):,}" + r"$ Degrouped)")
-    ax.legend(loc="upper left", frameon=True, fontsize=7.8)
+    ax.set_title(r"(b) Joint 12-Cell $(g_N \times |Z|)$ Surface ($N=" + f"{len(c6):,}" + r"$ Degrouped)")
+    ax.legend(loc="upper left", frameon=True, fontsize=7.0, ncol=2)
 
     # (c) Caliper-matched & equal-distance vertical |Z| contrasts (TEP vs MOND+EFE)
     ax = axes[1, 0]
@@ -1407,7 +1413,7 @@ def run_step_038():
         ("180–450 pc Outer ($\\geq 10$ kAU)\n6-Ch RVS-Spec ($n=74/83$)", z_discriminator["eqdist_180_450_outer10k_6ch_rvs_spec"]),
         ("200–450 pc Outer ($\\geq 10$ kAU)\n6-Ch RVS-Spec ($n=65/80$)", z_discriminator["eqdist_200_450_outer10k_6ch_rvs_spec"]),
         ("150–550 pc 1:1 Caliper\nAll-$\\tilde{v}$ Huber ($n=59/59$)", z_discriminator["caliper_1to1_outer10k_allvt_huber_rvs"]),
-        ("150–550 pc 1:1 Caliper\nBound Core ($n=65/65$)", z_discriminator["caliper_1to1_outer10k_boundcore_dust_immune"]),
+        ("150–550 pc 1:1 Caliper\nLow-$\\tilde{v}$ Core ($n=65/65$)", z_discriminator["caliper_1to1_outer10k_boundcore_dust_immune"]),
     ]
     yz = np.arange(len(z_items))
     dz_v = [it[1]["diff"] for it in z_items]

@@ -83,7 +83,7 @@ BLOCKS = {
         "step_035_multimodel_dr4_validation.py",
         "step_036_deep_dr4_apxp_multiplicity_and_z_test.py",
         "step_037_predictive_closure_and_completeness.py",
-        "step_038_decisive_dr4_degrouping_and_2d_test.py",
+        "step_038_uniform_g_degrouping_and_2d_test.py",
     ],
     "epoch": [
         "step_010_epoch_ingestion.py",

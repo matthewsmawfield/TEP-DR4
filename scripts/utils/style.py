@@ -1,18 +1,20 @@
 import matplotlib.pyplot as plt
 
 COLORS = {
-    'primary': '#1C2E4A',      # purple-deep
-    'primary_light': '#2C3E50', # purple-dark
-    'secondary': '#5D6D7E',    # purple-mid
-    'accent': '#84a3aa',       # purple-accent
-    'highlight': '#1A5276',    # magenta (used for links/highlights)
-    'text': '#17202A',         # text-dark
+    'primary': '#0E2235',      # deep cosmic navy
+    'primary_light': '#1C3E56', # midnight blue
+    'secondary': '#557082',    # blue grey
+    'accent': '#4E98A8',       # cosmic seafoam teal
+    'highlight': '#1B5272',    # steel blue
+    'text': '#0F172A',         # text-dark
     'background': '#FFFFFF',   # White
     'grid': '#EBEDEF',         # gray-light
-    'black': '#17202A',
-    'gray': '#566573',         # gray-purple
-    'teal': '#84a3aa',         # Mapped to accent
-    'blue': '#1A5276',         # Mapped to highlight
+    'black': '#0F172A',
+    'gray': '#647888',         # cool cosmic slate
+    'teal': '#227082',         # cosmic oceanic teal
+    'blue': '#1B5272',         # steel blue
+    'gold': '#C0881A',         # celestial gold
+    'amber': '#DDAE32',        # luminous solar gold
 }
 
 FIG_SIZE = {
@@ -87,23 +89,23 @@ def set_pub_style(scale=1.0, dpi=300, transparent=False):
     })
     
     import matplotlib as mpl
-    # Set color cycle to blues/slate
+    # Set color cycle to blues/slate/gold
     mpl.rcParams['axes.prop_cycle'] = mpl.cycler(color=[
-        '#2563eb', '#64748b', '#60a5fa', '#1e3a8a', '#b43b4e'
+        '#1B5272', '#C0881A', '#227082', '#647888', '#DDAE32'
     ])
 
 
 CORPUS_PALETTE = {
-    'navy': '#162638',         # Deep cosmic midnight (data / primary anchor)
-    'blue': '#1E4D6B',         # Deep steel blue (MOND RAR / secondary)
-    'sky': '#7FA4B0',          # Muted seafoam-teal (header ribbon, MOND Std)
-    'slate': '#6B7A86',        # Cool cosmic slate (Newtonian null)
-    'crimson': '#B8862D',      # Rich champagne bronze-gold (TEP primary, matches header ribbon)
-    'crimson_dark': '#8C6219', # Deep antique bronze (TEP secondary)
-    'amber': '#D1A44B',        # Luminous champagne gold (highlights / discovery window)
-    'teal': '#3B7A8C',         # Cosmic teal (conservation / geometry / outer)
-    'indigo': '#2B4C65',       # Midnight teal-blue (fixed-theta / controls)
-    'taupe': '#8C856E',        # Warm olive-taupe (#76765F in header)
+    'navy': '#0E2235',         # Deep cosmic midnight (data / primary anchor)
+    'blue': '#1B5272',         # Deep steel / peacock blue (MOND RAR / secondary)
+    'sky': '#4E98A8',          # Radiant seafoam cyan-teal (header ribbon edge, MOND Std)
+    'slate': '#647888',        # Cool cosmic slate (Newtonian null)
+    'crimson': '#C0881A',      # Rich celestial gold (TEP primary, matches radiant header ribbon)
+    'crimson_dark': '#8A5C0A', # Deep antique bronze (TEP secondary)
+    'amber': '#DDAE32',        # Luminous solar gold (highlights / discovery window)
+    'teal': '#227082',         # Cosmic oceanic teal (conservation / geometry / outer)
+    'indigo': '#1C4258',       # Midnight teal-blue (fixed-theta / controls)
+    'taupe': '#7A8E9C',        # Celestial silver-slate (replaces old olive-taupe)
     'grid': '#CBD5E1',
 }
 

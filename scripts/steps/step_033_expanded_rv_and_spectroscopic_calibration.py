@@ -42,6 +42,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
 
 from scripts.utils.logger import TEPLogger, set_step_logger, print_status
+from scripts.utils.style import CORPUS_PALETTE
 
 TAP_SYNC = "https://gea.esac.esa.int/tap-server/tap/sync"
 RANDOM_SEED = 20261202
@@ -297,7 +298,8 @@ def build_kinematics(pairs, ridge_poly, beta_mlr, mam_interp):
     # Angular separation & projected separation in AU
     ra1, dec1 = np.deg2rad(df["ra1"].to_numpy(float)), np.deg2rad(df["dec1"].to_numpy(float))
     ra2, dec2 = np.deg2rad(df["ra2"].to_numpy(float)), np.deg2rad(df["dec2"].to_numpy(float))
-    dra = (ra2 - ra1) * np.cos(0.5 * (dec1 + dec2))
+    dra_raw = (ra2 - ra1 + np.pi) % (2.0 * np.pi) - np.pi
+    dra = dra_raw * np.cos(0.5 * (dec1 + dec2))
     ddec = dec2 - dec1
     ang_arcsec = np.rad2deg(np.sqrt(dra * dra + ddec * ddec)) * 3600.0
     sep_au = ang_arcsec * dist_pc
@@ -630,10 +632,10 @@ def main():
     obs_y = [obs_r[s] for s in STAT_NAMES]
     obs_lo = [obs_r[s] - ratio_boot["bootstrap"][s]["ci95"][0] for s in STAT_NAMES]
     obs_hi = [ratio_boot["bootstrap"][s]["ci95"][1] - obs_r[s] for s in STAT_NAMES]
-    ax.bar(x - w, obs_y, width=w, color="#111111", label=f"DR4 Expanded RV (n_in={ratio_boot['n_inner']}, n_out={ratio_boot['n_outer']})")
+    ax.bar(x - w, obs_y, width=w, color=CORPUS_PALETTE["navy"], label=f"DR4 Expanded RV (n_in={ratio_boot['n_inner']}, n_out={ratio_boot['n_outer']})")
     ax.errorbar(x - w, obs_y, yerr=[obs_lo, obs_hi], fmt="none", ecolor="#555555", capsize=3)
-    ax.bar(x, [sim_newt["ratios"][s] for s in STAT_NAMES], width=w, color="#7f7f7f", label=f"Newtonian (chi2_cov={fit_newt['chi2_covariance_5dof']:.1f})")
-    ax.bar(x + w, [sim_tep["ratios"][s] for s in STAT_NAMES], width=w, color="#b2182b", label=f"Canonical TEP u0=0.1629 (chi2_cov={fit_tep['chi2_covariance_5dof']:.1f})")
+    ax.bar(x, [sim_newt["ratios"][s] for s in STAT_NAMES], width=w, color=CORPUS_PALETTE["slate"], label=f"Newtonian (chi2_cov={fit_newt['chi2_covariance_5dof']:.1f})")
+    ax.bar(x + w, [sim_tep["ratios"][s] for s in STAT_NAMES], width=w, color=CORPUS_PALETTE["crimson"], label=f"Canonical TEP u0=0.1629 (chi2_cov={fit_tep['chi2_covariance_5dof']:.1f})")
     ax.axhline(1.0, color="black", linestyle="--", linewidth=0.8, alpha=0.6)
     ax.set_xticks(x)
     ax.set_xticklabels(["median", "q80", "q90", "q95", "RMS"])
@@ -644,8 +646,8 @@ def main():
 
     ax = axes[1]
     u0s = [r["u0"] for r in u0_scan]
-    ax.plot(u0s, [r["chi2_cov"] for r in u0_scan], "o-", color="#b2182b", linewidth=2.0, label="Exact 5x5 covariance chi2 (5 dof)")
-    ax.plot(u0s, [r["chi2_ind"] for r in u0_scan], "s--", color="#1f77b4", linewidth=1.5, label="Independent-stat chi2")
+    ax.plot(u0s, [r["chi2_cov"] for r in u0_scan], "o-", color=CORPUS_PALETTE["crimson"], linewidth=2.0, label="Exact 5x5 covariance chi2 (5 dof)")
+    ax.plot(u0s, [r["chi2_ind"] for r in u0_scan], "s--", color=CORPUS_PALETTE["blue"], linewidth=1.5, label="Independent-stat chi2")
     ax.axvline(0.1629, color="black", linestyle=":", linewidth=1.2, label="Canonical Solar-circle u0=0.1629")
     ax.set_xlabel("Ambient scalar shear $u_0$")
     ax.set_ylabel(r"$\chi^2$ against expanded DR4 RV ratios")

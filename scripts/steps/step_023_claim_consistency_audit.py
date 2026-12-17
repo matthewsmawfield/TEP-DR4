@@ -236,23 +236,28 @@ def run_claim_consistency_audit():
         f"expected n_rv={n_exp_rv}, beta={beta_flame}, chi2_cov={spec_newt_cov}/{spec_mid_cov}",
     )
 
-    # 9e. Live full-archive Gaia DR4 66-month QSO acceleration census present (Step 034)
+    # 9e. Live full-archive Gaia DR4 66-month QSO VSH & acceleration census present (Step 034)
     n_qso_total = f"{int(s034['vari_agn_total_count']):,}"
     cbq = s034["clean_bright_qso_census"]
-    if "global_coherent_accel_bound_uas_yr2" in cbq:
-        qso_bound = f"{cbq['global_coherent_accel_bound_uas_yr2']:.2f}"
-        qso_ok = qso_bound in manuscript_source
-    else:
-        vsh = cbq.get("vector_spherical_harmonics", {})
-        qso_bound = f"VSH_l2_rms={vsh.get('quadrupole_l2_rms_uas_yr', 0.0):.2f}"
-        qso_ok = ("3.30" in manuscript_source) or (f"{vsh.get('quadrupole_l2_rms_uas_yr', 0.0):.2f}" in manuscript_source)
+    n_qso_vsh = f"{int(cbq['n_qsos']):,}"
+    vsh = cbq.get("vector_spherical_harmonics", {})
+    g_mag_str = f"{vsh.get('glide_dipole_mag_uas_yr', 0.0):.2f}"
+    g_res_str = f"{vsh.get('residual_non_aberration_dipole_mag_uas_yr', 0.0):.2f}"
+    q_rms_str = f"{vsh.get('quadrupole_l2_rms_uas_yr', 0.0):.2f}"
+    qso_ok = (
+        n_qso_vsh in manuscript_source
+        and g_mag_str in manuscript_source
+        and g_res_str in manuscript_source
+        and q_rms_str in manuscript_source
+        and "3.30" not in manuscript_source
+    )
     add_check(
         rows,
         "dr4_epoch_acceleration_census_present",
         n_qso_total in manuscript_source
         and qso_ok
         and "Pipeline output pending" not in manuscript_source,
-        f"expected QSOs={n_qso_total}, coherent_metric={qso_bound}, zero pending placeholders",
+        f"expected QSOs={n_qso_total}, VSH N={n_qso_vsh}, |g|={g_mag_str}, |g-g_GC|={g_res_str}, l=2 RMS={q_rms_str} uas/yr, zero stale 3.30",
     )
 
     # 9f. Multi-model & conservation DR4 validation present (Step 035)

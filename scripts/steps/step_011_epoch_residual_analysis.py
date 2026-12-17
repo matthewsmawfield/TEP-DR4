@@ -17,11 +17,11 @@ Measurement model:
   displacement onto the scan direction. For each transit, the scan position angle
   differs, so the AL measurement is:
 
-    centroid_pos_al = (dra * cos(psi) * cos(dec0))
-                    + (ddec * sin(psi))
+    centroid_pos_al = (dra * sin(psi) * cos(dec0))
+                    + (ddec * cos(psi))
                     + parallax * parallax_factor_al
-                    + pmra * dt * cos(psi) * cos(dec0)
-                    + pmdec * dt * sin(psi)
+                    + pmra * dt * sin(psi) * cos(dec0)
+                    + pmdec * dt * cos(psi)
 
   where psi = scan_pos_angle, dt = (obs_time - t_ref) in years, and
   dra/ddec are offsets from the reference position (ra0, dec0).
