@@ -88,7 +88,8 @@ def export_errors(root, d, c, soup, markdown):
     def html_text(doc):
         return " ".join(p.get_text(" ",strip=True) for p in doc.select(".abstract p") if "Keywords:" not in p.get_text())
     errors = []
-    texts = {"HTML":html_text(soup),"zenodo.txt":(root/"zenodo.txt").read_text(),
+    zt_text = (root/"zenodo.txt").read_text()
+    texts = {"HTML":html_text(soup),"zenodo.txt":zt_text.split("First published:")[0] if "First published:" in zt_text else zt_text,
              "README.md":(root/"README.md").read_text().split("## Abstract")[-1].split("## Scope")[0]}
     for file in ("CITATION.cff","site/CITATION.cff"):
         texts[file]=(root/file).read_text().split("abstract: >-")[-1].split("\ntitle:")[0]
