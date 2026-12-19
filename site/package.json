@@ -1,7 +1,7 @@
 {
   "name": "tep-dr4-site",
   "version": "0.1.0",
-  "description": "Temporal Equivalence Principle: Gaia DR4 Epoch Astrometry and the Wide-Field Screening Transition",
+  "description": "Temporal Equivalence Principle: Gaia DR4 Wide-Binary Screening, Environmental Modulation, and Cross-Scale Astrometric Tests",
   "main": "index.html",
   "scripts": {
     "dev": "node dev-server.js",

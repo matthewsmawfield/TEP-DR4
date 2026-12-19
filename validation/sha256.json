@@ -1,4 +1,5 @@
 {
+  "dr4_benchmark_6228.csv": "561d04011d9276d1d3f69fcaa4ff83bff116efcdf44e8dfb16d21add90a2a95a",
   "step_016_solar_system_screening_summary.json": "52e9ef83dd84c2092a68229afc75ed7fb1e7930892fab019a97af2ab7414551b",
   "step_018_exoplanet_timing_summary.json": "2e6e3778ec1071096171e9c7b35ca28ecb6d64e2923815f9a6f02c4d7782463a",
   "step_034_dr4_epoch_acceleration_census.json": "b84f846a6a9d609c3cc3e51f5dd42e4ee2b1a061a312567b3e20d492b98e206e",
@@ -9,5 +10,7 @@
   "step_038_decisive_tep_validation_summary.json": "6e920d93e68bbcdf4fc1b2121ef9d90aca39816793b3ffe6901753cbb1e58e65",
   "step_038_endpoints.csv": "0cc1bbb95c445fb13348c84d158d625ee5550053df22caf83354ad173b6b15ad",
   "step_039_forensic_audit_summary.json": "7ee4388f92bcf7980218fc6c4d63b8aa747134b9ede98d5def15e70be96b0580",
-  "step_040_framework_controls.json": "a8ace97075160c7eaff677e8d2813f4f8104ce67b3848742118ab031930d5409"
+  "step_040_framework_controls.json": "a8ace97075160c7eaff677e8d2813f4f8104ce67b3848742118ab031930d5409",
+  "step_041_closure_and_orbital_audit.json": "19989e41d19bc2410bdf2dd7769634c46fb88f6389f6ae7ea0543733f47aa366",
+  "step_042_adversary_closure.json": "c14aa26aaaaf89d4e356d467e18c2b01f9449e81464f5453f67cb87b83714acf"
 }

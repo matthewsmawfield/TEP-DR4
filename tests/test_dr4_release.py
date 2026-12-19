@@ -5,7 +5,7 @@ import unittest
 import numpy as np
 import pandas as pd
 
-from scripts.verify_release import ROOT, verify_summary
+from scripts.verify_release import ROOT, verify_adversary_and_closure, verify_summary
 from scripts.utils.epoch_fit import weighted_fit
 
 
@@ -14,7 +14,10 @@ class ReleaseTests(unittest.TestCase):
     def setUpClass(cls):
         d = ROOT / "validation"
         cls.data = json.loads(next(d.glob("step_038*json")).read_text())
+        cls.d41 = json.loads(next(d.glob("step_041*json")).read_text())
+        cls.d42 = json.loads(next(d.glob("step_042*json")).read_text())
         cls.pairs = pd.read_csv(d/"step_038_endpoints.csv")
+        cls.bench = pd.read_csv(d/"dr4_benchmark_6228.csv")
 
     def test_score_changes_in_either_direction(self):
         for delta in (-1.,1.):
@@ -64,6 +67,16 @@ class ReleaseTests(unittest.TestCase):
         self.assertLess(abs(residual[:-1]).max(), 1e-12)
         with self.assertRaises(np.linalg.LinAlgError):
             weighted_fit(np.ones_like(a), y, np.ones(10))
+
+    def test_corrupt_benchmark_or_compton_closure(self):
+        bench_bad = self.bench.copy()
+        bench_bad.loc[0, "dr3_source_id1"] = bench_bad.loc[1, "dr3_source_id1"]
+        with self.assertRaisesRegex(ValueError, "benchmark source identifier"):
+            verify_adversary_and_closure(self.data, self.d41, self.d42, self.pairs, bench_bad)
+        d42_bad = copy.deepcopy(self.d42)
+        d42_bad["paper0_thin_disk_audit"]["compton_benchmarks_by_z_pc"]["47"]["lambda_C_kinetic_ref_au"] *= 1.05
+        with self.assertRaises(AssertionError):
+            verify_adversary_and_closure(self.data, self.d41, d42_bad, self.pairs, self.bench)
 
 
 if __name__ == "__main__":

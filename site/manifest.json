@@ -2,10 +2,10 @@
   "title": "Temporal Equivalence Principle: Gaia DR4 Wide-Binary Screening, Environmental Modulation, and Cross-Scale Astrometric Tests",
   "short_title": "TEP-DR4: Weak-Field Screening in Gaia DR4",
   "author": "Matthew Lukin Smawfield",
-  "version": "v0.1 (Delphi)",
+  "version": "v0.2 (Delphi)",
   "first_published": "17 December 2026",
-  "date": "17 December 2026",
-  "doi": "10.5281/zenodo.25323198",
+  "date": "19 December 2026",
+  "doi": "10.5281/zenodo.25323197",
   "sections": [
     {
       "id": "abstract",
@@ -21,7 +21,7 @@
     },
     {
       "id": "theory",
-      "title": "2. Theoretical Framework",
+      "title": "2. Theoretical Framework: Temporal Shear Recovery",
       "file": "2_theory.html",
       "order": 3
     },
@@ -39,13 +39,13 @@
     },
     {
       "id": "epoch",
-      "title": "5. Epoch Astrometry: Temporal Shear Signatures",
+      "title": "5. Epoch Astrometry and Quasar Proper Motions",
       "file": "5_epoch_astrometry.html",
       "order": 6
     },
     {
       "id": "solarsystem",
-      "title": "6. Solar-System and Exoplanet Channels",
+      "title": "6. Solar System and Exoplanet Channels",
       "file": "6_solar_system.html",
       "order": 7
     },

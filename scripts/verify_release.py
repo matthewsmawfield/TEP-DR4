@@ -117,6 +117,97 @@ def verify_framework(d,control):
     print("Solar closure, disk law, companion controls and independent height contrasts verified.")
 
 
+def verify_adversary_and_closure(d38, d41, d42, pairs, benchmark):
+    jensen = d41["jensen_domain_verification"]
+    require(
+        jensen["all_x_ge_0p5_strictly_decreasing"]
+        and jensen["outer_x_ge_1p5_u_ge_0p15_strictly_convex"]
+        and jensen["plateau_x_ge_5_all_u_strictly_convex"],
+        "Jensen convexity domain failure",
+    )
+    hemi = d41["hemisphere_u_rho_uncertainty"]
+    np.testing.assert_allclose(
+        hemi["north"]["u_best"] - hemi["south"]["u_best"],
+        hemi["north_minus_south"],
+        atol=5e-4,
+    )
+    require(abs(hemi["north_minus_south_z"]) < 1.5, "hemisphere inconsistency")
+    bridge = d41["dr3_dr4_paired_bridge"]
+    require(bridge["paired_overlap_n"] == 6173, "unexpected DR3-DR4 overlap count")
+    np.testing.assert_allclose(
+        bridge["dr4_uniform_full_rms"],
+        d38["degroup_boost_battery"]["veto_6ch_degrouped_100kAU"]["ratio"],
+        rtol=1e-10,
+    )
+
+    sub = pairs[~(pairs.flag_any_5ch_mult | pairs.has_neighbor_100kAU)].reset_index(drop=True)
+    require(len(benchmark) == len(sub) == d42["sample_n_uniform"] == 6228, "benchmark row count mismatch")
+    require(
+        (benchmark.dr3_source_id1.to_numpy() == sub.dr3_source_id1.to_numpy()).all()
+        and (benchmark.dr3_source_id2.to_numpy() == sub.dr3_source_id2.to_numpy()).all()
+        and benchmark[["dr3_source_id1", "dr3_source_id2"]].stack().is_unique,
+        "benchmark source identifier mismatch",
+    )
+    xb = benchmark.vt_any**2 - benchmark.sig_any**2
+    rb_full = np.sqrt(xb[benchmark.sep_AU >= 10000].mean() / xb[benchmark.sep_AU < 1000].mean())
+    cb = benchmark[benchmark.vt_any < 1.5]
+    xcb = cb.vt_any**2 - cb.sig_any**2
+    rb_core = np.sqrt(xcb[cb.sep_AU >= 10000].mean() / xcb[cb.sep_AU < 1000].mean())
+    np.testing.assert_allclose(rb_full, d38["degroup_boost_battery"]["veto_6ch_degrouped_100kAU"]["ratio"], rtol=1e-10)
+    np.testing.assert_allclose(rb_core, d38["endpoint_tests"]["1.5"]["ratio"], rtol=1e-10)
+
+    # Independent closed-form check of Paper 0 kinetic-sector Compton range (Step 53, lambda_ref)
+    m_pl = 2.435e18
+    hbar_c = 0.1973269804e-15
+    kg_gev = 5.60958885e26
+    g_cm3_gev4 = 1000.0 * kg_gev * (hbar_c ** 3)
+    lam_ref = 7.526e-71
+    lam_cas = lam_ref * 1.0e5
+    pc_m = 3.085677581491367e16
+    au_m = 1.496e11
+    m_sun = 1.989e30
+    msun_pc3_gcm3 = m_sun * 1e3 / ((pc_m * 100.0) ** 3)
+    def rho_disk(z):
+        zk = np.abs(z) / 1000.0
+        return 0.040 * np.exp(-zk / 0.300) + 0.005 * np.exp(-zk / 0.900) + 0.050 * np.exp(-zk / 0.150)
+    p0 = d42["paper0_thin_disk_audit"]
+    for z_key, row in p0["compton_benchmarks_by_z_pc"].items():
+        zv = float(z_key)
+        rho_gev4 = rho_disk(zv) * msun_pc3_gcm3 * g_cm3_gev4
+        lam_c_ref = (hbar_c / (np.sqrt(3.0) * (lam_ref ** (1.0 / 6.0)) * (m_pl ** (-1.0 / 3.0)) * (rho_gev4 ** (1.0 / 3.0)))) / au_m
+        lam_c_cas = (hbar_c / (np.sqrt(3.0) * (lam_cas ** (1.0 / 6.0)) * (m_pl ** (-1.0 / 3.0)) * (rho_gev4 ** (1.0 / 3.0)))) / au_m
+        np.testing.assert_allclose(row["lambda_C_kinetic_ref_au"], lam_c_ref, rtol=1e-6)
+        np.testing.assert_allclose(row["lambda_C_cassini_control_au"], lam_c_cas, rtol=1e-6)
+    require(p0["lambda_C_ref_kin_47pc_au"] > 30000.0, "kinetic-sector Compton range check failed")
+
+    for row in [*d42["soar_blindspot_full_0p05_200au"], *d42["soar_blindspot_adversary_20_100au"]]:
+        require(abs(row["core_lt1p5_ratio"] - 1.0) < 0.025 and row["distance5"] > 40.0, "SOAR blindspot core check failed")
+    mf = d42["mass_free_matched_kepler"]
+    require(mf["n_matched_pairs"] >= 350 and mf["rms_ci95"][0] > 1.0 and mf["core_lt1p5"]["rms_ci95"][0] > 1.0, "mass-free Kepler check failed")
+    for name, mrow in d42["full_15bin_vector_models"].items():
+        np.testing.assert_allclose(mrow["chi2_9bin_total"], mrow["chi2_6bin_gn"] + mrow["chi2_3bin_env"], rtol=1e-10)
+        np.testing.assert_allclose(mrow["chi2_15bin_total"], mrow["chi2_12bin_surface"] + mrow["chi2_3bin_env"], rtol=1e-10)
+    for name, mrow in d42["finite_compton_range_audit"].items():
+        np.testing.assert_allclose(mrow["chi2_9bin_total"], mrow["chi2_6bin_gn"] + mrow["chi2_3bin_env"], rtol=1e-10)
+        np.testing.assert_allclose(mrow["chi2_15bin_total"], mrow["chi2_12bin_surface"] + mrow["chi2_3bin_env"], rtol=1e-10)
+    mfs = d42["mass_free_selection_kepler"]
+    require(mfs["n_matched_pairs"] >= 400 and mfs["rms_ci95"][0] > 1.0, "mass-free selection Kepler check failed")
+    # Reconstruct full 54-model enumeration inside the descriptive two-axis region (chi2_15 < 25.0, chi2_5 < 12.83)
+    n_models = len(d38["joint_15bin_and_9bin_models"]) + len(d42["full_15bin_vector_models"]) + len(d42["finite_compton_range_audit"])
+    require(n_models == 54, f"expected 54 evaluated models, got {n_models}")
+    qual = []
+    for k, v in d38["joint_15bin_and_9bin_models"].items():
+        if v.get("chi2_15bin_2d_total", 1e9) < 25.0 and v.get("distance5", 1e9) < 12.83:
+            qual.append(k)
+    for k, v in {**d42["full_15bin_vector_models"], **d42["finite_compton_range_audit"]}.items():
+        if v["chi2_15bin_total"] < 25.0 and v["distance5"] < 12.83:
+            qual.append(k)
+    stored_qual = [r["key"] for r in d42["two_axis_qualifying_models"]]
+    require(qual == stored_qual and len(qual) == 11, f"54-model qualifying set mismatch: {qual}")
+    require(all(any(t in k for t in ("tep", "quadrature", "vec3d", "gh_lognormal")) for k in qual), "non-TEP model in qualifying set")
+    print("Systematic controls, 54-model enumeration (11/11 TEP qualifying), 6,228-pair benchmark CSV, and finite-range audit verified.")
+
+
 def main():
     folder = ROOT / "validation"
     theory = ROOT / "data/theory"
@@ -129,6 +220,11 @@ def main():
     def load(n):
         return json.loads(next(folder.glob(f"step_{n:03}*.json")).read_text())
     verify_framework(load(38), load(40))
+    verify_adversary_and_closure(
+        load(38), load(41), load(42),
+        pd.read_csv(folder/"step_038_endpoints.csv"),
+        pd.read_csv(folder/"dr4_benchmark_6228.csv"),
+    )
     if "--exports" in sys.argv:
         from bs4 import BeautifulSoup
         from scripts.utils.release_claims import export_errors, abstract, normalized
@@ -146,7 +242,8 @@ def main():
         text = subprocess.check_output(["pdftotext","-layout",str(pdf),"-"],text=True)
         body = normalized(text.split("Abstract",1)[1].split("Keywords:",1)[0])
         require(body==normalized(" ".join(abstract(load(38),load(37)))),"Stale PDF abstract")
-        require(all("Table "+t+"." in text for t in ("4.10c","4.11","4.12","4.13","4.14","4.15")),"Missing PDF tables")
+        require(all("Table "+t+"." in text for t in ("4.10c","4.11","4.12","4.13","4.14","4.15","4.16","4.17")),"Missing PDF tables")
+        require("Figure 6." in text, "Missing Figure 6 in PDF")
         print("PDF copies, abstract, metadata and model tables verified.")
     verify_summary(load(38), pd.read_csv(folder/"step_038_endpoints.csv"))
     members = pd.read_csv(folder/"step_037_membership.csv")

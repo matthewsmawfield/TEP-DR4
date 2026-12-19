@@ -24,6 +24,9 @@ python3 scripts/steps/run_all_steps.py --block epoch
 python3 scripts/steps/run_all_steps.py --block solarsystem
 python3 scripts/steps/run_all_steps.py --block stratified_validation
 python3 scripts/steps/run_all_steps.py --step 039
+python3 scripts/steps/run_all_steps.py --step 040
+python3 scripts/steps/run_all_steps.py --step 041
+python3 scripts/steps/run_all_steps.py --step 042
 python3 scripts/generate_site_pdf.py
 python3 scripts/steps/run_all_steps.py --step 023
 ```
@@ -64,6 +67,8 @@ The pipeline consists of 6 blocks spanning the full TEP-DR4 scope:
 - Step 038 searches the full 250 kAU footprints and computes the joint profiles and velocity distributions for 43 prescriptions. Repeated draws for a selected pair receive a total weight of one. The pre-RV transfer in Step 037 retains the acceptance probability.
 - Step 039 tests cache integrity, numerical reconstruction, selection and sensitivity. Its thresholds include diagnostic assumptions. Passing these checks does not establish a theory.
 - Step 040 reconstructs the Solar and planar fields, applies per-component radii, replays companion host assignments and tests the height residuals and paired caps. Its frozen results are checked independently by the offline verifier.
+- Step 041 executes the cross-version PDE regression, exact Hamiltonian non-Keplerian orbit integration, 16-node Gauss-Hermite nonlinear environmental averaging, MOND core comparison, paired DR3-to-DR4 overlap decomposition, outer-tail interloper audit, Solar-System signed drift check, and reference-independent height controls.
+- Step 042 executes the sub-0.15" SOAR/speckle blind-spot adversary simulations, heliocentric distance-invariance and 66-month RVS variability audits, chemical-tagging and sub-tidal controls, 1:1 matched mass-free Kepler-invariant tests, full 15-bin 3D vector-superposition scoring, Paper 0 thin-disk coherence-scale audit, and the 6,228-pair independent-replication benchmark export.
 - Step 023 checks reported values, named table rows, abstracts and release metadata after the manuscript build. The offline verifier additionally checks the PDF with the --exports option.
 
 ### Block II: Epoch Astrometry Temporal Shear (Steps 010-014)
@@ -123,7 +128,7 @@ python3 scripts/generate_site_pdf.py
 python3 scripts/generate_site_pdf.py --quality high --wait-time 10
 ```
 
-Generates `G35-TEP-DR4-v0.1-Delphi.pdf` from the built static site.
+Generates `G35-TEP-DR4-v0.2-Delphi.pdf` from the built static site.
 Requires the site to be built first (`cd site && npm run build`).
 
 ## Utilities

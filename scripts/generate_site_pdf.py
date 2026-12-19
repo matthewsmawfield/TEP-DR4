@@ -262,6 +262,17 @@ async def generate_pdf(quality: str = 'high', wait_time: float = 5.0, skip_build
             import shutil
             shutil.copy2(final_pdf, dist_docs_dir / final_pdf.name)
             print(f"📄 Copied to dist: {dist_docs_dir / final_pdf.name}")
+
+        # Keep shared collection archive (../manuscripts/pdfs/) in sync when present
+        shared_pdfs_dir = base_dir.parent / 'manuscripts' / 'pdfs'
+        if shared_pdfs_dir.exists():
+            import shutil
+            paper_prefix = final_pdf.name.split('-')[0]
+            for stale_pdf in shared_pdfs_dir.glob(f"{paper_prefix}-TEP*.pdf"):
+                if stale_pdf.name != final_pdf.name:
+                    stale_pdf.unlink()
+            shutil.copy2(final_pdf, shared_pdfs_dir / final_pdf.name)
+            print(f"📄 Copied to shared archive: {shared_pdfs_dir / final_pdf.name}")
         
         # Clean up temporary manuscript.pdf in dist
         temp_pdf = dist_dir / 'manuscript.pdf'

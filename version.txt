@@ -1,6 +1,6 @@
-v0.1 (Delphi) — 17 December 2026 — Preprint
+v0.2 (Delphi) — 19 December 2026 — Adversarial blind-spot triple closure, orbital-dynamics audits, and the corrected in-medium Compton scale
 
-- The DR4 sample contains 6,228 systems after the 100 kAU search, with an outer-to-inner normalized RMS ratio of 1.187. The 250 kAU sensitivity sample contains 5,494 systems and gives 1.174.
-- Forty-three prescriptions are evaluated with the same covariance matrices. The quadrature model gives a 15-component distance of 12.77.
-- Catalogue diagnostics cover 147,075 quasar proper motions and 4,060 Orbital solutions. Solar System orbit injections give sensitivity forecasts.
-- The validation bundle includes endpoint data, partition identifiers, model predictions, covariance matrices and checksums.
+- Added adversarial sub-0.15-arcsec blind-spot companion injections, showing that unresolved hierarchical triples leave the low-velocity core flat while inflating distributional distances.
+- Added closure audits confirming that exact non-Keplerian orbit integration, cross-version PDE transfer, and paired reprocessing of shared DR3–DR4 binaries reconcile the amplitude scale without implementation artifacts.
+- Corrected the in-medium scalar Compton wavelength, establishing that wide-binary perturbations across 3–20 kAU do not suffer exponential Yukawa suppression.
+- Extended the frozen validation benchmark, release verification, and reproducibility bundle.

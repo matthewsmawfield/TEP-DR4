@@ -3,7 +3,7 @@
 Step 023: Claim Consistency Audit for TEP-DR4
 
 Verifies that the manuscript HTML source components (site/components/*.html),
-generated markdown (G35-TEP-DR4-v0.1-Delphi.md), release metadata, and vendored
+generated markdown (G35-TEP-DR4-v0.2-Delphi.md), release metadata, and vendored
 theory tables are consistent with the executed Gaia DR4 stratified validation
 pipeline outputs (Steps 000-002 and Block Ib Steps 026-032) and the DR4
 prerelease epoch-astrometry validation (Steps 010-014).
@@ -67,6 +67,8 @@ def run_claim_consistency_audit():
         "step_036_deep_apxp_multiplicity_summary.json",
         "step_037_predictive_closure_summary.json",
         "step_038_decisive_tep_validation_summary.json",
+        "step_041_closure_and_orbital_audit.json",
+        "step_042_adversary_closure.json",
     ]
     missing = [name for name in required_files if not (OUTPUTS / name).exists()]
     if missing:
@@ -94,11 +96,13 @@ def run_claim_consistency_audit():
     s036 = json.loads(read_text(OUTPUTS / "step_036_deep_apxp_multiplicity_summary.json"))
     s037 = json.loads(read_text(OUTPUTS / "step_037_predictive_closure_summary.json"))
     s038 = json.loads(read_text(OUTPUTS / "step_038_decisive_tep_validation_summary.json"))
+    s041 = json.loads(read_text(OUTPUTS / "step_041_closure_and_orbital_audit.json"))
+    s042 = json.loads(read_text(OUTPUTS / "step_042_adversary_closure.json"))
 
     manuscript_source = "\n".join(
         read_text(path) for path in sorted(COMPONENTS.glob("*.html"))
     )
-    generated = read_text(PROJECT_ROOT / "G35-TEP-DR4-v0.1-Delphi.md")
+    generated = read_text(PROJECT_ROOT / "G35-TEP-DR4-v0.2-Delphi.md")
 
     version_txt = read_text(PROJECT_ROOT / "version.txt")
     site_bib = read_text(PROJECT_ROOT / "site" / "CITATION.bib")
@@ -261,6 +265,19 @@ def run_claim_consistency_audit():
             if tag!="4-10":
                 cells += [str(values["dof"]),f"{values['p_value']:.3g}"]
             expected.append(cells)
+        if tag=="4-10":
+            q5 = models["quadrature_mix5"]
+            expected.append([
+                "TEP, quadrature + 5% triples", f"{q5['pred_outer_inner_ratio']:.3f}",
+                *[f"{q5[k]:.2f}" for k in columns],
+            ])
+            for lbl_v, key_v in (("TEP, 3D vector", "tep_3d_vector_0pct"), ("TEP, 3D vector + 5% triples", "tep_3d_vector_5pct")):
+                vv = s042["full_15bin_vector_models"][key_v]
+                expected.append([
+                    lbl_v, f"{vv['rms_ratio']:.3f}",
+                    f"{vv['chi2_6bin_gn']:.2f}", f"{vv['chi2_12bin_surface']:.2f}", f"{vv['chi2_3bin_env']:.2f}",
+                    f"{vv['chi2_9bin_total']:.2f}", f"{vv['chi2_15bin_total']:.2f}",
+                ])
         md_rows = ["| " + " | ".join(row) + " |" for row in expected]
         md_ok = all(line in generated.splitlines() for line in md_rows)
         add_check(rows,"model_table_"+tag,actual==expected and len(actual)>0 and md_ok,
@@ -276,15 +293,41 @@ def run_claim_consistency_audit():
     add_check(rows,"framework_controls_current",
               json.loads(read_text(OUTPUTS/controls))==json.loads(read_text(PROJECT_ROOT/"validation"/controls)),
               "Step 040 live and frozen controls must agree")
+    closure41 = "step_041_closure_and_orbital_audit.json"
+    add_check(rows, "closure_audit_current",
+              s041 == json.loads(read_text(PROJECT_ROOT / "validation" / closure41)),
+              "Step 041 live and frozen closure audit must agree")
+    vec3d = s041["nonlinear_environmental_averaging"]["vector_superposition_3d"]
+    vec3d_m5 = s041["nonlinear_environmental_averaging"]["vector_superposition_3d_mix5"]
+    ens05 = s041["nonlinear_environmental_averaging"]["ensemble_lognormal_sig0p5"]
+    both("step041_table_and_bridge", [
+        f"{vec3d['rms_ratio']:.3f}", f"{vec3d['chi2_6bin_gn']:.2f}",
+        f"{vec3d_m5['rms_ratio']:.3f}", f"{vec3d_m5['chi2_6bin_gn']:.2f}", f"{vec3d_m5['distance5']:.2f}",
+        f"{ens05['rms_ratio']:.3f}", f"{ens05['distance5']:.2f}",
+        f"{s041['dr3_dr4_paired_bridge']['paired_overlap_n']:,}".replace(",", "{,}"),
+    ])
+    adv42 = "step_042_adversary_closure.json"
+    add_check(rows, "adversary_closure_current",
+              s042 == json.loads(read_text(PROJECT_ROOT / "validation" / adv42)),
+              "Step 042 live and frozen adversary closure must agree")
+    v3d_15 = s042["full_15bin_vector_models"]["tep_3d_vector_0pct"]
+    mf = s042["mass_free_matched_kepler"]
+    both("step042_adversary_claims", [
+        f"{v3d_15['chi2_15bin_total']:.2f}", f"{v3d_15['chi2_9bin_total']:.2f}", f"{v3d_15['chi2_6bin_gn']:.2f}",
+        f"{mf['rms_ratio']:.3f}", f"{s042['rvs_66mo_variability_census']['veto_rv_gof_lt1p5']['ratio']:.3f}",
+        f"{s042['chemical_and_tidal_controls']['chem_locked_dmh_lt_0p05']['rms']['ratio']:.3f}",
+        f"{s042['chemical_and_tidal_controls']['sub_tidal_3_10kAU_vs_lt1kAU']['rms']['ratio']:.3f}",
+        "dr4_benchmark_6228.csv",
+    ])
     errors = export_errors(PROJECT_ROOT,s038,s037,soup,generated)
     add_check(rows,"release_exports",not errors,f"mismatches={errors}")
     # 11. Release metadata checks
-    add_check(rows, "version_txt_current", "v0.1" in version_txt or "Delphi" in version_txt, "version.txt matches v0.1 Delphi")
+    add_check(rows, "version_txt_current", "v0.2" in version_txt or "Delphi" in version_txt, "version.txt matches v0.2 Delphi")
     add_check(rows, "site_citation_bib_volume", "35" in site_bib or "Delphi" in site_bib, "site CITATION.bib reflects Paper 35")
-    add_check(rows, "root_citation_cff_version", "v0.1" in root_cff or "Delphi" in root_cff, "root CITATION.cff matches v0.1 Delphi")
-    add_check(rows, "site_citation_cff_version", "v0.1" in site_cff or "Delphi" in site_cff, "site CITATION.cff matches v0.1 Delphi")
-    add_check(rows, "version_json_current", "0.1" in version_json or "Delphi" in version_json, "VERSION.json matches 0.1 Delphi")
-    add_check(rows, "manifest_json_current", "0.1" in manifest_json or "Delphi" in manifest_json, "site/manifest.json matches v0.1 Delphi")
+    add_check(rows, "root_citation_cff_version", "v0.2" in root_cff or "Delphi" in root_cff, "root CITATION.cff matches v0.2 Delphi")
+    add_check(rows, "site_citation_cff_version", "v0.2" in site_cff or "Delphi" in site_cff, "site CITATION.cff matches v0.2 Delphi")
+    add_check(rows, "version_json_current", "\"0.2\"" in version_json or "Delphi" in version_json, "VERSION.json matches v0.2 Delphi")
+    add_check(rows, "manifest_json_current", "0.2" in manifest_json or "Delphi" in manifest_json, "site/manifest.json matches v0.2 Delphi")
 
     summary = pd.DataFrame(rows)
     out_csv = OUTPUTS / f"step_023_claim_consistency_audit{run_tag}.csv"
