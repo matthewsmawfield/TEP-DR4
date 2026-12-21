@@ -3,7 +3,7 @@
 Step 023: Claim Consistency Audit for TEP-DR4
 
 Verifies that the manuscript HTML source components (site/components/*.html),
-generated markdown (G35-TEP-DR4-v0.2-Delphi.md), release metadata, and vendored
+generated markdown (G35-TEP-DR4-v0.3-Delphi.md), release metadata, and vendored
 theory tables are consistent with the executed Gaia DR4 stratified validation
 pipeline outputs (Steps 000-002 and Block Ib Steps 026-032) and the DR4
 prerelease epoch-astrometry validation (Steps 010-014).
@@ -102,7 +102,7 @@ def run_claim_consistency_audit():
     manuscript_source = "\n".join(
         read_text(path) for path in sorted(COMPONENTS.glob("*.html"))
     )
-    generated = read_text(PROJECT_ROOT / "G35-TEP-DR4-v0.2-Delphi.md")
+    generated = read_text(PROJECT_ROOT / "G35-TEP-DR4-v0.3-Delphi.md")
 
     version_txt = read_text(PROJECT_ROOT / "version.txt")
     site_bib = read_text(PROJECT_ROOT / "site" / "CITATION.bib")
@@ -260,21 +260,40 @@ def run_claim_consistency_audit():
                 continue
             cells = [names[model]]
             if tag=="4-10":
+                cells.append(str(int(values.get("k_joint", 0))))
                 cells.append(f"{values['pred_outer_inner_ratio']:.3f}")
             cells += [f"{values[key]:.2f}" for key in columns]
             if tag!="4-10":
                 cells += [str(values["dof"]),f"{values['p_value']:.3g}"]
             expected.append(cells)
+            if tag=="4-10" and model=="mond_efe_simple":
+                sy = s042["finite_compton_range_audit"]["solar_yukawa_transverse"]
+                expected.append([
+                    "TEP, Solar + finite Compton (Paper 0)", "0", f"{sy['rms_ratio']:.3f}",
+                    f"{sy['chi2_6bin_gn']:.2f}", f"{sy['chi2_12bin_surface']:.2f}", f"{sy['chi2_3bin_env']:.2f}",
+                    f"{sy['chi2_9bin_total']:.2f}", f"{sy['chi2_15bin_total']:.2f}",
+                ])
+                s67v = s042["paper0_step67_zero_param_audit"]["models"]["step67_projE_vec3d_rstar67_k0"]
+                expected.append([
+                    "TEP, Step 67 halo propagator (Paper 0)", "0", f"{s67v['rms_ratio']:.3f}",
+                    f"{s67v['chi2_6bin_gn']:.2f}", f"{s67v['chi2_12bin_surface']:.2f}", f"{s67v['chi2_3bin_env']:.2f}",
+                    f"{s67v['chi2_9bin_total']:.2f}", f"{s67v['chi2_15bin_total']:.2f}",
+                ])
         if tag=="4-10":
             q5 = models["quadrature_mix5"]
             expected.append([
-                "TEP, quadrature + 5% triples", f"{q5['pred_outer_inner_ratio']:.3f}",
+                "TEP, quadrature + 5% triples", str(int(q5.get("k_joint", 2))), f"{q5['pred_outer_inner_ratio']:.3f}",
                 *[f"{q5[k]:.2f}" for k in columns],
             ])
-            for lbl_v, key_v in (("TEP, 3D vector", "tep_3d_vector_0pct"), ("TEP, 3D vector + 5% triples", "tep_3d_vector_5pct")):
-                vv = s042["full_15bin_vector_models"][key_v]
+            for lbl_v, src_d, key_v in (
+                ("TEP, 3D vector", s042["full_15bin_vector_models"], "tep_3d_vector_0pct"),
+                ("TEP, 3D vector + 5% triples", s042["full_15bin_vector_models"], "tep_3d_vector_5pct"),
+                ("TEP, finite-range 3D vector", s042["finite_compton_range_audit"], "vec3d_yukawa_isotropic"),
+                ("TEP, finite-range 3D vector + 5% triples", s042["finite_compton_range_audit"], "vec3d_yukawa_isotropic_mix5"),
+            ):
+                vv = src_d[key_v]
                 expected.append([
-                    lbl_v, f"{vv['rms_ratio']:.3f}",
+                    lbl_v, str(int(vv["k_free_params"])), f"{vv['rms_ratio']:.3f}",
                     f"{vv['chi2_6bin_gn']:.2f}", f"{vv['chi2_12bin_surface']:.2f}", f"{vv['chi2_3bin_env']:.2f}",
                     f"{vv['chi2_9bin_total']:.2f}", f"{vv['chi2_15bin_total']:.2f}",
                 ])
@@ -322,12 +341,12 @@ def run_claim_consistency_audit():
     errors = export_errors(PROJECT_ROOT,s038,s037,soup,generated)
     add_check(rows,"release_exports",not errors,f"mismatches={errors}")
     # 11. Release metadata checks
-    add_check(rows, "version_txt_current", "v0.2" in version_txt or "Delphi" in version_txt, "version.txt matches v0.2 Delphi")
+    add_check(rows, "version_txt_current", "v0.3" in version_txt, "version.txt matches v0.3 Delphi")
     add_check(rows, "site_citation_bib_volume", "35" in site_bib or "Delphi" in site_bib, "site CITATION.bib reflects Paper 35")
-    add_check(rows, "root_citation_cff_version", "v0.2" in root_cff or "Delphi" in root_cff, "root CITATION.cff matches v0.2 Delphi")
-    add_check(rows, "site_citation_cff_version", "v0.2" in site_cff or "Delphi" in site_cff, "site CITATION.cff matches v0.2 Delphi")
-    add_check(rows, "version_json_current", "\"0.2\"" in version_json or "Delphi" in version_json, "VERSION.json matches v0.2 Delphi")
-    add_check(rows, "manifest_json_current", "0.2" in manifest_json or "Delphi" in manifest_json, "site/manifest.json matches v0.2 Delphi")
+    add_check(rows, "root_citation_cff_version", "v0.3" in root_cff, "root CITATION.cff matches v0.3 Delphi")
+    add_check(rows, "site_citation_cff_version", "v0.3" in site_cff, "site CITATION.cff matches v0.3 Delphi")
+    add_check(rows, "version_json_current", "\"0.3\"" in version_json, "VERSION.json matches v0.3 Delphi")
+    add_check(rows, "manifest_json_current", "0.3" in manifest_json, "site/manifest.json matches v0.3 Delphi")
 
     summary = pd.DataFrame(rows)
     out_csv = OUTPUTS / f"step_023_claim_consistency_audit{run_tag}.csv"

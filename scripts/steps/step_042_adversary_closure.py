@@ -28,12 +28,16 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+import scipy.sparse as sp
+import scipy.sparse.linalg as spla
 from numpy.polynomial.hermite import hermgauss
-from scipy import stats
+from scipy import optimize, stats
 from scipy.optimize import linear_sum_assignment
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
+
+import scripts.utils.conditional_draws as cond_draws
 
 from scripts.steps import step_031_embedded_response_forward as s31
 from scripts.steps import step_032_environmental_forward_control as s32
@@ -416,8 +420,8 @@ def run_mass_free_selection_kepler(seed=2026042):
     mi, mo = inn.iloc[ci], out.iloc[ri]
     ki, si = mi.K.to_numpy(), mi.sig_K.to_numpy()
     ko, so = mo.K.to_numpy(), mo.sig_K.to_numpy()
-    k2i = ki**2 - 2.0 * (si**2)
-    k2o = ko**2 - 2.0 * (so**2)
+    k2i = ki**2 - si**2
+    k2o = ko**2 - so**2
     rng = np.random.default_rng(seed)
     n_m = len(ri)
     idx_b = rng.integers(0, n_m, size=(4000, n_m))
@@ -607,7 +611,7 @@ def plot_figure_6(payload, d38, d40, d41, fig_path):
         sz = 11.5 if mk == "*" else (7.8 if mk in ("D", "P", "o") else 7.0)
         ax.plot(x15, y5, marker=mk, color=col, ms=sz, mec="#0f172a", mew=0.6, zorder=5)
         fw = "bold" if ("3D Vector" in lbl or "Scalar Quad. + 5%" in lbl) else "normal"
-        halo = dict(facecolor="white", edgecolor="none", alpha=0.76, pad=0.7) if lbl in ("Scalar Quad. TEP", "Standard MOND+EFE") else None
+        halo = dict(facecolor="white", edgecolor="none", alpha=0.85, pad=1.0)
         ax.annotate(lbl, (x15, y5), xytext=off, textcoords="offset points", fontsize=7.0, fontweight=fw, color="#0f172a", bbox=halo, zorder=6)
     ax.set_xscale("log")
     ax.set_yscale("log")
@@ -852,6 +856,9 @@ def main():
             p_15bin=float(stats.chi2.sf(chi2_surf + chi2_env, dof_15)),
             p_15bin_k1=float(stats.chi2.sf(chi2_surf + chi2_env, 14)),
             p_9bin_k1=float(stats.chi2.sf(chi2_6 + chi2_env, 8)),
+            pred_gn6=[float(x) for x in pred_gn6],
+            pred_q4=[float(x) for x in five[:4]],
+            pred_env3=[float(x) for x in env_pred5],
         )
 
     # =========================================================================
@@ -915,10 +922,10 @@ def main():
             ],
             kinetic_branch_note=(
                 "On Paper 0's two-branch kinetic sector (Step 53, lambda_ref=7.526e-71), the midplane Compton "
-                "wavelength is lambda_C(47 pc)=17,787 AU (kinetically extended by sqrt(P_,X) to ~41,000 AU at u_eff=0.454), "
-                "confirming no Yukawa exponential cutoff across 3-20 kAU wide binaries. Under Step 67's k-branch planar "
-                "flux law u_amb = sqrt(4 sqrt(2) pi G rho_b L_coh / (k g_t)), DR4's calibrated u_rho=0.475 corresponds "
-                "to L_coh=5.23 kpc (Galactic radial disk scale length), vs 836.6 pc for DR3's planar 0.18."
+                "wavelength is lambda_C(47 pc)=17,787 AU (kinetically extended by sqrt(P_,X) to ~41,136 AU at u_eff=0.454), "
+                "permitting substantial scalar-force recovery while introducing measurable finite-range outer-bin attenuation. "
+                "Under Step 67's k-branch planar flux law u_amb = sqrt(4 sqrt(2) pi G rho_b L_coh / (k g_t)), DR4's calibrated "
+                "u_rho=0.475 corresponds to L_coh=5.23 kpc (Galactic radial disk scale length), vs 836.6 pc for DR3's planar 0.18."
             ),
         )
 
@@ -977,35 +984,52 @@ def main():
         return fn
 
     finite_compton_range_audit = {}
-    for key, u_mode, stiff, tf in [
-        ("solar_yukawa_transverse", "solar", "transverse", 0.0),
-        ("solar_yukawa_isotropic", "solar", "isotropic", 0.0),
-        ("quad_yukawa_isotropic", "quad", "isotropic", 0.0),
-        ("vec3d_yukawa_transverse", "vec3d", "transverse", 0.0),
-        ("vec3d_yukawa_isotropic", "vec3d", "isotropic", 0.0),
-        ("vec3d_yukawa_isotropic_mix5", "vec3d", "isotropic", 0.05),
-        ("vec3d_yukawa_isotropic_mix10", "vec3d", "isotropic", 0.10),
-        ("gh_lognormal_sig0p5_yukawa_isotropic", "gh_sig0p5", "isotropic", 0.0),
+    captured_draws = {}
+    orig_ms = cond_draws.matrix_summary
+
+    for key, u_mode, stiff, tf, k_free_f in [
+        ("solar_yukawa_transverse", "solar", "transverse", 0.0, 0),
+        ("solar_yukawa_isotropic", "solar", "isotropic", 0.0, 0),
+        ("quad_yukawa_isotropic", "quad", "isotropic", 0.0, 1),
+        ("vec3d_yukawa_transverse", "vec3d", "transverse", 0.0, 1),
+        ("vec3d_yukawa_isotropic", "vec3d", "isotropic", 0.0, 1),
+        ("vec3d_yukawa_isotropic_mix5", "vec3d", "isotropic", 0.05, 2),
+        ("vec3d_yukawa_isotropic_mix10", "vec3d", "isotropic", 0.10, 2),
+        ("gh_lognormal_sig0p5_yukawa_isotropic", "gh_sig0p5", "isotropic", 0.0, 2),
     ]:
+        buf = []
+        if key in ("vec3d_yukawa_isotropic", "vec3d_yukawa_isotropic_mix5", "vec3d_yukawa_isotropic_mix10"):
+            def _hook(dr, sg, _b=buf):
+                _b.append(dr.copy())
+                return orig_ms(dr, sg)
+            cond_draws.matrix_summary = _hook
+        else:
+            cond_draws.matrix_summary = orig_ms
         fc = make_yukawa_fn(rt_c, u_loc_c, lam_c_bare, u_mode, stiff)
         fe = make_yukawa_fn(rt_e, u_loc_e, lam_e_bare, u_mode, stiff)
         sim_c = s35.simulate_full_model(
             car, tpl, fc, s35.SEP_EDGES, s35.GN_EDGES,
             n_real=1024, triple_frac=tf, seed=s38.RANDOM_SEED + 600,
         )
+        cond_draws.matrix_summary = orig_ms
+        if buf:
+            captured_draws[key] = buf
         et = s40.DrawStats(e_car)
         s35.simulate_full_model(
             e_car, tpl, fe, s35.SEP_EDGES, s35.GN_EDGES,
             n_real=512, triple_frac=tf, seed=s38.RANDOM_SEED + 901,
             require_rv=False, moments_only=True, trace=et,
         )
-        chi2_env = maha(obs_env, s40.contrasts(e, et)["5.0"], cov_env)
+        env_p5 = s40.contrasts(e, et)["5.0"]
+        chi2_env = maha(obs_env, env_p5, cov_env)
         chi2_surf, _ = s38.score_model_on_2d_surface(sim_c["pair_mean_x2"], obs_surf, inv_cov_surf, cells, refs)
         gn_arr = np.asarray(sim_c["gn_rms"], dtype=float)
-        chi2_6 = maha(obs_gn6, gn_arr[:6] / float(np.mean(gn_arr[6:8])), cov_gn6)
+        pred_gn6_f = gn_arr[:6] / float(np.mean(gn_arr[6:8]))
+        chi2_6 = maha(obs_gn6, pred_gn6_f, cov_gn6)
         five = np.array([sim_c["five_ratios"][k] for k in s35.STAT_NAMES], dtype=float)
         chi2_5 = maha(obs_dist5, five, cov_dist5)
         finite_compton_range_audit[key] = dict(
+            k_free_params=int(k_free_f),
             triple_frac=float(tf),
             rms_ratio=float(sim_c["outer_inner_ratio"]),
             core_lt1p5_ratio=float(sim_c["outer_inner_ratio_v1p5"]),
@@ -1017,7 +1041,711 @@ def main():
             chi2_9bin_total=float(chi2_6 + chi2_env),
             chi2_15bin_total=float(chi2_surf + chi2_env),
             distance5=chi2_5,
+            pred_gn6=[float(x) for x in pred_gn6_f],
+            pred_q4=[float(x) for x in five[:4]],
+            pred_env3=[float(x) for x in env_p5],
         )
+
+    # =========================================================================
+    # 2C. Unified 13-observable pair-bootstrap covariance (6 g_N + 4 quantiles
+    #     + 3 star-disjoint env) with strict k_eff AIC/BIC across all 54 models
+    # =========================================================================
+    gn_c_all = G_SI * c["mass_total_flame_any"].to_numpy(float) * M_SUN / ((c["sep_AU"].to_numpy(float) * AU_M) ** 2)
+    x2_c_all = c["vt_any"].to_numpy(float) ** 2 - c["sig_any"].to_numpy(float) ** 2
+    vt_c_all = c["vt_any"].to_numpy(float)
+    sep_c_all = c["sep_AU"].to_numpy(float)
+    qs_4 = [0.50, 0.80, 0.90, 0.95]
+    rng_u13 = np.random.default_rng(20260301)
+    n_cu = len(c)
+    boot10 = np.empty((4000, 10), dtype=float)
+    for b_i in range(4000):
+        idx_u = rng_u13.integers(0, n_cu, size=n_cu)
+        x2_b, vt_b, gn_b, sep_b = x2_c_all[idx_u], vt_c_all[idx_u], gn_c_all[idx_u], sep_c_all[idx_u]
+        rms_b = np.array([
+            np.sqrt(max(np.mean(x2_b[(gn_b >= s35.GN_EDGES[i]) & (gn_b < s35.GN_EDGES[i + 1])]), 1e-8))
+            for i in range(8)
+        ])
+        boot10[b_i, :6] = rms_b[:6] / np.mean(rms_b[6:8])
+        boot10[b_i, 6:] = np.quantile(vt_b[sep_b >= 10000.0], qs_4) / np.quantile(vt_b[sep_b < 1000.0], qs_4)
+    cov10 = np.cov(boot10, rowvar=False, ddof=1)
+    cov13 = np.zeros((13, 13), dtype=float)
+    cov13[:10, :10] = cov10
+    cov13[10:, 10:] = cov_env
+    eigs13 = np.linalg.eigvalsh(cov13)
+    chol13 = np.linalg.cholesky(cov13)
+    obs_13 = np.concatenate([obs_gn6, obs_dist5[:4], obs_env])
+
+    def _score_u13(p_gn6, p_q4, p_env3, k_eff):
+        p13 = np.concatenate([np.asarray(p_gn6, float), np.asarray(p_q4, float), np.asarray(p_env3, float)])
+        z13 = np.linalg.solve(chol13, obs_13 - p13)
+        c2 = float(np.dot(z13, z13))
+        dof = int(13 - k_eff)
+        return dict(
+            k_eff=int(k_eff),
+            chi2_13=c2,
+            dof_13=dof,
+            p_13=float(stats.chi2.sf(c2, dof)),
+            aic_13=float(c2 + 2.0 * k_eff),
+            bic_13=float(c2 + k_eff * np.log(13.0)),
+        )
+
+    u13_models = {}
+    for k, m in d38["joint_15bin_and_9bin_models"].items():
+        keff = int(m.get("k_joint", 0))
+        u13_models[k] = _score_u13(
+            m["profile"]["pred_rel"][:6],
+            m["pred5"][:4],
+            d38["environment"]["models"][k]["pred_did_2_4_8_16kAU"],
+            keff,
+        )
+    for k, m in {**full_15bin_vector_models, **finite_compton_range_audit}.items():
+        u13_models[k] = _score_u13(m["pred_gn6"], m["pred_q4"], m["pred_env3"], m["k_free_params"])
+
+    non_tep_u13 = {
+        k: v for k, v in u13_models.items()
+        if not any(t in k for t in ("tep", "quadrature", "quad_", "solar", "density", "vec3d", "gh_lognormal"))
+    }
+    best_non_tep_key = min(non_tep_u13, key=lambda kk: non_tep_u13[kk]["aic_13"])
+    best_tep_key = min(
+        (k for k in u13_models if k not in non_tep_u13),
+        key=lambda kk: u13_models[kk]["aic_13"],
+    )
+
+    # Helper extracting 13-vector predictions across all 54 models
+    pred13_all = {}
+    for k, m in d38["joint_15bin_and_9bin_models"].items():
+        pred13_all[k] = (
+            np.concatenate([m["profile"]["pred_rel"][:6], m["pred5"][:4], d38["environment"]["models"][k]["pred_did_2_4_8_16kAU"]]),
+            int(m.get("k_joint", 0)),
+        )
+    for k, m in {**full_15bin_vector_models, **finite_compton_range_audit}.items():
+        pred13_all[k] = (
+            np.concatenate([m["pred_gn6"], m["pred_q4"], m["pred_env3"]]),
+            int(m["k_free_params"]),
+        )
+
+    # Block-level Mahalanobis decomposition (gn6, q4, ch1_10, env3)
+    chol_gn6_b = np.linalg.cholesky(cov13[:6, :6])
+    chol_q4_b = np.linalg.cholesky(cov13[6:10, 6:10])
+    chol_10_b = np.linalg.cholesky(cov13[:10, :10])
+    chol_env_b = np.linalg.cholesky(cov13[10:, 10:])
+    block_decomp = {}
+    for bk in (
+        "tep_3d_vector_0pct", "vec3d_yukawa_isotropic", "vec3d_yukawa_isotropic_mix5",
+        "solar_yukawa_transverse", "solar_yukawa_isotropic", "mond_efe_simple", "simple_mix5",
+        "mond_efe_rar", "newton_triples_20pct", "newton_mix35", "newton_thermal",
+    ):
+        p13_b, ke_b = pred13_all[bk]
+        d_b = obs_13 - p13_b
+        z6 = np.linalg.solve(chol_gn6_b, d_b[:6])
+        zq4 = np.linalg.solve(chol_q4_b, d_b[6:10])
+        z10 = np.linalg.solve(chol_10_b, d_b[:10])
+        ze3 = np.linalg.solve(chol_env_b, d_b[10:])
+        block_decomp[bk] = dict(
+            k_eff=ke_b,
+            chi2_gn6=float(np.dot(z6, z6)),
+            chi2_q4=float(np.dot(zq4, zq4)),
+            chi2_ch1_10=float(np.dot(z10, z10)),
+            chi2_env3=float(np.dot(ze3, ze3)),
+            chi2_13=float(np.dot(z10, z10) + np.dot(ze3, ze3)),
+        )
+
+    # Joint HEALPix sky-block bootstrap (level 2 = 192 tiles ~215 deg^2; level 1 = 48 tiles ~859 deg^2)
+    # Resamples identical sky patches simultaneously across Channel 1 (c) and Channel 2 (e),
+    # capturing spatially correlated Gaia DR4 astrometric systematics and cross-channel covariance.
+    gnb_c_all = np.digitize(gn_c_all, s35.GN_EDGES) - 1
+    v_e_all = e.v_tilde_uncorrected.to_numpy(float)
+    w_e_all = e.sampling_weight.to_numpy(float) * (v_e_all < 5.0)
+    x2_e_all = v_e_all ** 2 - e.noise_to_vcirc.to_numpy(float) ** 2
+    s_e_all, z_e_all = e.sep_AU.to_numpy(float), e.abs_z_pc.to_numpy(float)
+    spatial_block_audit = {}
+    for hp_lvl in (2, 1):
+        n_tiles = 12 * (4 ** hp_lvl)
+        shift = 35 + 2 * (12 - hp_lvl)
+        hp_c = c["dr3_source_id1"].to_numpy(np.int64) >> shift
+        hp_e = e["source_id1"].to_numpy(np.int64) >> shift
+        c_by_t = [np.flatnonzero(hp_c == t) for t in range(n_tiles)]
+        e_by_t = [np.flatnonzero(hp_e == t) for t in range(n_tiles)]
+        rng_sp = np.random.default_rng(20260310 + hp_lvl)
+        boot_sp = np.empty((4000, 13), dtype=float)
+        for b_i in range(4000):
+            tiles = rng_sp.integers(0, n_tiles, size=n_tiles)
+            ic = np.concatenate([c_by_t[t] for t in tiles if len(c_by_t[t])])
+            ie = np.concatenate([e_by_t[t] for t in tiles if len(e_by_t[t])])
+            x2_b, vt_b, gnb_b, sep_b = x2_c_all[ic], vt_c_all[ic], gnb_c_all[ic], sep_c_all[ic]
+            rms_b = np.array([np.sqrt(max(np.mean(x2_b[gnb_b == g]), 1e-8)) for g in range(8)])
+            boot_sp[b_i, :6] = rms_b[:6] / np.mean(rms_b[6:8])
+            boot_sp[b_i, 6:10] = np.quantile(vt_b[sep_b >= 10000.0], qs_4) / np.quantile(vt_b[sep_b < 1000.0], qs_4)
+            xb_e, wb_e, sb_e, zb_e = x2_e_all[ie], w_e_all[ie], s_e_all[ie], z_e_all[ie]
+            diffs_sp = []
+            for a_s in (500.0, 2000.0, 4000.0, 8000.0):
+                mlo = (sb_e >= a_s) & (sb_e < 2.0 * a_s) & (zb_e < 100.0)
+                mhi = (sb_e >= a_s) & (sb_e < 2.0 * a_s) & (zb_e > 150.0)
+                rlo = np.sqrt(max(np.sum(xb_e[mlo] * wb_e[mlo]) / max(np.sum(wb_e[mlo]), 1e-12), 1e-8))
+                rhi = np.sqrt(max(np.sum(xb_e[mhi] * wb_e[mhi]) / max(np.sum(wb_e[mhi]), 1e-12), 1e-8))
+                diffs_sp.append(rhi - rlo)
+            boot_sp[b_i, 10:] = np.array(diffs_sp[1:]) - diffs_sp[0]
+        cov_sp = np.cov(boot_sp, rowvar=False, ddof=1)
+        chol_sp = np.linalg.cholesky(cov_sp)
+        sp_scores = {}
+        for k_m, (p13_m, ke_m) in pred13_all.items():
+            z_sp = np.linalg.solve(chol_sp, obs_13 - p13_m)
+            c2_sp = float(np.dot(z_sp, z_sp))
+            dof_sp = int(13 - ke_m)
+            sp_scores[k_m] = dict(
+                k_eff=ke_m,
+                chi2_13=c2_sp,
+                dof_13=dof_sp,
+                p_13=float(stats.chi2.sf(c2_sp, dof_sp)),
+                aic_13=float(c2_sp + 2.0 * ke_m),
+            )
+        nt_sp = {k_m: v_m for k_m, v_m in sp_scores.items() if k_m in non_tep_u13}
+        tp_sp = {k_m: v_m for k_m, v_m in sp_scores.items() if k_m not in non_tep_u13}
+        b_nt_sp = min(nt_sp, key=lambda kk: nt_sp[kk]["aic_13"])
+        b_tp_sp = min(tp_sp, key=lambda kk: tp_sp[kk]["aic_13"])
+        spatial_block_audit[f"healpix_level_{hp_lvl}_{n_tiles}tiles"] = dict(
+            n_tiles=int(n_tiles),
+            tile_area_deg2=float(41252.96125 / n_tiles),
+            n_resamples=4000,
+            best_tep_key=b_tp_sp,
+            best_tep=sp_scores[b_tp_sp],
+            best_nontep_key=b_nt_sp,
+            best_nontep=sp_scores[b_nt_sp],
+            min_delta_aic_tep_over_all_nontep=float(nt_sp[b_nt_sp]["aic_13"] - tp_sp[b_tp_sp]["aic_13"]),
+            max_nontep_pvalue=float(max(v_m["p_13"] for v_m in nt_sp.values())),
+            key_models={
+                kk: sp_scores[kk] for kk in (
+                    "tep_3d_vector_0pct", "vec3d_yukawa_isotropic", "vec3d_yukawa_isotropic_mix5",
+                    "solar_yukawa_transverse", "mond_efe_simple", "simple_mix5", "mond_efe_rar",
+                    "newton_triples_20pct", "newton_thermal",
+                )
+            },
+            cov13=[[float(x) for x in row] for row in cov_sp],
+        )
+
+    # End-to-end simulation-based Monte Carlo null calibration of chi2_13 (N = 1,000 synthetic 10,836-pair catalogs)
+    sig2_c_mc = car["sig_vt"] ** 2
+    sig2_e_mc = e_car["sig_vt"] ** 2
+    ums_c_mc = [np.sqrt(np.maximum(s40.SOLAR**2 + u_loc_c**2 + 2.0 * s40.SOLAR * u_loc_c * ci, 1e-6)) for ci in cth]
+    pxs_c_mc = [((2.0 * (s40.K / np.sqrt(2.0)) * um + 3.0 * um**2) + 2.0 * ((s40.K / np.sqrt(2.0)) * um + um**2)) / 3.0 for um in ums_c_mc]
+    ums_e_mc = [np.sqrt(np.maximum(s40.SOLAR**2 + u_loc_e**2 + 2.0 * s40.SOLAR * u_loc_e * ci, 1e-6)) for ci in cth]
+    pxs_e_mc = [((2.0 * (s40.K / np.sqrt(2.0)) * um + 3.0 * um**2) + 2.0 * ((s40.K / np.sqrt(2.0)) * um + um**2)) / 3.0 for um in ums_e_mc]
+
+    def _draw_accepted_catalog(car_base, idx_draw, rt_base, ums_base, pxs_base, lam_base, rng_d, req_rv, tf_d):
+        n_p = len(idx_draw)
+        n_tpl = len(tpl["qx"])
+        out_vt = np.empty(n_p, float)
+        rem = np.arange(n_p)
+        while len(rem) > 0:
+            ig = idx_draw[rem]
+            it = rng_d.integers(0, n_tpl, len(rem))
+            r3 = car_base["sep"][ig] * tpl["r3_over_s"][it]
+            x = r3 / rt_base[ig]
+            boost = np.zeros_like(x)
+            for um_b, px_b in zip(ums_base, pxs_base):
+                y_b = resp.y_oriented_screened_vector(x, um_b[ig])
+                q_b = r3 / (lam_base[ig] * np.sqrt(px_b[ig]))
+                boost += np.sqrt(1.0 + 2.0 * y_b * (1.0 + q_b) * np.exp(-q_b))
+            boost /= len(ums_base)
+            vc = car_base["vcirc"][ig]
+            vx = boost * tpl["qx"][it] * vc
+            vy = boost * tpl["qy"][it] * vc
+            vz = boost * tpl["qz"][it] * vc
+            flagged = np.zeros(len(rem), bool)
+            if tf_d > 0.0:
+                ist = rng_d.random(len(rem)) < tf_d
+                nt = int(ist.sum())
+                if nt > 0:
+                    ig_t = ig[ist]
+                    m1t = np.maximum(car_base["m1"][ig_t], 0.08)
+                    m2t = np.maximum(car_base["m2"][ig_t], 0.08)
+                    qin = rng_d.uniform(0.1, 0.8, nt)
+                    m1p = m1t * np.power(1.0 + np.power(qin, 3.5), 1.0 / 3.5)
+                    mb = np.sqrt((m1t * (1.0 + qin) + m2t) / np.maximum(m1p + m2t, 1e-12))
+                    vx[ist] *= mb
+                    vy[ist] *= mb
+                    vz[ist] *= mb
+                    lamax = np.minimum(np.log10(50.0), np.log10(np.maximum(0.1 * car_base["sep"][ig_t], 0.06)))
+                    ain = 10.0 ** (np.log10(0.05) + rng_d.random(nt) * np.maximum(lamax - np.log10(0.05), 0.01))
+                    iin = rng_d.integers(0, n_tpl, nt)
+                    vcin = (np.sqrt(G_SI * m1t * (1.0 + qin) * M_SUN / (np.maximum(ain, 1e-4) * AU_M)) / 1000.0) / tpl["sqrt_s_over_a"][iin]
+                    fm = qin / (1.0 + qin)
+                    fl = (qin ** 3.5) / (1.0 + qin ** 3.5)
+                    df_l = np.abs(fm - fl)
+                    pyr = np.sqrt((ain ** 3) / np.maximum(m1t * (1.0 + qin), 0.1))
+                    uav = np.pi * 5.5 / np.maximum(pyr, 1e-4)
+                    att = np.clip(np.where(uav < 1e-3, 1.0 - (uav * uav) / 10.0, np.abs(3.0 * (np.sin(uav) - uav * np.cos(uav)) / (uav ** 3))), 0.0, 1.0)
+                    asep = ain / np.maximum(car_base["dist"][ig_t], 1.0)
+                    wob = 1000.0 * df_l * asep
+                    k1 = fm * np.abs(tpl["qz"][iin] * vcin)
+                    flagged[ist] = (asep > 0.10) | ((pyr >= 0.08) & (pyr <= 15.0) & (wob > 0.25)) | ((pyr > 15.0) & (pyr <= 40.0) & (wob * (5.5 / pyr) ** 2 > 0.25)) | ((pyr <= 12.0) & (k1 > 2.0))
+                    vx[ist] += df_l * att * tpl["qx"][iin] * vcin
+                    vy[ist] += df_l * att * tpl["qy"][iin] * vcin
+                    vz[ist] += fm * tpl["qz"][iin] * vcin
+            z1, z2, z3 = rng_d.standard_normal(len(rem)), rng_d.standard_normal(len(rem)), rng_d.standard_normal(len(rem))
+            vxo = vx + car_base["l11"][ig] * z1
+            vyo = vy + car_base["l21"][ig] * z1 + car_base["l22"][ig] * z2
+            vzo = vz + car_base["drv_err"][ig] * z3
+            vto = np.hypot(vxo, vyo) / vc
+            keep = (~flagged) & (vto < 5.0)
+            if req_rv:
+                keep &= np.abs(vzo) < 2.0 * vc
+            out_vt[rem[keep]] = vto[keep]
+            rem = rem[~keep]
+        return out_vt
+
+    p_iso0_v = pred13_all["vec3d_yukawa_isotropic"][0]
+    p_iso5_v = pred13_all["vec3d_yukawa_isotropic_mix5"][0]
+    p_sol_v = pred13_all["solar_yukawa_isotropic"][0]
+    j_mat = np.column_stack([np.linalg.solve(chol13, p_iso0_v - p_sol_v), np.linalg.solve(chol13, p_iso5_v - p_iso0_v)])
+    q_orth, _ = np.linalg.qr(j_mat)
+    q_orth = np.ascontiguousarray(q_orth)
+
+    mc_calibration = {}
+    for mc_key, tf_mc, seed_mc in [("zero_companion_null", 0.0, 20261221), ("mix5_companion_null", 0.05, 20261222)]:
+        rng_mc = np.random.default_rng(seed_mc)
+        n_mc = 1000
+        y_mc = np.empty((n_mc, 13), dtype=float)
+        for r_i in range(n_mc):
+            ic = rng_mc.integers(0, len(c), len(c))
+            ie = rng_mc.integers(0, len(e), len(e))
+            vc_r = _draw_accepted_catalog(car, ic, rt_c, ums_c_mc, pxs_c_mc, lam_c_bare, rng_mc, True, tf_mc)
+            ve_r = _draw_accepted_catalog(e_car, ie, rt_e, ums_e_mc, pxs_e_mc, lam_e_bare, rng_mc, False, tf_mc)
+            xc_r = vc_r ** 2 - sig2_c_mc[ic]
+            gnb_r, sepc_r = gnb_c_all[ic], sep_c_all[ic]
+            rms_g = np.array([np.sqrt(max(np.mean(xc_r[gnb_r == g]), 1e-8)) for g in range(8)])
+            y_mc[r_i, :6] = rms_g[:6] / np.mean(rms_g[6:8])
+            y_mc[r_i, 6:10] = np.quantile(vc_r[sepc_r >= 10000.0], qs_4) / np.quantile(vc_r[sepc_r < 1000.0], qs_4)
+            xe_r = ve_r ** 2 - sig2_e_mc[ie]
+            se_r, ze_r, we_r = s_e_all[ie], z_e_all[ie], w_e_all[ie]
+            diffs_m = []
+            for a_s in (500.0, 2000.0, 4000.0, 8000.0):
+                mlo = (se_r >= a_s) & (se_r < 2.0 * a_s) & (ze_r < 100.0)
+                mhi = (se_r >= a_s) & (se_r < 2.0 * a_s) & (ze_r > 150.0)
+                rlo = np.sqrt(max(np.sum(xe_r[mlo] * we_r[mlo]) / max(np.sum(we_r[mlo]), 1e-12), 1e-8))
+                rhi = np.sqrt(max(np.sum(xe_r[mhi] * we_r[mhi]) / max(np.sum(we_r[mhi]), 1e-12), 1e-8))
+                diffs_m.append(rhi - rlo)
+            y_mc[r_i, 10:] = np.array(diffs_m[1:]) - diffs_m[0]
+        mu_mc = y_mc.mean(axis=0)
+        z_mc = np.ascontiguousarray(np.linalg.solve(chol13, (y_mc - mu_mc).T).T)
+        proj2 = np.einsum("ni,ij->nj", z_mc, q_orth)
+        c2_13_mc = np.sum(z_mc ** 2, axis=1)
+        c2_12_mc = c2_13_mc - proj2[:, 0] ** 2
+        c2_11_mc = c2_13_mc - np.sum(proj2 ** 2, axis=1)
+        mc_calibration[mc_key] = dict(
+            n_catalogs=int(n_mc),
+            mean_13dof=float(c2_13_mc.mean()),
+            q95_13dof=float(np.quantile(c2_13_mc, 0.95)),
+            mean_12dof_refit=float(c2_12_mc.mean()),
+            q95_12dof_refit=float(np.quantile(c2_12_mc, 0.95)),
+            mean_11dof_refit=float(c2_11_mc.mean()),
+            q95_11dof_refit=float(np.quantile(c2_11_mc, 0.95)),
+            p_mc_vec3d_0pct_12dof=float(np.mean(c2_12_mc >= u13_models["tep_3d_vector_0pct"]["chi2_13"])),
+            p_mc_vec3d_yukawa_iso_12dof=float(np.mean(c2_12_mc >= u13_models["vec3d_yukawa_isotropic"]["chi2_13"])),
+            p_mc_vec3d_yukawa_mix5_11dof=float(np.mean(c2_11_mc >= u13_models["vec3d_yukawa_isotropic_mix5"]["chi2_13"])),
+            p_mc_mond_simple_13dof=float(np.mean(c2_13_mc >= u13_models["mond_efe_simple"]["chi2_13"])),
+            p_mc_simple_mix5_12dof=float(np.mean(c2_12_mc >= u13_models["simple_mix5"]["chi2_13"])),
+            p_mc_solar_yukawa_13dof=float(np.mean(c2_13_mc >= u13_models["solar_yukawa_transverse"]["chi2_13"])),
+        )
+
+    unified_13bin_joint_likelihood = dict(
+        n_observables=13,
+        n_models_evaluated=int(len(u13_models)),
+        n_adversarial_nontep_models=int(len(non_tep_u13)),
+        cov13_condition_number=float(eigs13[-1] / eigs13[0]),
+        cov13_min_eigenvalue=float(eigs13[0]),
+        obs_13=[float(x) for x in obs_13],
+        cov13=[[float(x) for x in row] for row in cov13],
+        best_tep_model=dict(key=best_tep_key, **u13_models[best_tep_key]),
+        best_nontep_model=dict(key=best_non_tep_key, **u13_models[best_non_tep_key]),
+        min_delta_aic_tep_over_all_nontep=float(
+            non_tep_u13[best_non_tep_key]["aic_13"] - u13_models[best_tep_key]["aic_13"]
+        ),
+        max_nontep_pvalue=float(max(v["p_13"] for v in non_tep_u13.values())),
+        block_decomposition=block_decomp,
+        spatial_healpix_block_bootstrap=spatial_block_audit,
+        monte_carlo_null_calibration=mc_calibration,
+        models=u13_models,
+    )
+
+    # =========================================================================
+    # 2C-bis. Axisymmetric 2D (R, Z) Milky Way Disk+Bulge+Gas PDE Audit &
+    #         Zero-Parameter (k_eff = 0) Paper 0 Step 67 Projection E Closure
+    # =========================================================================
+    nr_mw, nz_mw = 120, 100
+    rmax_mw, zmax_mw = 30.0, 15.0
+    dr_mw, dz_mw = rmax_mw / nr_mw, zmax_mw / nz_mw
+    rc_mw = (np.arange(nr_mw) + 0.5) * dr_mw
+    zc_mw = (np.arange(nz_mw) + 0.5) * dz_mw
+    RR_mw, ZZ_mw = np.meshgrid(rc_mw, zc_mw, indexing="ij")
+    rf_mw = np.arange(nr_mw + 1) * dr_mw
+    r_sun_kpc = 8.2
+    i_sun_mw = int(np.argmin(np.abs(rc_mw - r_sun_kpc)))
+    rsph_mw = np.sqrt(RR_mw**2 + (ZZ_mw / 0.6)**2 + 0.05**2)
+    rho_mw_grid = (
+        0.040 * np.exp(-(RR_mw - r_sun_kpc) / 2.5 - ZZ_mw / 0.300)
+        + 0.005 * np.exp(-(RR_mw - r_sun_kpc) / 3.5 - ZZ_mw / 0.900)
+        + 0.050 * np.exp(-(RR_mw - r_sun_kpc) / 5.0 - ZZ_mw / 0.150)
+        + 4.80 * np.exp(-((rsph_mw / 0.5) ** 1.8)) / ((1.0 + rsph_mw / 0.2) ** 1.8)
+    )
+    kpc_m = 1.0e3 * PC_M
+    m_sun_p0 = 1.98847e30
+    src_mw_coef = 4.0 * np.pi * 6.67430e-11 * (m_sun_p0 / (PC_M**3)) * kpc_m / s40.GT
+    rhs_mw = src_mw_coef * rho_mw_grid
+    dv_mw = 2.0 * (2.0 * np.pi * RR_mw * dr_mw * dz_mw)
+    q_tot_mw = src_mw_coef * float(np.sum(rho_mw_grid * dv_mw)) / (4.0 * np.pi)
+    phi_mw = np.sqrt(np.sqrt(2.0) * q_tot_mw / s40.K) * np.log(np.maximum(np.hypot(RR_mw, ZZ_mw), 0.1))
+    phi_mw_bc = phi_mw.copy()
+    bd_mw = np.zeros((nr_mw, nz_mw), dtype=bool)
+    bd_mw[-1, :] = True
+    bd_mw[:, -1] = True
+    idx_mw = np.arange(nr_mw * nz_mw).reshape(nr_mw, nz_mw)
+    c1_k = s40.K / np.sqrt(2.0)
+    f_mw_fn = lambda q: 1.0e-4 + c1_k * q + q * q
+    for _ in range(70):
+        dR_m = np.gradient(phi_mw, dr_mw, axis=0)
+        dZ_m = np.empty_like(phi_mw)
+        dZ_m[:, 0] = (phi_mw[:, 1] - phi_mw[:, 0]) / (2.0 * dz_mw)
+        dZ_m[:, 1:-1] = (phi_mw[:, 2:] - phi_mw[:, :-2]) / (2.0 * dz_mw)
+        dZ_m[:, -1] = (phi_mw[:, -1] - phi_mw[:, -2]) / dz_mw
+        f_rf = f_mw_fn(np.hypot((phi_mw[1:, :] - phi_mw[:-1, :]) / dr_mw, 0.5 * (dZ_m[1:, :] + dZ_m[:-1, :])))
+        f_zf = f_mw_fn(np.hypot(0.5 * (dR_m[:, 1:] + dR_m[:, :-1]), (phi_mw[:, 1:] - phi_mw[:, :-1]) / dz_mw))
+        r_l, c_l, v_l = [], [], []
+        for ki in range(nr_mw - 1):
+            rf_v = rf_mw[ki + 1]
+            c0_v = rf_v * f_rf[ki, :] / (rc_mw[ki] * dr_mw * dr_mw)
+            c1_v = rf_v * f_rf[ki, :] / (rc_mw[ki + 1] * dr_mw * dr_mw)
+            i0_v, i1_v = idx_mw[ki, :], idx_mw[ki + 1, :]
+            r_l += [i0_v, i0_v, i1_v, i1_v]
+            c_l += [i1_v, i0_v, i0_v, i1_v]
+            v_l += [c0_v, -c0_v, c1_v, -c1_v]
+        for ji in range(nz_mw - 1):
+            cz_v = f_zf[:, ji] / (dz_mw * dz_mw)
+            j0_v, j1_v = idx_mw[:, ji], idx_mw[:, ji + 1]
+            r_l += [j0_v, j0_v, j1_v, j1_v]
+            c_l += [j1_v, j0_v, j0_v, j1_v]
+            v_l += [cz_v, -cz_v, cz_v, -cz_v]
+        A_mw = sp.csr_matrix((np.concatenate(v_l), (np.concatenate(r_l), np.concatenate(c_l))), shape=(nr_mw * nz_mw, nr_mw * nz_mw)).tolil()
+        rhs_vec = rhs_mw.ravel().copy()
+        for bi in idx_mw[bd_mw]:
+            A_mw.rows[bi] = [int(bi)]
+            A_mw.data[bi] = [1.0]
+            rhs_vec[bi] = phi_mw_bc.ravel()[bi]
+        pn_mw = spla.spsolve(A_mw.tocsr(), rhs_vec).reshape(nr_mw, nz_mw)
+        if float(np.max(np.abs(pn_mw - phi_mw))) < 1.0e-8:
+            phi_mw = pn_mw
+            break
+        phi_mw = 0.7 * pn_mw + 0.3 * phi_mw
+    dR_mw = np.gradient(phi_mw, dr_mw, axis=0)
+    dZ_mw = np.empty_like(phi_mw)
+    dZ_mw[:, 0] = (phi_mw[:, 1] - phi_mw[:, 0]) / (2.0 * dz_mw)
+    dZ_mw[:, 1:-1] = (phi_mw[:, 2:] - phi_mw[:, :-2]) / (2.0 * dz_mw)
+    dZ_mw[:, -1] = (phi_mw[:, -1] - phi_mw[:, -2]) / dz_mw
+    ur_sun_col = dR_mw[i_sun_mw, :4]
+    uz_sun_col = dZ_mw[i_sun_mw, :4]
+    utot_sun_col = np.hypot(ur_sun_col, uz_sun_col)
+
+    # Paper 0 Step 67 Projection E (E_pair_scale_response):
+    # D^-1(k_pair = 1/r_*) = [P_,X(u_Gal) + (r_* / lambda_C,Cassini(Z))^2] k_pair^2
+    rstar_67_au = float(np.sqrt(6.67430e-11 * (1.4 * m_sun_p0) / 3.4e-10) / 1.496e11)
+    if p67_path.exists():
+        d67_chk = json.loads(p67_path.read_text())
+        assert abs(rstar_67_au - float(d67_chk["embedded_response"]["rstar_AU"])) < 1.0e-9
+    px_gal = c1_k * s40.SOLAR + s40.SOLAR**2
+    u_from_px = lambda pxv: 0.5 * (-c1_k + np.sqrt(c1_k**2 + 4.0 * pxv))
+
+    z_prof_67 = np.array([0.0, 47.0, 100.0, 200.0, 350.0])
+    lc_cas_prof, _, _ = paper0_compton_wavelength_au(z_prof_67, lam=LAMBDA_CASSINI)
+    ueff_67_prof = u_from_px(px_gal + (rstar_67_au / lc_cas_prof) ** 2)
+    u_rho_67_zero = float(np.sqrt(max(ueff_67_prof[0] ** 2 - s40.SOLAR**2, 0.0)))
+
+    # Input-uncertainty propagation for the zero-parameter prediction u_rho^pred(0).
+    # q = r*/lambda_C scaling: r* = sqrt(GM/G_T) with G_T ∝ H_drift gives q ∝ H_drift^{-1/2};
+    # lambda_C ∝ rho_b^{-1/3} gives q ∝ rho_b^{+1/3}. H_drift's contribution to u_Gal itself is
+    # subsumed in the separately propagated u_Gal uncertainty, so h_scale enters only through r*.
+    q0_67 = rstar_67_au / float(lc_cas_prof[0])
+
+    def _u67_pred(rho_scale=1.0, h_scale=1.0, u_gal=None, rs_scale=1.0):
+        ug = s40.SOLAR if u_gal is None else float(u_gal)
+        qv = q0_67 * rs_scale * (rho_scale ** (1.0 / 3.0)) * (h_scale ** (-0.5))
+        ue = u_from_px(c1_k * ug + ug**2 + qv**2)
+        return float(np.sqrt(max(ue**2 - ug**2, 0.0)))
+
+    assert abs(_u67_pred() - u_rho_67_zero) < 1.0e-12
+    eps67 = 1.0e-6
+    sig_rho_b67 = (_u67_pred(rho_scale=1 + eps67) - _u67_pred(rho_scale=1 - eps67)) / (2 * eps67) * (0.011 / 0.095)
+    sig_hdrift67 = (_u67_pred(h_scale=1 + eps67) - _u67_pred(h_scale=1 - eps67)) / (2 * eps67) * (2.0 / 70.0)
+    sig_ugal67 = (_u67_pred(u_gal=s40.SOLAR + eps67) - _u67_pred(u_gal=s40.SOLAR - eps67)) / (2 * eps67) * 0.008
+    sig_inputs67 = float(np.sqrt(sig_rho_b67**2 + sig_hdrift67**2 + sig_ugal67**2))
+    sig_mhalo67 = abs(_u67_pred(rs_scale=np.sqrt(1.6 / 1.4)) - _u67_pred(rs_scale=np.sqrt(1.2 / 1.4))) / 2.0
+    sig_extended67 = float(np.sqrt(sig_inputs67**2 + sig_mhalo67**2))
+    pred_uncertainty_budget_67 = dict(
+        method="central finite-difference linear propagation of independent astrophysical inputs through the zero-parameter closure; r*/lambda_C spans are direct closure evaluations at shifted ratios",
+        inputs=dict(
+            rho_b0_msun_pc3=[0.095, 0.011],
+            h_drift_km_s_mpc=[70.0, 2.0],
+            u_gal=[float(s40.SOLAR), 0.008],
+            m_halo_ref_msun=[1.4, 0.2],
+        ),
+        contributions=dict(
+            rho_b_half_width=float(sig_rho_b67),
+            h_drift_half_width=float(sig_hdrift67),
+            u_gal_half_width=float(sig_ugal67),
+            m_halo_spread_half_width=float(sig_mhalo67),
+        ),
+        sigma_u_rho_inputs_only=sig_inputs67,
+        sigma_u_rho_with_halo_spread=sig_extended67,
+        rstar_over_lc_shift_spans=dict(
+            pm5pct=[_u67_pred(rs_scale=0.95), _u67_pred(rs_scale=1.05)],
+            pm10pct=[_u67_pred(rs_scale=0.90), _u67_pred(rs_scale=1.10)],
+        ),
+    )
+
+    lc_cas_c, _, _ = paper0_compton_wavelength_au(z_c, lam=LAMBDA_CASSINI)
+    lc_cas_e, _, _ = paper0_compton_wavelength_au(z_e, lam=LAMBDA_CASSINI)
+    ueff67_c = u_from_px(px_gal + (rstar_67_au / lc_cas_c) ** 2)
+    ueff67_e = u_from_px(px_gal + (rstar_67_au / lc_cas_e) ** 2)
+    uloc67_c = np.sqrt(np.maximum(ueff67_c**2 - s40.SOLAR**2, 0.0))
+    uloc67_e = np.sqrt(np.maximum(ueff67_e**2 - s40.SOLAR**2, 0.0))
+
+    rt_comp_c = 0.5 * (s31.rstar_au(car["m1"]) + s31.rstar_au(car["m2"]))
+    rt_comp_e = 0.5 * (s31.rstar_au(e_car["m1"]) + s31.rstar_au(e_car["m2"]))
+    ueff_comp_c = u_from_px(px_gal + (rt_comp_c / lc_cas_c) ** 2)
+    ueff_comp_e = u_from_px(px_gal + (rt_comp_e / lc_cas_e) ** 2)
+    ueff_tot_c = u_from_px(px_gal + (rt_c / lc_cas_c) ** 2)
+    ueff_tot_e = u_from_px(px_gal + (rt_e / lc_cas_e) ** 2)
+
+    # Warm/Local-Bubble intercloud ISM gas cavity (n_H = 0.01 cm^-3, Cox & Reynolds 1987; Welsh et al. 2010)
+    rho_ism_msun_pc3 = float(0.01 * 1.4 * 1.67262192e-24 * ((PC_M * 100.0) ** 3) / (m_sun_p0 * 1.0e3))
+    lc_ism_bare_au = float(lc_cas_prof[0] * ((0.095 / rho_ism_msun_pc3) ** (1.0 / 3.0)))
+    px_iso_47 = ((2.0 * c1_k * float(ueff_67_prof[1]) + 3.0 * float(ueff_67_prof[1]) ** 2) + 2.0 * (c1_k * float(ueff_67_prof[1]) + float(ueff_67_prof[1]) ** 2)) / 3.0
+    lc_ism_eff_au = float(lc_ism_bare_au * np.sqrt(px_iso_47))
+
+    def _make_v67(rt_a, uloc_a, lam_cav=None):
+        ums_v = [np.sqrt(np.maximum(s40.SOLAR**2 + uloc_a**2 + 2.0 * s40.SOLAR * uloc_a * ci, 1e-6)) for ci in cth]
+        def _fn(cc, r):
+            x = r / rt_a
+            acc = np.zeros_like(x)
+            for um_v in ums_v:
+                yv = resp.y_oriented_screened_vector(x, um_v)
+                if lam_cav is not None:
+                    qv = r / lam_cav
+                    yv = yv * (1.0 + qv) * np.exp(-qv)
+                acc += np.sqrt(1.0 + 2.0 * yv)
+            return acc / len(ums_v)
+        return _fn
+
+    px_sol_iso = ((2.0 * c1_k * s40.SOLAR + 3.0 * s40.SOLAR**2) + 2.0 * (c1_k * s40.SOLAR + s40.SOLAR**2)) / 3.0
+    u_sol_c = np.full_like(z_c, s40.SOLAR)
+    u_sol_e = np.full_like(z_e, s40.SOLAR)
+    chol_sp192_ref = np.linalg.cholesky(np.asarray(spatial_block_audit["healpix_level_2_192tiles"]["cov13"], dtype=float))
+
+    step67_models = {}
+    for s67_key, fc_67, fe_67 in [
+        ("step67_projE_vec3d_rstar67_k0", _make_v67(rt_c, uloc67_c, None), _make_v67(rt_e, uloc67_e, None)),
+        ("step67_projE_vec3d_ism_cavity_k0", _make_v67(rt_c, uloc67_c, lc_ism_eff_au), _make_v67(rt_e, uloc67_e, lc_ism_eff_au)),
+        ("step67_projE_quad_rstar67_k0", lambda cc, r: np.sqrt(1.0 + 2.0 * resp.y_oriented_screened_vector(r / rt_c, ueff67_c)), lambda cc, r: np.sqrt(1.0 + 2.0 * resp.y_oriented_screened_vector(r / rt_e, ueff67_e))),
+        ("step67_projE_quad_per_binary_comp_k0", lambda cc, r: np.sqrt(1.0 + 2.0 * resp.y_oriented_screened_vector(r / rt_c, ueff_comp_c)), lambda cc, r: np.sqrt(1.0 + 2.0 * resp.y_oriented_screened_vector(r / rt_e, ueff_comp_e))),
+        ("step67_projE_quad_per_binary_tot_k0", lambda cc, r: np.sqrt(1.0 + 2.0 * resp.y_oriented_screened_vector(r / rt_c, ueff_tot_c)), lambda cc, r: np.sqrt(1.0 + 2.0 * resp.y_oriented_screened_vector(r / rt_e, ueff_tot_e))),
+        ("cassini_homogeneous_fluid_yukawa_control_k0", lambda cc, r: np.sqrt(1.0 + 2.0 * resp.y_oriented_screened_vector(r / rt_c, u_sol_c) * (1.0 + r / (lc_cas_c * np.sqrt(px_sol_iso))) * np.exp(-r / (lc_cas_c * np.sqrt(px_sol_iso)))), lambda cc, r: np.sqrt(1.0 + 2.0 * resp.y_oriented_screened_vector(r / rt_e, u_sol_e) * (1.0 + r / (lc_cas_e * np.sqrt(px_sol_iso))) * np.exp(-r / (lc_cas_e * np.sqrt(px_sol_iso))))),
+    ]:
+        sc_67 = s35.simulate_full_model(car, tpl, fc_67, s35.SEP_EDGES, s35.GN_EDGES, n_real=1024, triple_frac=0.0, seed=s38.RANDOM_SEED + 600)
+        et_67 = s40.DrawStats(e_car)
+        s35.simulate_full_model(e_car, tpl, fe_67, s35.SEP_EDGES, s35.GN_EDGES, n_real=512, triple_frac=0.0, seed=s38.RANDOM_SEED + 901, require_rv=False, moments_only=True, trace=et_67)
+        env_67 = np.asarray(s40.contrasts(e, et_67)["5.0"], dtype=float)
+        gn_67_all = np.asarray(sc_67["gn_rms"], dtype=float)
+        gn6_67 = gn_67_all[:6] / float(np.mean(gn_67_all[6:8]))
+        five_67 = np.array([sc_67["five_ratios"][k] for k in s35.STAT_NAMES], dtype=float)
+        c6_67 = maha(obs_gn6, gn6_67, cov_gn6)
+        csurf_67, _ = s38.score_model_on_2d_surface(sc_67["pair_mean_x2"], obs_surf, inv_cov_surf, cells, refs)
+        cenv_67 = maha(obs_env, env_67, cov_env)
+        c5_67 = maha(obs_dist5, five_67, cov_dist5)
+        u13_67 = _score_u13(gn6_67, five_67[:4], env_67, 0)
+        z_sp67 = np.linalg.solve(chol_sp192_ref, obs_13 - np.concatenate([gn6_67, five_67[:4], env_67]))
+        c2_sp67 = float(np.dot(z_sp67, z_sp67))
+        step67_models[s67_key] = dict(
+            k_free_params=0,
+            rms_ratio=float(sc_67["outer_inner_ratio"]),
+            core_lt1p5_ratio=float(sc_67["outer_inner_ratio_v1p5"]),
+            median_ratio=float(five_67[0]),
+            chi2_6bin_gn=float(c6_67),
+            chi2_12bin_surface=float(csurf_67),
+            chi2_3bin_env=float(cenv_67),
+            chi2_9bin_total=float(c6_67 + cenv_67),
+            chi2_15bin_total=float(csurf_67 + cenv_67),
+            distance5=float(c5_67),
+            pred_gn6=[float(x) for x in gn6_67],
+            pred_q4=[float(x) for x in five_67[:4]],
+            pred_env3=[float(x) for x in env_67],
+            u13_pair_bootstrap=u13_67,
+            u13_spatial_hp192=dict(chi2_13=c2_sp67, dof_13=13, p_13=float(stats.chi2.sf(c2_sp67, 13)), aic_13=c2_sp67),
+        )
+
+    paper0_step67_zero_param_audit = dict(
+        axisymmetric_2d_milky_way_massless_pde=dict(
+            grid_nr_nz=[nr_mw, nz_mw],
+            domain_rmax_zmax_kpc=[rmax_mw, zmax_mw],
+            r_sun_grid_kpc=float(rc_mw[i_sun_mw]),
+            z_slices_pc=[float(z * 1000.0) for z in zc_mw[:4]],
+            u_R_at_rsun=[float(x) for x in ur_sun_col],
+            u_Z_at_rsun=[float(x) for x in uz_sun_col],
+            u_mag_at_rsun=[float(x) for x in utot_sun_col],
+            verdict="By midplane reflection symmetry u_Z(R_sun, 0) = 0 and |u_MW(R_sun, Z)| increases slightly with |Z| (0.1431 -> 0.1498 over 75..525 pc), confirming Paper 0 Step 67 and Paper 13 Step 020h that thin-disk screening is an in-medium constraint-slice propagator stiffness rather than a literal macroscopic disk gradient.",
+        ),
+        projection_E_halo_propagator_law="P_X(u_eff(Z)) = P_X(u_Gal) + (r_* / lambda_C_Cassini(rho_b(Z)))^2",
+        rstar_67_frozen_au=rstar_67_au,
+        u_rho_67_predicted_zero_param=u_rho_67_zero,
+        u_rho_dr4_calibrated=u_rho_cal,
+        u_rho_rel_diff_pct=float(100.0 * abs(u_rho_67_zero - u_rho_cal) / u_rho_cal),
+        prediction_uncertainty_budget=pred_uncertainty_budget_67,
+        u_eff_profile_by_z_pc={
+            str(int(zv)): dict(
+                lambda_C_cassini_au=float(lcv),
+                u_eff_step67_zero_param=float(uv),
+                u_eff_dr4_calibrated=float(np.hypot(s40.SOLAR, u_rho_cal * np.sqrt(s32.galactic_baryonic_density(zv) / s32.galactic_baryonic_density(0.0)))),
+            )
+            for zv, lcv, uv in zip(z_prof_67, lc_cas_prof, ueff_67_prof)
+        },
+        intercloud_ism_cavity=dict(
+            n_H_cm3=0.01,
+            rho_ism_msun_pc3=rho_ism_msun_pc3,
+            lambda_C_bare_au=lc_ism_bare_au,
+            lambda_C_kin_eff_au=lc_ism_eff_au,
+        ),
+        models=step67_models,
+    )
+
+    # =========================================================================
+    # 2D. Formal R_chance-conditioned Bayesian-odds outer-tail mixture model
+    #     across N = 583 uniform outer pairs using empirical inner quantile
+    #     transport and real DR4 unbound RV-sideband (|drv| > 5 km/s) template
+    # =========================================================================
+    _, pairs_raw_sb = s38.ingest_uniform_g14p5_catalog(s36)
+    df_sb = s36.apply_3d_perspective_apxp(pairs_raw_sb)
+    rv_ok_sb = np.isfinite(df_sb.radial_velocity1) & np.isfinite(df_sb.radial_velocity2)
+    drv_sb = np.abs(df_sb.radial_velocity1 - df_sb.radial_velocity2)
+    plx_sig_sb = np.abs(df_sb.parallax1 - df_sb.parallax2) / np.hypot(df_sb.parallax_error1, df_sb.parallax_error2)
+    sb_mask = (
+        (df_sb.ruwe1 < 1.2) & (df_sb.ruwe2 < 1.2)
+        & (df_sb.ipd_frac_multi_peak1.fillna(0) <= 2) & (df_sb.ipd_frac_multi_peak2.fillna(0) <= 2)
+        & (df_sb.parallax1 / df_sb.parallax_error1 > 20.0) & (df_sb.parallax2 / df_sb.parallax_error2 > 20.0)
+        & rv_ok_sb & (plx_sig_sb < 3.0) & np.isfinite(df_sb.mass_total_flame_any)
+        & (df_sb.vt_any < 5.0) & (df_sb.sig_any < 0.5)
+        & (df_sb.sep_AU >= 10000.0) & (df_sb.sep_AU < 45000.0)
+        & (df_sb.phot_g_mean_mag1 < 14.5) & (df_sb.phot_g_mean_mag2 < 14.5)
+        & (~df_sb.flag_any_5ch_mult) & (drv_sb > 5.0) & (df_sb.R_chance_align > 0.005)
+    )
+    vt_sb = df_sb.loc[sb_mask, "vt_any"].to_numpy(float)
+    v_grid = np.linspace(0.0025, 4.9975, 1000)
+    kde_sb = stats.gaussian_kde(np.concatenate([vt_sb, -vt_sb]), bw_method=0.20)
+    p_int_grid = 2.0 * kde_sb(v_grid)
+    p_int_grid /= np.trapezoid(p_int_grid, v_grid)
+    frac_int_ge15 = float(np.trapezoid(p_int_grid[v_grid >= 1.5], v_grid[v_grid >= 1.5]))
+
+    m_in_u = sep_c_all < 1000.0
+    m_out_u = sep_c_all >= 10000.0
+    vt_in_obs = vt_c_all[m_in_u]
+    vt_out_obs = vt_c_all[m_out_u]
+    rch_out_obs = c["R_chance_align"].to_numpy(float)[m_out_u]
+    x2_in_obs = x2_c_all[m_in_u]
+    x2_out_obs = x2_c_all[m_out_u]
+    p_int_obs = np.maximum(np.interp(vt_out_obs, v_grid, p_int_grid), 1e-12)
+    u_qgrid = np.linspace(0.0005, 0.9995, 2000)
+    q_emp_in = np.quantile(vt_in_obs, u_qgrid)
+
+    for nkey, ntf in [("newton_0pct", 0.0), ("newton_20pct", 0.20), ("newton_35pct", 0.35)]:
+        nbuf = []
+        def _nhook(dr, sg, _b=nbuf):
+            _b.append(dr.copy())
+            return orig_ms(dr, sg)
+        cond_draws.matrix_summary = _nhook
+        s35.simulate_full_model(
+            car, tpl, lambda cc, r: np.ones_like(r, dtype=float),
+            s35.SEP_EDGES, s35.GN_EDGES, n_real=1024, triple_frac=ntf, seed=s38.RANDOM_SEED + 600,
+        )
+        cond_draws.matrix_summary = orig_ms
+        captured_draws[nkey] = nbuf
+
+    mixture_models = {}
+    for mkey in (
+        "newton_0pct", "newton_20pct", "newton_35pct",
+        "vec3d_yukawa_isotropic", "vec3d_yukawa_isotropic_mix5", "vec3d_yukawa_isotropic_mix10",
+    ):
+        dr_in, dr_out = captured_draws[mkey]
+        vin = dr_in[np.isfinite(dr_in) & (dr_in < 5.0)]
+        vout = dr_out[np.isfinite(dr_out) & (dr_out < 5.0)]
+        v_emp_out = q_emp_in * (np.quantile(vout, u_qgrid) / np.maximum(np.quantile(vin, u_qgrid), 1e-6))
+        v_emp_out = v_emp_out[v_emp_out < 5.0]
+        kde_m = stats.gaussian_kde(np.concatenate([v_emp_out, -v_emp_out]), bw_method=0.10)
+        p_m_grid = 2.0 * kde_m(v_grid)
+        p_m_grid /= np.trapezoid(p_m_grid, v_grid)
+        p_m_obs = np.maximum(np.interp(vt_out_obs, v_grid, p_m_grid), 1e-12)
+        f_m_ge15 = float(np.trapezoid(p_m_grid[v_grid >= 1.5], v_grid[v_grid >= 1.5]))
+
+        # Smooth Bayesian odds weight: w_i = pi0 + (1 - pi0) * (alpha * R_i) / (1 + alpha * R_i)
+        def _nll(theta):
+            pi0, alpha = theta
+            r_odds = (alpha * rch_out_obs) / (1.0 + alpha * rch_out_obs)
+            w = pi0 + (1.0 - pi0) * r_odds
+            return -float(np.sum(np.log((1.0 - w) * p_m_obs + w * p_int_obs)))
+
+        res_m = optimize.minimize(_nll, [0.005, 5.0], bounds=[(0.0, 0.40), (0.0, 100.0)], method="L-BFGS-B")
+        pi0_h, alpha_h = [float(x) for x in res_m.x]
+        w_hat = pi0_h + (1.0 - pi0_h) * ((alpha_h * rch_out_obs) / (1.0 + alpha_h * rch_out_obs))
+        ll_mix = -float(res_m.fun)
+        ll_zero = float(np.sum(np.log(p_m_obs)))
+        post_bound = ((1.0 - w_hat) * p_m_obs) / ((1.0 - w_hat) * p_m_obs + w_hat * p_int_obs)
+        bound_rms = float(np.sqrt((np.sum(post_bound * x2_out_obs) / np.sum(post_bound)) / np.mean(x2_in_obs)))
+
+        # Profile log-likelihood 95% upper confidence limits on unflagged interloper floor pi0
+        def _prof_gap(pi0_v, drop):
+            r_al = optimize.minimize_scalar(lambda al: _nll([pi0_v, al]), bounds=(0.0, 100.0), method="bounded")
+            return (-float(r_al.fun)) - (ll_mix - drop)
+
+        ub95_1s = float(optimize.brentq(_prof_gap, pi0_h, 0.45, args=(1.3527717,))) if _prof_gap(0.45, 1.3527717) < 0 else 0.45
+        ub95_wilks = float(optimize.brentq(_prof_gap, pi0_h, 0.45, args=(1.9207294,))) if _prof_gap(0.45, 1.9207294) < 0 else 0.45
+
+        # Explicit low-velocity co-moving / dissolving-birth-cluster Rayleigh sibling audit (sigma_1d = 0.10..1.00 km/s)
+        vc_out_obs = c["v_circ_any"].to_numpy(float)[m_out_u]
+        sig_v_out_kms = (c["sig_any"].to_numpy(float) * c["v_circ_any"].to_numpy(float))[m_out_u]
+        comov_grid = {}
+        for s1d_cm in (0.10, 0.20, 0.30, 0.50, 1.00):
+            s_vt_cm = np.sqrt(2.0 * (s1d_cm ** 2) + 0.5 * (sig_v_out_kms ** 2)) / vc_out_obs
+            norm_cm = np.maximum(1.0 - np.exp(-25.0 / (2.0 * (s_vt_cm ** 2))), 1e-12)
+            p_cm_obs = np.maximum((vt_out_obs / (s_vt_cm ** 2)) * np.exp(-(vt_out_obs ** 2) / (2.0 * (s_vt_cm ** 2))) / norm_cm, 1e-12)
+            def _nll_cm(th_c):
+                pi_c, al_c = th_c
+                ro_c = (al_c * rch_out_obs) / (1.0 + al_c * rch_out_obs)
+                return -float(np.sum(np.log((1.0 - pi_c) * (1.0 - ro_c) * p_m_obs + (1.0 - pi_c) * ro_c * p_int_obs + pi_c * (1.0 - ro_c) * p_cm_obs)))
+            rcm = optimize.minimize(_nll_cm, [0.02, 20.0], bounds=[(0.0, 0.70), (0.0, 100.0)], method="L-BFGS-B")
+            comov_grid[f"{s1d_cm:.2f}_kms"] = dict(
+                logL=-float(rcm.fun),
+                pi_comov=float(rcm.x[0]),
+                alpha_rchance_odds=float(rcm.x[1]),
+            )
+
+        mixture_models[mkey] = dict(
+            logL_zero_interloper=ll_zero,
+            logL_mixture=ll_mix,
+            pi0_unflagged_floor=pi0_h,
+            pi0_ci95_upper_onesided=ub95_1s,
+            pi0_ci95_upper_wilks=ub95_wilks,
+            alpha_rchance_odds=alpha_h,
+            mean_interloper_frac=float(np.mean(w_hat)),
+            expected_n_tail_ge1p5=float(np.sum((1.0 - w_hat) * f_m_ge15 + w_hat * frac_int_ge15)),
+            posterior_bound_rms_ratio=bound_rms,
+            comoving_sibling_audit=comov_grid,
+        )
+
+    outer_tail_mixture_audit = dict(
+        n_outer_pairs=int(len(vt_out_obs)),
+        observed_n_tail_ge1p5=int((vt_out_obs >= 1.5).sum()),
+        observed_n_tail_low_rchance_le0p02=int(((vt_out_obs >= 1.5) & (rch_out_obs <= 0.02)).sum()),
+        observed_n_tail_high_rchance_gt0p10=int(((vt_out_obs >= 1.5) & (rch_out_obs > 0.10)).sum()),
+        sideband_n_pairs=int(len(vt_sb)),
+        sideband_tail_ge1p5_frac=frac_int_ge15,
+        models=mixture_models,
+    )
 
     # Programmatically enumerate all models across the complete grid inside the
     # descriptive two-axis reference region (chi2_15 < 25.0, chi2_5 < 12.83)
@@ -1061,8 +1789,11 @@ def main():
         metallicity_provenance_audit=metallicity_provenance_audit,
         full_15bin_vector_models=full_15bin_vector_models,
         finite_compton_range_audit=finite_compton_range_audit,
+        unified_13bin_joint_likelihood=unified_13bin_joint_likelihood,
+        outer_tail_mixture_audit=outer_tail_mixture_audit,
         two_axis_qualifying_models=qualifying,
         paper0_thin_disk_audit=paper0_disk,
+        paper0_step67_zero_param_audit=paper0_step67_zero_param_audit,
         benchmark_export=dict(filename=bench_csv.name, n_rows=int(len(c)), n_cols=int(len(bench_cols))),
     )
     out_file = out_dir / "step_042_adversary_closure.json"

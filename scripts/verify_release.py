@@ -205,7 +205,113 @@ def verify_adversary_and_closure(d38, d41, d42, pairs, benchmark):
     stored_qual = [r["key"] for r in d42["two_axis_qualifying_models"]]
     require(qual == stored_qual and len(qual) == 11, f"54-model qualifying set mismatch: {qual}")
     require(all(any(t in k for t in ("tep", "quadrature", "vec3d", "gh_lognormal")) for k in qual), "non-TEP model in qualifying set")
-    print("Systematic controls, 54-model enumeration (11/11 TEP qualifying), 6,228-pair benchmark CSV, and finite-range audit verified.")
+
+    # Reconstruct unified 13-observable pair-bootstrap Cholesky distances across all 54 models
+    u13 = d42["unified_13bin_joint_likelihood"]
+    obs13 = np.asarray(u13["obs_13"], dtype=float)
+    chol13 = np.linalg.cholesky(np.asarray(u13["cov13"], dtype=float))
+    require(len(u13["models"]) == 54, "unified 13-bin model count mismatch")
+    for k, m in d38["joint_15bin_and_9bin_models"].items():
+        p13 = np.concatenate([m["profile"]["pred_rel"][:6], m["pred5"][:4], d38["environment"]["models"][k]["pred_did_2_4_8_16kAU"]])
+        z13 = np.linalg.solve(chol13, obs13 - p13)
+        np.testing.assert_allclose(float(np.dot(z13, z13)), u13["models"][k]["chi2_13"], rtol=1e-10)
+    for k, m in {**d42["full_15bin_vector_models"], **d42["finite_compton_range_audit"]}.items():
+        p13 = np.concatenate([m["pred_gn6"], m["pred_q4"], m["pred_env3"]])
+        z13 = np.linalg.solve(chol13, obs13 - p13)
+        np.testing.assert_allclose(float(np.dot(z13, z13)), u13["models"][k]["chi2_13"], rtol=1e-10)
+    require(u13["max_nontep_pvalue"] < 0.003 and u13["min_delta_aic_tep_over_all_nontep"] > 13.5, "unified 13-bin discrimination check failed")
+    sp192 = u13["spatial_healpix_block_bootstrap"]["healpix_level_2_192tiles"]
+    chol_sp192 = np.linalg.cholesky(np.asarray(sp192["cov13"], dtype=float))
+    for k_sp, row_sp in sp192["key_models"].items():
+        if k_sp in d38["joint_15bin_and_9bin_models"]:
+            m_s = d38["joint_15bin_and_9bin_models"][k_sp]
+            p_s = np.concatenate([m_s["profile"]["pred_rel"][:6], m_s["pred5"][:4], d38["environment"]["models"][k_sp]["pred_did_2_4_8_16kAU"]])
+        else:
+            m_s = {**d42["full_15bin_vector_models"], **d42["finite_compton_range_audit"]}[k_sp]
+            p_s = np.concatenate([m_s["pred_gn6"], m_s["pred_q4"], m_s["pred_env3"]])
+        z_s = np.linalg.solve(chol_sp192, obs13 - p_s)
+        np.testing.assert_allclose(float(np.dot(z_s, z_s)), row_sp["chi2_13"], rtol=1e-10)
+    require(sp192["max_nontep_pvalue"] < 0.002 and sp192["min_delta_aic_tep_over_all_nontep"] > 14.0, "spatial block-bootstrap check failed")
+    mc0 = u13["monte_carlo_null_calibration"]["zero_companion_null"]
+    mc5 = u13["monte_carlo_null_calibration"]["mix5_companion_null"]
+    require(
+        mc0["n_catalogs"] == 1000
+        and mc0["p_mc_mond_simple_13dof"] < 0.005
+        and mc5["n_catalogs"] == 1000
+        and mc5["p_mc_vec3d_yukawa_mix5_11dof"] > 0.10
+        and mc5["p_mc_simple_mix5_12dof"] <= 0.015,
+        "MC null calibration check failed",
+    )
+
+    # Verify formal R_chance-conditioned outer-tail Bayesian mixture
+    mix = d42["outer_tail_mixture_audit"]["models"]
+    for tkey in ("vec3d_yukawa_isotropic", "vec3d_yukawa_isotropic_mix5", "vec3d_yukawa_isotropic_mix10"):
+        require(
+            mix[tkey]["pi0_unflagged_floor"] < 1e-6
+            and mix[tkey]["pi0_ci95_upper_onesided"] < 0.03
+            and 1.11 < mix[tkey]["posterior_bound_rms_ratio"] < 1.14,
+            f"mixture check failed on {tkey}",
+        )
+    require(
+        mix["vec3d_yukawa_isotropic_mix5"]["logL_mixture"] - max(mix[nk]["logL_mixture"] for nk in ("newton_0pct", "newton_20pct", "newton_35pct")) > 4.0,
+        "mixture log-likelihood gap check failed",
+    )
+
+    # Verify zero-parameter Paper 0 Step 67 Projection E halo-propagator audit & 2D axisymmetric Milky Way PDE
+    s67 = d42["paper0_step67_zero_param_audit"]
+    mw2d = s67["axisymmetric_2d_milky_way_massless_pde"]
+    require(
+        mw2d["u_Z_at_rsun"][0] < mw2d["u_Z_at_rsun"][-1]
+        and mw2d["u_mag_at_rsun"][0] < mw2d["u_mag_at_rsun"][-1],
+        "2D axisymmetric Milky Way midplane symmetry check failed",
+    )
+    require(s67["u_rho_rel_diff_pct"] < 2.5, "Step 67 Projection E u_rho agreement check failed")
+    c1_67 = 16.03 / np.sqrt(2.0)
+    ugal_67 = 0.16291037
+    q0_67 = s67["rstar_67_frozen_au"] / s67["u_eff_profile_by_z_pc"]["0"]["lambda_C_cassini_au"]
+    def _u67_fn(rho_r=1.0, h_r=1.0, ug=ugal_67, rs=1.0):
+        qv = q0_67 * rs * (rho_r ** (1.0 / 3.0)) * (h_r ** (-0.5))
+        px = c1_67 * ug + ug ** 2 + qv ** 2
+        ue = 0.5 * (-c1_67 + np.sqrt(c1_67 ** 2 + 4.0 * px))
+        return float(np.sqrt(max(ue ** 2 - ug ** 2, 0.0)))
+    np.testing.assert_allclose(_u67_fn(), s67["u_rho_67_predicted_zero_param"], rtol=1e-9)
+    eps67 = 1e-6
+    sig_th67 = float(np.sqrt(
+        ((_u67_fn(rho_r=1 + eps67) - _u67_fn(rho_r=1 - eps67)) / (2 * eps67) * (0.011 / 0.095)) ** 2
+        + ((_u67_fn(h_r=1 + eps67) - _u67_fn(h_r=1 - eps67)) / (2 * eps67) * (2.0 / 70.0)) ** 2
+        + ((_u67_fn(ug=ugal_67 + eps67) - _u67_fn(ug=ugal_67 - eps67)) / (2 * eps67) * 0.0080) ** 2
+    ))
+    emp_se67 = float(d41["hemisphere_u_rho_uncertainty"]["pooled_sum"]["approx_se"])
+    require(0.025 < sig_th67 < 0.035 and abs(_u67_fn() - s67["u_rho_dr4_calibrated"]) / np.hypot(sig_th67, emp_se67) < 0.25, "Step 67 uncertainty consistency check failed")
+    pub67 = s67["prediction_uncertainty_budget"]
+    np.testing.assert_allclose(pub67["sigma_u_rho_inputs_only"], sig_th67, rtol=1e-6)
+    mh67 = abs(_u67_fn(rs=np.sqrt(1.6 / 1.4)) - _u67_fn(rs=np.sqrt(1.2 / 1.4))) / 2.0
+    np.testing.assert_allclose(pub67["contributions"]["m_halo_spread_half_width"], mh67, rtol=1e-6)
+    np.testing.assert_allclose(pub67["sigma_u_rho_with_halo_spread"], float(np.sqrt(sig_th67**2 + mh67**2)), rtol=1e-6)
+    np.testing.assert_allclose(pub67["rstar_over_lc_shift_spans"]["pm5pct"], [_u67_fn(rs=0.95), _u67_fn(rs=1.05)], rtol=1e-6)
+    np.testing.assert_allclose(pub67["rstar_over_lc_shift_spans"]["pm10pct"], [_u67_fn(rs=0.90), _u67_fn(rs=1.10)], rtol=1e-6)
+    require(
+        0.025 < pub67["sigma_u_rho_inputs_only"] < 0.035
+        and 0.05 < pub67["sigma_u_rho_with_halo_spread"] < 0.07
+        and pub67["rstar_over_lc_shift_spans"]["pm5pct"][0] < 0.475 < pub67["rstar_over_lc_shift_spans"]["pm5pct"][1],
+        "Step 67 prediction uncertainty budget range check failed",
+    )
+    for k67, m67 in s67["models"].items():
+        require(m67["k_free_params"] == 0, f"expected k_eff=0 on {k67}")
+        np.testing.assert_allclose(m67["chi2_9bin_total"], m67["chi2_6bin_gn"] + m67["chi2_3bin_env"], rtol=1e-10)
+        np.testing.assert_allclose(m67["chi2_15bin_total"], m67["chi2_12bin_surface"] + m67["chi2_3bin_env"], rtol=1e-10)
+        p67_13 = np.concatenate([m67["pred_gn6"], m67["pred_q4"], m67["pred_env3"]])
+        z67 = np.linalg.solve(chol13, obs13 - p67_13)
+        np.testing.assert_allclose(float(np.dot(z67, z67)), m67["u13_pair_bootstrap"]["chi2_13"], rtol=1e-10)
+        z67_sp = np.linalg.solve(chol_sp192, obs13 - p67_13)
+        np.testing.assert_allclose(float(np.dot(z67_sp, z67_sp)), m67["u13_spatial_hp192"]["chi2_13"], rtol=1e-10)
+    require(
+        s67["models"]["step67_projE_vec3d_rstar67_k0"]["u13_pair_bootstrap"]["p_13"] > 0.15
+        and s67["models"]["step67_projE_vec3d_ism_cavity_k0"]["u13_pair_bootstrap"]["p_13"] > 0.15
+        and s67["models"]["step67_projE_quad_per_binary_comp_k0"]["u13_pair_bootstrap"]["p_13"] > 0.10,
+        "Step 67 zero-parameter u13 pass check failed",
+    )
+    print("Systematic controls, 54-model enumeration, unified 13-bin joint covariance, outer-tail mixture, and 6,228-pair benchmark verified.")
 
 
 def main():
@@ -244,7 +350,9 @@ def main():
         require(body==normalized(" ".join(abstract(load(38),load(37)))),"Stale PDF abstract")
         require(all("Table "+t+"." in text for t in ("4.10c","4.11","4.12","4.13","4.14","4.15","4.16","4.17")),"Missing PDF tables")
         require("Figure 6." in text, "Missing Figure 6 in PDF")
-        print("PDF copies, abstract, metadata and model tables verified.")
+        require("enableAssistiveMml: false" in (ROOT/"site/dist/index.html").read_text(), "MathJax assistive-MML guard missing in built HTML")
+        require("subadversary" not in text and "0.15''0.15''" not in text, "PDF text-extraction hygiene artifact detected")
+        print("PDF copies, abstract, text-extraction hygiene, metadata and model tables verified.")
     verify_summary(load(38), pd.read_csv(folder/"step_038_endpoints.csv"))
     members = pd.read_csv(folder/"step_037_membership.csv")
     require(members.iloc[:,:2].stack().is_unique and members.partition.nunique()==4,"partition overlap")

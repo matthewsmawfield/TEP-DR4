@@ -104,7 +104,9 @@ def main():
                 label="Post-fit AL residual floor"
             )
             ax.axvspan(250.0, 1500.0, color=CORPUS_PALETTE["amber"], alpha=0.13, label="TEP-9 / LSST window")
-            ax.axvline(4175.0, color=CORPUS_PALETTE["navy"], ls=":", lw=1.2, alpha=0.70, label=r"$r_*(M_\odot)=4{,}175$ AU")
+            rstar_sun = float(s16.get("tep_solar_system_forecast", {}).get("rstar_sun_au", 4176.45))
+            rstar_lbl = f"{rstar_sun:,.0f}".replace(",", "{,}")
+            ax.axvline(rstar_sun, color=CORPUS_PALETTE["navy"], ls=":", lw=1.2, alpha=0.70, label=rf"$r_*(M_\odot)={rstar_lbl}$ AU")
             ax.set_xscale("log")
             ax.set_yscale("log")
             ax.set_xlim(1.5, 11000.0)
@@ -113,7 +115,7 @@ def main():
             ax.set_ylabel(r"Anomalous acceleration $|a_{\rm anom}|$ ($\mathrm{m\,s^{-2}}$)")
             ax.set_title("(c) Solar acceleration scales", pad=8, fontweight="bold")
             ax.legend(frameon=True, edgecolor=CORPUS_PALETTE["grid"], facecolor="white", framealpha=0.95,
-                      fontsize=7.8, loc="lower left", borderpad=0.35, handlelength=1.8, labelspacing=0.32)
+                      fontsize=7.8, loc="lower left", bbox_to_anchor=(0.485, 0.012), borderpad=0.35, handlelength=1.8, labelspacing=0.32)
             style_axes(ax)
 
         fig.tight_layout(pad=1.5)

@@ -254,6 +254,12 @@ class HTMLToPDFConverter:
                 except:
                     pass
             
+            # Strip any hidden MathJax assistive-MathML nodes so PDF text extractors never read doubled math tokens
+            try:
+                await page.evaluate("() => { document.querySelectorAll('mjx-assistive-mml').forEach(el => el.remove()); }")
+            except Exception:
+                pass
+
             # Configure PDF options
             pdf_options = self._build_pdf_options(options)
             

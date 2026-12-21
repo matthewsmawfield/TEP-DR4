@@ -128,7 +128,7 @@ python3 scripts/generate_site_pdf.py
 python3 scripts/generate_site_pdf.py --quality high --wait-time 10
 ```
 
-Generates `G35-TEP-DR4-v0.2-Delphi.pdf` from the built static site.
+Generates `G35-TEP-DR4-v0.3-Delphi.pdf` from the built static site.
 Requires the site to be built first (`cd site && npm run build`).
 
 ## Utilities
