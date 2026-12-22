@@ -1,5 +1,5 @@
 {
-  "version": "0.3",
+  "version": "0.4",
   "codename": "Delphi",
   "first_published": "2026-12-17",
   "last_updated": "2026-12-21",
@@ -7,6 +7,6 @@
   "doi": "10.5281/zenodo.25323197",
   "status": "Preprint",
   "description": "Paper 35: Four-channel Gaia DR4 observational test of the Temporal Equivalence Principle across RV-confirmed FLAME-mass wide binaries, 66-month non-single-star catalogs, bright quasars, Solar System minor planets, and exoplanet orbits.",
-  "previous_version": "0.2",
+  "previous_version": "0.3",
   "paper": "35"
 }

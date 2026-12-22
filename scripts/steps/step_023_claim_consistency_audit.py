@@ -3,7 +3,7 @@
 Step 023: Claim Consistency Audit for TEP-DR4
 
 Verifies that the manuscript HTML source components (site/components/*.html),
-generated markdown (G35-TEP-DR4-v0.3-Delphi.md), release metadata, and vendored
+generated markdown (G35-TEP-DR4-v0.4-Delphi.md), release metadata, and vendored
 theory tables are consistent with the executed Gaia DR4 stratified validation
 pipeline outputs (Steps 000-002 and Block Ib Steps 026-032) and the DR4
 prerelease epoch-astrometry validation (Steps 010-014).
@@ -102,7 +102,7 @@ def run_claim_consistency_audit():
     manuscript_source = "\n".join(
         read_text(path) for path in sorted(COMPONENTS.glob("*.html"))
     )
-    generated = read_text(PROJECT_ROOT / "G35-TEP-DR4-v0.3-Delphi.md")
+    generated = read_text(PROJECT_ROOT / "G35-TEP-DR4-v0.4-Delphi.md")
 
     version_txt = read_text(PROJECT_ROOT / "version.txt")
     site_bib = read_text(PROJECT_ROOT / "site" / "CITATION.bib")
@@ -341,12 +341,12 @@ def run_claim_consistency_audit():
     errors = export_errors(PROJECT_ROOT,s038,s037,soup,generated)
     add_check(rows,"release_exports",not errors,f"mismatches={errors}")
     # 11. Release metadata checks
-    add_check(rows, "version_txt_current", "v0.3" in version_txt, "version.txt matches v0.3 Delphi")
+    add_check(rows, "version_txt_current", "v0.4" in version_txt, "version.txt matches v0.4 Delphi")
     add_check(rows, "site_citation_bib_volume", "35" in site_bib or "Delphi" in site_bib, "site CITATION.bib reflects Paper 35")
-    add_check(rows, "root_citation_cff_version", "v0.3" in root_cff, "root CITATION.cff matches v0.3 Delphi")
-    add_check(rows, "site_citation_cff_version", "v0.3" in site_cff, "site CITATION.cff matches v0.3 Delphi")
-    add_check(rows, "version_json_current", "\"0.3\"" in version_json, "VERSION.json matches v0.3 Delphi")
-    add_check(rows, "manifest_json_current", "0.3" in manifest_json, "site/manifest.json matches v0.3 Delphi")
+    add_check(rows, "root_citation_cff_version", "v0.4" in root_cff, "root CITATION.cff matches v0.4 Delphi")
+    add_check(rows, "site_citation_cff_version", "v0.4" in site_cff, "site CITATION.cff matches v0.4 Delphi")
+    add_check(rows, "version_json_current", "\"0.4\"" in version_json, "VERSION.json matches v0.4 Delphi")
+    add_check(rows, "manifest_json_current", "0.4" in manifest_json, "site/manifest.json matches v0.4 Delphi")
 
     summary = pd.DataFrame(rows)
     out_csv = OUTPUTS / f"step_023_claim_consistency_audit{run_tag}.csv"

@@ -108,6 +108,7 @@ BLOCKS = {
         "step_040_framework_controls.py",
         "step_041_closure_and_orbital_audit.py",
         "step_042_adversary_closure.py",
+        "step_043_v04_closure.py",
         "step_023_claim_consistency_audit.py",
     ],
 }

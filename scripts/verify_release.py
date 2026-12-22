@@ -331,6 +331,44 @@ def main():
         pd.read_csv(folder/"step_038_endpoints.csv"),
         pd.read_csv(folder/"dr4_benchmark_6228.csv"),
     )
+    d43 = load(43)
+    s43_sc = d43["scale_selection_audit"]
+    require(
+        abs(s43_sc["bare_kinetic_radius_rstar_au"] - 4941.4607) < 0.05
+        and s43_sc["post_screening_2681au_diagnostic"]["p_13"] < 0.005
+        and abs(s43_sc["spherical_1d_bvp_verification"]["massless_solar_circle"]["r_half_force_au"] - 4850.48) < 1.0
+        and abs(s43_sc["spherical_1d_bvp_verification"]["massless_solar_circle"]["r_half_velocity_excess_au"] - 4358.95) < 1.0,
+        "Step 043 scale-selection BVP audit check failed",
+    )
+    sbc43 = d43["multi_theory_sbc_confusion_matrix"]
+    for nt_k in ("newton_0pct", "newton_20pct_triples", "newton_35pct_triples", "mond_simple_0pct", "mond_simple_5pct_triples", "mond_rar_0pct"):
+        require(
+            sbc43[nt_k]["frac_joint_pass_tep_reject_nontep"] == 0.0
+            and sbc43[nt_k]["frac_pass_tep_reject_nontep_only"] == 0.0
+            and sbc43[nt_k]["p_sbc_own_cov"] == 0.0,
+            f"Step 043 non-TEP false-positive check failed on {nt_k}",
+        )
+    require(
+        sbc43["tep_vec3d_yukawa_5pct"]["frac_tep_refit_wins_daic_ge_14"] > 0.40
+        and 0.90 < sbc43["tep_vec3d_yukawa_5pct"]["cov13_variance_ratio"] < 1.05
+        and sbc43["tep_vec3d_yukawa_5pct"]["p_own_11mode_core"] > 0.50
+        and d43["observed_dr4_on_identical_33pt_grid"]["n_grid_points"] == 33
+        and d43["observed_dr4_on_identical_33pt_grid"]["delta_aic_vs_best_nontep"] > 14.0
+        and d43["survey_realistic_sbc_confusion_matrix"]["tep_vec3d_yukawa_5pct"]["p_own_11mode_core"] > 0.50
+        and d43["survey_realistic_sbc_confusion_matrix"]["tep_vec3d_yukawa_5pct"]["frac_tep_refit_wins_daic_ge_14"] > 0.45
+        and all(
+            d43["survey_realistic_sbc_confusion_matrix"][k]["frac_joint_pass_tep_reject_nontep"] == 0.0
+            and d43["survey_realistic_sbc_confusion_matrix"][k]["p_sbc_own_cov"] == 0.0
+            for k in ("newton_0pct", "newton_20pct_triples", "newton_35pct_triples", "mond_simple_0pct", "mond_simple_5pct_triples", "mond_rar_0pct")
+        )
+        and round(400 * (
+            sbc43["tep_vec3d_yukawa_0pct"]["frac_joint_pass_tep_reject_nontep"]
+            + sbc43["tep_vec3d_yukawa_5pct"]["frac_joint_pass_tep_reject_nontep"]
+            + d43["survey_realistic_sbc_confusion_matrix"]["tep_vec3d_yukawa_0pct"]["frac_joint_pass_tep_reject_nontep"]
+            + d43["survey_realistic_sbc_confusion_matrix"]["tep_vec3d_yukawa_5pct"]["frac_joint_pass_tep_reject_nontep"]
+        )) == 306,
+        "Step 043 TEP SBC power/variance/eigenmode/realistic check failed",
+    )
     if "--exports" in sys.argv:
         from bs4 import BeautifulSoup
         from scripts.utils.release_claims import export_errors, abstract, normalized
@@ -348,10 +386,10 @@ def main():
         text = subprocess.check_output(["pdftotext","-layout",str(pdf),"-"],text=True)
         body = normalized(text.split("Abstract",1)[1].split("Keywords:",1)[0])
         require(body==normalized(" ".join(abstract(load(38),load(37)))),"Stale PDF abstract")
-        require(all("Table "+t+"." in text for t in ("4.10c","4.11","4.12","4.13","4.14","4.15","4.16","4.17")),"Missing PDF tables")
+        require(all("Table "+t+"." in text for t in ("4.10c","4.11","4.12","4.13","4.14","4.15","4.16","4.17","4.18")),"Missing PDF tables")
         require("Figure 6." in text, "Missing Figure 6 in PDF")
         require("enableAssistiveMml: false" in (ROOT/"site/dist/index.html").read_text(), "MathJax assistive-MML guard missing in built HTML")
-        require("subadversary" not in text and "0.15''0.15''" not in text, "PDF text-extraction hygiene artifact detected")
+        require("subadversary" not in text and "0.15''0.15''" not in text and "171/1,600" not in text and "306/1,600" in text, "PDF text-extraction hygiene or pooled SBC count artifact detected")
         print("PDF copies, abstract, text-extraction hygiene, metadata and model tables verified.")
     verify_summary(load(38), pd.read_csv(folder/"step_038_endpoints.csv"))
     members = pd.read_csv(folder/"step_037_membership.csv")
