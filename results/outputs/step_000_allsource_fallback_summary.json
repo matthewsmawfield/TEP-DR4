@@ -1,0 +1,7 @@
+{
+  "initial_rows_with_missing_critical_astrometry": 3803,
+  "unique_component_ids_targeted": 3803,
+  "allsource_rows_retrieved": 3803,
+  "rows_repaired": 3786,
+  "rows_still_missing_critical_astrometry": 17
+}

@@ -1,0 +1,18 @@
+{
+  "n_pairs": 50000,
+  "n_unique_component_ids": 100000,
+  "n_direct_component_matches": 99041,
+  "n_rescued_component_matches": 937,
+  "n_pairs_with_finite_astrometry": 49963,
+  "r_chance_align_lt_001_fraction": 0.9519,
+  "median_sep_au": 2108.275453489313,
+  "median_distance_pc": 381.93282973034053,
+  "allsource_fallback": {
+    "initial_rows_with_missing_critical_astrometry": 3814,
+    "unique_component_ids_targeted": 3814,
+    "allsource_rows_retrieved": 3814,
+    "rows_repaired": 3799,
+    "rows_still_missing_critical_astrometry": 15
+  },
+  "architecture": "uniform random sample of legacy parent candidates without R_chance_align prefilter, re-measured with DR4 astrometry"
+}

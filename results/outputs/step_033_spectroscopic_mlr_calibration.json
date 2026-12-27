@@ -1,0 +1,22 @@
+{
+  "calibration_mode": "spectroscopic_gaia_dr4_ap_rvs",
+  "reference": "Gaia DR4 gaiadr4.ap_rvs calibrated spectroscopic metallicities (mh_gspspec_calib/mh_gspspec) and FLAME spectroscopic masses (mass_flame_spec)",
+  "ridge_poly3_bp_rp_vs_MG": [
+    0.0009213684177580894,
+    0.016126040079164978,
+    -0.05248218555659426,
+    0.725842487279888
+  ],
+  "n_spectroscopic_mh": 12236,
+  "n_spectroscopic_mass_flame": 9302,
+  "beta_mlr_direct_flame": 0.4836172244339842,
+  "beta_mlr_direct_flame_err": 0.00884738116528077,
+  "beta_mlr_direct_flame_r": 0.4931138685954832,
+  "beta_mlr_direct_flame_p": 0.0,
+  "d_mh_d_delta_c": -0.06200492812385308,
+  "d_mh_d_delta_c_err": 0.035890535936920605,
+  "d_mh_d_delta_c_r": -0.015617411636275504,
+  "d_mh_d_delta_c_p": 0.08408300932472035,
+  "beta_mlr_from_mh_isochrone": -0.010540837781055025,
+  "beta_adopted": 0.4836172244339842
+}

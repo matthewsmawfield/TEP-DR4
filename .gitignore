@@ -34,10 +34,7 @@ data/processed/*
 !data/processed/.gitkeep
 data/interim/*
 !data/interim/.gitkeep
-results/outputs/*
-!results/outputs/.gitkeep
-results/figures/*
-!results/figures/.gitkeep
+# Results are release evidence and are tracked. Only transient/cache inputs remain ignored.
 
 # Logs
 logs/*
@@ -63,3 +60,6 @@ site/.nojekyll
 .devin/
 
 manuscripts/
+
+# Local superseded archives (outside results/)
+archive/

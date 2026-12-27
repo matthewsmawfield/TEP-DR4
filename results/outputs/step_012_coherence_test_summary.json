@@ -1,0 +1,14 @@
+{
+  "data_source": "Gaia DR4 prerelease (12 sources, June 2026)",
+  "test": "Cross-source coherence of 5-parameter AL residuals",
+  "tep_prediction": "Global temporal shear produces correlated residuals across sources at different sky positions",
+  "n_qso_sources": 3,
+  "median_qso_cross_correlation": 0.13793284202583353,
+  "coherence_result": "null",
+  "note": "Pipeline validation fixture. 3 QSOs is insufficient for a definitive coherence test. Full DR4 will provide ~10^6 QSOs.",
+  "off_diagonal_stats": {
+    "median": 0.009721410500015602,
+    "mean": 0.015400375740242864,
+    "fraction_abs_gt_0p3": 0.13636363636363635
+  }
+}

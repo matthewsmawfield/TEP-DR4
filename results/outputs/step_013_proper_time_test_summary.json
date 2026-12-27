@@ -1,0 +1,56 @@
+{
+  "data_source": "Gaia DR4 prerelease (12 sources, June 2026)",
+  "test": "Quadratic drift (temporal shear) in 5-parameter AL residuals",
+  "tep_prediction": "Time-varying scalar field gradient produces quadratic position drift: c ~ Sigma_TEP / 2",
+  "n_sources_analyzed": 12,
+  "qso_temporal_shear_upper_bound_mas_yr": 0.26279704857636604,
+  "qso_temporal_shear_max_mas_yr": 0.7630067042649047,
+  "screening_comparison": [
+    {
+      "source_group": "magnitude",
+      "n_sources": 3,
+      "median_c": 0.007720848582064499,
+      "mean_c": 0.007757002968920027,
+      "std_c": 0.005287790623536081,
+      "median_c_sigma": 2.3111735828928595,
+      "median_delta_chi2": 5.3415233302617935,
+      "median_f_pvalue": 0.4381777023089797
+    },
+    {
+      "source_group": "orbit",
+      "n_sources": 3,
+      "median_c": -0.002200339445528726,
+      "mean_c": 0.023923337320471517,
+      "std_c": 0.058789319113563374,
+      "median_c_sigma": 7.046413687009052,
+      "median_delta_chi2": 49.65194584846904,
+      "median_f_pvalue": 0.8317316737745766
+    },
+    {
+      "source_group": "parallax",
+      "n_sources": 3,
+      "median_c": 0.0022392994327216447,
+      "mean_c": -0.00041309401027291677,
+      "std_c": 0.008177784763063686,
+      "median_c_sigma": 1.0519855344979938,
+      "median_delta_chi2": 1.1066735647930415,
+      "median_f_pvalue": 0.8145639993668389
+    },
+    {
+      "source_group": "qso",
+      "n_sources": 3,
+      "median_c": -0.03682415211290803,
+      "mean_c": -0.09564299331905912,
+      "std_c": 0.2614609450177559,
+      "median_c_sigma": 1.4041542802066025,
+      "median_delta_chi2": 1.971649242622476,
+      "median_f_pvalue": 0.23615375076922984
+    }
+  ],
+  "note": "Pipeline validation fixture. 3 QSOs is insufficient for a detection. Full DR4 will provide ~10^6 QSOs for this test.",
+  "key_findings": {
+    "median_c_sigma_all": 1.6819166613716212,
+    "median_delta_chi2": 2.891690078166903,
+    "n_sources_c_gt_2sigma": 5
+  }
+}

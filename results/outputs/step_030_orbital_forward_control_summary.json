@@ -1,0 +1,1378 @@
+{
+  "input": "kinematic_results.parquet",
+  "n_valid_rv_parent": 19997,
+  "primary_scheme": "scale2_err1_sig2_plx3",
+  "observed_rv_confirmed": {
+    "n_inner": 68,
+    "n_outer": 336,
+    "observed": {
+      "median": 1.1861192649122174,
+      "q80": 1.1105728011103246,
+      "q90": 1.268457789438977,
+      "q95": 1.3037664122311021,
+      "rms_noise_corrected": 1.2550621228036063
+    },
+    "bootstrap": {
+      "median": {
+        "mean": 1.2219029414511178,
+        "median": 1.188556269962001,
+        "ci95": [
+          0.9791258181238647,
+          1.6761749751980093
+        ],
+        "sigma_approx": 0.1778219300422417
+      },
+      "q80": {
+        "mean": 1.1758955720108033,
+        "median": 1.1321374819551107,
+        "ci95": [
+          0.9585332105550965,
+          1.4802881589085732
+        ],
+        "sigma_approx": 0.13310319793620592
+      },
+      "q90": {
+        "mean": 1.2627300753619128,
+        "median": 1.2648467830510706,
+        "ci95": [
+          1.0594457990488535,
+          1.458535396698986
+        ],
+        "sigma_approx": 0.10181044162195228
+      },
+      "q95": {
+        "mean": 1.3425568145335187,
+        "median": 1.3290315095944312,
+        "ci95": [
+          1.1638899081363139,
+          1.6130777060878683
+        ],
+        "sigma_approx": 0.11459082960295956
+      },
+      "rms_noise_corrected": {
+        "mean": 1.2631214903181271,
+        "median": 1.258163811216332,
+        "ci95": [
+          1.101361239019891,
+          1.4539577710494556
+        ],
+        "sigma_approx": 0.08994974775506252
+      }
+    },
+    "covariance_5x5": {
+      "stat_order": [
+        "median",
+        "q80",
+        "q90",
+        "q95",
+        "rms_noise_corrected"
+      ],
+      "n_joint_draws": 2000,
+      "covariance_matrix": [
+        [
+          0.032937426440876154,
+          0.013743084781008405,
+          0.005347874926939182,
+          0.003745172255708616,
+          0.011447162564341968
+        ],
+        [
+          0.013743084781008405,
+          0.022142360992238933,
+          0.008029034589095234,
+          0.0067604475305497,
+          0.010871992976297372
+        ],
+        [
+          0.005347874926939182,
+          0.008029034589095234,
+          0.009129940495300812,
+          0.006598053267290026,
+          0.0059198793106294036
+        ],
+        [
+          0.003745172255708616,
+          0.0067604475305497,
+          0.006598053267290026,
+          0.013917432364922927,
+          0.006133745773083145
+        ],
+        [
+          0.011447162564341968,
+          0.010871992976297372,
+          0.0059198793106294036,
+          0.006133745773083145,
+          0.007753813407404141
+        ]
+      ],
+      "correlation_matrix": [
+        [
+          1.0,
+          0.5088941176921077,
+          0.308391526618156,
+          0.1749231971042573,
+          0.7163006516306424
+        ],
+        [
+          0.5088941176921077,
+          1.0,
+          0.5646994853126533,
+          0.3851092262165135,
+          0.8297352233890404
+        ],
+        [
+          0.308391526618156,
+          0.5646994853126533,
+          1.0,
+          0.5853320223376188,
+          0.7035925081663136
+        ],
+        [
+          0.1749231971042573,
+          0.3851092262165135,
+          0.5853320223376188,
+          1.0,
+          0.5904573582927372
+        ],
+        [
+          0.7163006516306424,
+          0.8297352233890404,
+          0.7035925081663136,
+          0.5904573582927372,
+          1.0000000000000002
+        ]
+      ],
+      "condition_number": 99.01111469653576
+    }
+  },
+  "orbital_template_validation": {
+    "circular": {
+      "max_abs_vis_viva_error": 8.881784197001252e-16,
+      "max_abs_radius_error": 4.440892098500626e-16,
+      "max_abs_pnorm_minus_1": 3.3306690738754696e-16,
+      "max_abs_qnorm_minus_1": 3.3306690738754696e-16,
+      "max_abs_p_dot_q": 2.7755575615628914e-16,
+      "unselected_normalized_tangential_median": 0.6755999003238781,
+      "unselected_normalized_tangential_q90": 0.9297207457766044
+    },
+    "uniform": {
+      "max_abs_vis_viva_error": 7.673861546209082e-13,
+      "max_abs_radius_error": 8.881784197001252e-16,
+      "max_abs_pnorm_minus_1": 3.3306690738754696e-16,
+      "max_abs_qnorm_minus_1": 3.3306690738754696e-16,
+      "max_abs_p_dot_q": 2.7755575615628914e-16,
+      "unselected_normalized_tangential_median": 0.6047165250720514,
+      "unselected_normalized_tangential_q90": 0.9344786568941532
+    },
+    "thermal": {
+      "max_abs_vis_viva_error": 1.3073986337985843e-12,
+      "max_abs_radius_error": 6.661338147750939e-16,
+      "max_abs_pnorm_minus_1": 3.3306690738754696e-16,
+      "max_abs_qnorm_minus_1": 3.3306690738754696e-16,
+      "max_abs_p_dot_q": 2.7755575615628914e-16,
+      "unselected_normalized_tangential_median": 0.5491401930507602,
+      "unselected_normalized_tangential_q90": 0.9394029358224989
+    },
+    "superthermal": {
+      "max_abs_vis_viva_error": 7.958078640513122e-13,
+      "max_abs_radius_error": 6.661338147750939e-16,
+      "max_abs_pnorm_minus_1": 3.3306690738754696e-16,
+      "max_abs_qnorm_minus_1": 3.3306690738754696e-16,
+      "max_abs_p_dot_q": 2.7755575615628914e-16,
+      "unselected_normalized_tangential_median": 0.5117219290427409,
+      "unselected_normalized_tangential_q90": 0.9433516929590221
+    },
+    "fixed08": {
+      "max_abs_vis_viva_error": 1.0658141036401503e-14,
+      "max_abs_radius_error": 8.881784197001252e-16,
+      "max_abs_pnorm_minus_1": 3.3306690738754696e-16,
+      "max_abs_qnorm_minus_1": 3.3306690738754696e-16,
+      "max_abs_p_dot_q": 2.7755575615628914e-16,
+      "unselected_normalized_tangential_median": 0.4806569543056166,
+      "unselected_normalized_tangential_q90": 0.9543645685048019
+    },
+    "fixed09": {
+      "max_abs_vis_viva_error": 2.842170943040401e-14,
+      "max_abs_radius_error": 8.881784197001252e-16,
+      "max_abs_pnorm_minus_1": 3.3306690738754696e-16,
+      "max_abs_qnorm_minus_1": 3.3306690738754696e-16,
+      "max_abs_p_dot_q": 2.7755575615628914e-16,
+      "unselected_normalized_tangential_median": 0.42423039273301166,
+      "unselected_normalized_tangential_q90": 0.9479755595963798
+    },
+    "fixed095": {
+      "max_abs_vis_viva_error": 1.0658141036401503e-13,
+      "max_abs_radius_error": 8.881784197001252e-16,
+      "max_abs_pnorm_minus_1": 3.3306690738754696e-16,
+      "max_abs_qnorm_minus_1": 3.3306690738754696e-16,
+      "max_abs_p_dot_q": 2.7755575615628914e-16,
+      "unselected_normalized_tangential_median": 0.3936055543267166,
+      "unselected_normalized_tangential_q90": 0.9372917126663529
+    }
+  },
+  "system_noise_covariance_validation": {
+    "median_forward_trace_over_catalogue_noise_variance": 1.0,
+    "correlation_forward_noise_norm_with_catalogue": 0.9999999999999984
+  },
+  "newtonian_null": {
+    "eccentricity_models": {
+      "circular": {
+        "ratios": {
+          "median": 0.9426744373564482,
+          "q80": 0.9698336638786859,
+          "q90": 0.9836536309806083,
+          "q95": 0.9925982934540077,
+          "rms_noise_corrected": 0.9593254554414761
+        },
+        "pass_rates": {
+          "all": {
+            "passes": 51757,
+            "trials": 1279808,
+            "pass_rate": 0.040441222433365
+          },
+          "inner": {
+            "passes": 4040,
+            "trials": 27648,
+            "pass_rate": 0.14612268518518517
+          },
+          "mid": {
+            "passes": 23091,
+            "trials": 481920,
+            "pass_rate": 0.04791459163346613
+          },
+          "outer": {
+            "passes": 24626,
+            "trials": 770240,
+            "pass_rate": 0.031971852928957205
+          }
+        },
+        "stats": {
+          "inner": {
+            "n_realization_passes": 4040,
+            "sum_design_weight": 84779.84888888888,
+            "median": 0.7244282278888872,
+            "q80": 0.8952556297899268,
+            "q90": 0.9486004536850056,
+            "q95": 0.9751583238567424,
+            "rms_noise_corrected": 0.7363325275732191,
+            "frac_gt_1p2": 0.0,
+            "frac_gt_1p5": 0.0,
+            "median_noise_to_vcirc": 0.004389897453775594,
+            "median_true_normalized_tangential": 0.7238616297277437,
+            "q90_true_normalized_tangential": 0.9486913233166478
+          },
+          "outer": {
+            "n_realization_passes": 24626,
+            "sum_design_weight": 44409.826625,
+            "median": 0.6828999721302855,
+            "q80": 0.8682490475471851,
+            "q90": 0.9330942806171081,
+            "q95": 0.9679404881076731,
+            "rms_noise_corrected": 0.7063825373705517,
+            "frac_gt_1p2": 4.503507786436894e-05,
+            "frac_gt_1p5": 0.0,
+            "median_noise_to_vcirc": 0.03606467742700199,
+            "median_true_normalized_tangential": 0.6813990403812082,
+            "q90_true_normalized_tangential": 0.9328683755455798
+          }
+        }
+      },
+      "uniform": {
+        "ratios": {
+          "median": 0.9612666540544494,
+          "q80": 0.9839029721624807,
+          "q90": 0.9830552743273698,
+          "q95": 1.0026390502677975,
+          "rms_noise_corrected": 0.976648450931634
+        },
+        "pass_rates": {
+          "all": {
+            "passes": 52745,
+            "trials": 1279808,
+            "pass_rate": 0.0412132132319848
+          },
+          "inner": {
+            "passes": 4298,
+            "trials": 27648,
+            "pass_rate": 0.1554542824074074
+          },
+          "mid": {
+            "passes": 23541,
+            "trials": 481920,
+            "pass_rate": 0.048848356573705176
+          },
+          "outer": {
+            "passes": 24906,
+            "trials": 770240,
+            "pass_rate": 0.03233537598670544
+          }
+        },
+        "stats": {
+          "inner": {
+            "n_realization_passes": 4298,
+            "sum_design_weight": 90194.00755555555,
+            "median": 0.6276412893873775,
+            "q80": 0.8464605474262908,
+            "q90": 0.9532126913933673,
+            "q95": 1.0109329571453396,
+            "rms_noise_corrected": 0.6701129789764037,
+            "frac_gt_1p2": 0.004187994416007445,
+            "frac_gt_1p5": 0.0,
+            "median_noise_to_vcirc": 0.004242323865686194,
+            "median_true_normalized_tangential": 0.6287652872006843,
+            "q90_true_normalized_tangential": 0.9520302475828827
+          },
+          "outer": {
+            "n_realization_passes": 24906,
+            "sum_design_weight": 44982.250875,
+            "median": 0.6033306421958248,
+            "q80": 0.832835048431008,
+            "q90": 0.9370607638300372,
+            "q95": 1.0136008600366193,
+            "rms_noise_corrected": 0.6544648028664872,
+            "frac_gt_1p2": 0.006463568837583209,
+            "frac_gt_1p5": 0.0,
+            "median_noise_to_vcirc": 0.03607077532119512,
+            "median_true_normalized_tangential": 0.605784561068611,
+            "q90_true_normalized_tangential": 0.9360960701249852
+          }
+        }
+      },
+      "thermal": {
+        "ratios": {
+          "median": 0.984114006786019,
+          "q80": 0.977129267325205,
+          "q90": 0.9836119540974848,
+          "q95": 0.98923488991048,
+          "rms_noise_corrected": 0.9800434981657766
+        },
+        "pass_rates": {
+          "all": {
+            "passes": 52953,
+            "trials": 1279808,
+            "pass_rate": 0.041375737610641596
+          },
+          "inner": {
+            "passes": 4445,
+            "trials": 27648,
+            "pass_rate": 0.16077112268518517
+          },
+          "mid": {
+            "passes": 23603,
+            "trials": 481920,
+            "pass_rate": 0.048977008632138115
+          },
+          "outer": {
+            "passes": 24905,
+            "trials": 770240,
+            "pass_rate": 0.03233407769007063
+          }
+        },
+        "stats": {
+          "inner": {
+            "n_realization_passes": 4445,
+            "sum_design_weight": 93278.81888888888,
+            "median": 0.5578086298495626,
+            "q80": 0.8304543427721741,
+            "q90": 0.956692639656569,
+            "q95": 1.0517460153783806,
+            "rms_noise_corrected": 0.6388593717653203,
+            "frac_gt_1p2": 0.011023622047244094,
+            "frac_gt_1p5": 0.0,
+            "median_noise_to_vcirc": 0.004172930927722815,
+            "median_true_normalized_tangential": 0.5568425824563884,
+            "q90_true_normalized_tangential": 0.9553029169179604
+          },
+          "outer": {
+            "n_realization_passes": 24905,
+            "sum_design_weight": 45082.250499999995,
+            "median": 0.5489472857410724,
+            "q80": 0.8114612435000091,
+            "q90": 0.9410143167632787,
+            "q95": 1.0404238537366184,
+            "rms_noise_corrected": 0.6261099735408748,
+            "frac_gt_1p2": 0.008494027488711994,
+            "frac_gt_1p5": 0.0,
+            "median_noise_to_vcirc": 0.03605976791382695,
+            "median_true_normalized_tangential": 0.5493611701998807,
+            "q90_true_normalized_tangential": 0.9405892376848216
+          }
+        }
+      },
+      "superthermal": {
+        "ratios": {
+          "median": 0.9980788737462252,
+          "q80": 0.9964997027055926,
+          "q90": 0.9946476286872339,
+          "q95": 0.9909598693797764,
+          "rms_noise_corrected": 0.9953095441755236
+        },
+        "pass_rates": {
+          "all": {
+            "passes": 53076,
+            "trials": 1279808,
+            "pass_rate": 0.04147184577686653
+          },
+          "inner": {
+            "passes": 4457,
+            "trials": 27648,
+            "pass_rate": 0.16120515046296297
+          },
+          "mid": {
+            "passes": 23755,
+            "trials": 481920,
+            "pass_rate": 0.049292413678618856
+          },
+          "outer": {
+            "passes": 24864,
+            "trials": 770240,
+            "pass_rate": 0.03228084752804321
+          }
+        },
+        "stats": {
+          "inner": {
+            "n_realization_passes": 4457,
+            "sum_design_weight": 93530.64022222222,
+            "median": 0.5084720857731037,
+            "q80": 0.8005156769423121,
+            "q90": 0.9502414174986903,
+            "q95": 1.0581136403876188,
+            "rms_noise_corrected": 0.6119862911776827,
+            "frac_gt_1p2": 0.010545209782364819,
+            "frac_gt_1p5": 0.0,
+            "median_noise_to_vcirc": 0.004172930927722815,
+            "median_true_normalized_tangential": 0.5091285443770599,
+            "q90_true_normalized_tangential": 0.950748264985407
+          },
+          "outer": {
+            "n_realization_passes": 24864,
+            "sum_design_weight": 44977.82487499999,
+            "median": 0.5074952466998133,
+            "q80": 0.7977136340841802,
+            "q90": 0.9451553725954681,
+            "q95": 1.0485481548674744,
+            "rms_noise_corrected": 0.6091157965137286,
+            "frac_gt_1p2": 0.010558011115916598,
+            "frac_gt_1p5": 0.0,
+            "median_noise_to_vcirc": 0.03605976791382695,
+            "median_true_normalized_tangential": 0.5078690364887398,
+            "q90_true_normalized_tangential": 0.9422823781659065
+          }
+        }
+      },
+      "fixed08": {
+        "ratios": {
+          "median": 1.0157842901965517,
+          "q80": 1.0081784514161343,
+          "q90": 1.0027284300702366,
+          "q95": 0.9853290145106022,
+          "rms_noise_corrected": 1.0053314049219968
+        },
+        "pass_rates": {
+          "all": {
+            "passes": 53186,
+            "trials": 1279808,
+            "pass_rate": 0.04155779616942541
+          },
+          "inner": {
+            "passes": 4537,
+            "trials": 27648,
+            "pass_rate": 0.16409866898148148
+          },
+          "mid": {
+            "passes": 23771,
+            "trials": 481920,
+            "pass_rate": 0.04932561420982736
+          },
+          "outer": {
+            "passes": 24878,
+            "trials": 770240,
+            "pass_rate": 0.03229902368093062
+          }
+        },
+        "stats": {
+          "inner": {
+            "n_realization_passes": 4537,
+            "sum_design_weight": 95209.44911111111,
+            "median": 0.4771621914122424,
+            "q80": 0.7916815627927715,
+            "q90": 0.9582045625552259,
+            "q95": 1.0826542504928918,
+            "rms_noise_corrected": 0.6053961362937222,
+            "frac_gt_1p2": 0.011681728014106236,
+            "frac_gt_1p5": 0.0,
+            "median_noise_to_vcirc": 0.004172930927722815,
+            "median_true_normalized_tangential": 0.47676173525228144,
+            "q90_true_normalized_tangential": 0.9577754577193718
+          },
+          "outer": {
+            "n_realization_passes": 24878,
+            "sum_design_weight": 44867.001625000004,
+            "median": 0.48469385791231584,
+            "q80": 0.7981562919911215,
+            "q90": 0.9608189566971395,
+            "q95": 1.0667706456938757,
+            "rms_noise_corrected": 0.6086237482345164,
+            "frac_gt_1p2": 0.012090561667881456,
+            "frac_gt_1p5": 0.0,
+            "median_noise_to_vcirc": 0.03605976791382695,
+            "median_true_normalized_tangential": 0.4844784735811924,
+            "q90_true_normalized_tangential": 0.9588630586786292
+          }
+        }
+      },
+      "fixed09": {
+        "ratios": {
+          "median": 1.021328617342509,
+          "q80": 0.9975613926470399,
+          "q90": 0.9826050818911997,
+          "q95": 0.9961915227155489,
+          "rms_noise_corrected": 0.9960976511832808
+        },
+        "pass_rates": {
+          "all": {
+            "passes": 53814,
+            "trials": 1279808,
+            "pass_rate": 0.042048494774216134
+          },
+          "inner": {
+            "passes": 4750,
+            "trials": 27648,
+            "pass_rate": 0.17180266203703703
+          },
+          "mid": {
+            "passes": 24002,
+            "trials": 481920,
+            "pass_rate": 0.04980494687915007
+          },
+          "outer": {
+            "passes": 25062,
+            "trials": 770240,
+            "pass_rate": 0.0325379102617366
+          }
+        },
+        "stats": {
+          "inner": {
+            "n_realization_passes": 4750,
+            "sum_design_weight": 99679.27777777777,
+            "median": 0.41220946451812657,
+            "q80": 0.767946516201871,
+            "q90": 0.965964927604739,
+            "q95": 1.0808780324602807,
+            "rms_noise_corrected": 0.5783228792460218,
+            "frac_gt_1p2": 0.017894736842105265,
+            "frac_gt_1p5": 0.0,
+            "median_noise_to_vcirc": 0.004172930927722815,
+            "median_true_normalized_tangential": 0.4117777192352082,
+            "q90_true_normalized_tangential": 0.9648808813384961
+          },
+          "outer": {
+            "n_realization_passes": 25062,
+            "sum_design_weight": 45350.4125,
+            "median": 0.42100132245179417,
+            "q80": 0.7660737961807811,
+            "q90": 0.9491620467930812,
+            "q95": 1.0767615330263935,
+            "rms_noise_corrected": 0.5760660616425144,
+            "frac_gt_1p2": 0.014893761991690813,
+            "frac_gt_1p5": 0.0,
+            "median_noise_to_vcirc": 0.03605976791382695,
+            "median_true_normalized_tangential": 0.42118737041509274,
+            "q90_true_normalized_tangential": 0.9465548943630071
+          }
+        }
+      },
+      "fixed095": {
+        "ratios": {
+          "median": 1.0657121469023156,
+          "q80": 1.0372243933121434,
+          "q90": 1.0078590069945,
+          "q95": 1.0093411271845152,
+          "rms_noise_corrected": 1.0252289039218745
+        },
+        "pass_rates": {
+          "all": {
+            "passes": 54016,
+            "trials": 1279808,
+            "pass_rate": 0.04220633094964245
+          },
+          "inner": {
+            "passes": 4840,
+            "trials": 27648,
+            "pass_rate": 0.17505787037037038
+          },
+          "mid": {
+            "passes": 24116,
+            "trials": 481920,
+            "pass_rate": 0.05004150066401063
+          },
+          "outer": {
+            "passes": 25060,
+            "trials": 770240,
+            "pass_rate": 0.03253531366846697
+          }
+        },
+        "stats": {
+          "inner": {
+            "n_realization_passes": 4840,
+            "sum_design_weight": 101567.93777777777,
+            "median": 0.37040749120017175,
+            "q80": 0.7243473499980391,
+            "q90": 0.9332569277540238,
+            "q95": 1.0623591584415368,
+            "rms_noise_corrected": 0.5466490112023412,
+            "frac_gt_1p2": 0.01859504132231405,
+            "frac_gt_1p5": 0.0,
+            "median_noise_to_vcirc": 0.0041075242066487445,
+            "median_true_normalized_tangential": 0.3688768625073684,
+            "q90_true_normalized_tangential": 0.9309707262343491
+          },
+          "outer": {
+            "n_realization_passes": 25060,
+            "sum_design_weight": 45244.081125,
+            "median": 0.3947477626756356,
+            "q80": 0.751310740648975,
+            "q90": 0.9405914004769081,
+            "q95": 1.0722827904561738,
+            "rms_noise_corrected": 0.5604403665849528,
+            "frac_gt_1p2": 0.018598026616459436,
+            "frac_gt_1p5": 0.0,
+            "median_noise_to_vcirc": 0.03607077532119512,
+            "median_true_normalized_tangential": 0.3948860047052463,
+            "q90_true_normalized_tangential": 0.9395634813776766
+          }
+        }
+      }
+    },
+    "ratio_envelope_min_across_eccentricity": {
+      "median": 0.9426744373564482,
+      "q80": 0.9698336638786859,
+      "q90": 0.9826050818911997,
+      "q95": 0.9853290145106022,
+      "rms_noise_corrected": 0.9593254554414761
+    },
+    "ratio_envelope_max_across_eccentricity": {
+      "median": 1.0657121469023156,
+      "q80": 1.0372243933121434,
+      "q90": 1.0078590069945,
+      "q95": 1.0093411271845152,
+      "rms_noise_corrected": 1.0252289039218745
+    },
+    "observed_bootstrap_probability_ratio_le_envelope_max": {
+      "median": 0.163,
+      "q80": 0.168,
+      "q90": 0.0025,
+      "q95": 0.0,
+      "rms_noise_corrected": 0.0
+    }
+  },
+  "primary_thermal_controls": {
+    "newtonian": {
+      "ratios": {
+        "median": 0.9878906141941071,
+        "q80": 0.9959090641675876,
+        "q90": 0.9926984157560861,
+        "q95": 0.9945681059511624,
+        "rms_noise_corrected": 0.9922920090272414
+      },
+      "pass_rates": {
+        "all": {
+          "passes": 106184,
+          "trials": 2559616,
+          "pass_rate": 0.04148434765214782
+        },
+        "inner": {
+          "passes": 8867,
+          "trials": 55296,
+          "pass_rate": 0.16035517939814814
+        },
+        "mid": {
+          "passes": 47467,
+          "trials": 963840,
+          "pass_rate": 0.04924780046480744
+        },
+        "outer": {
+          "passes": 49850,
+          "trials": 1540480,
+          "pass_rate": 0.032360043622766926
+        }
+      },
+      "fit_to_observed_independent_stat_approx": {
+        "chi2_independent_stat_approx": 25.135801408871338,
+        "n_statistics": 5,
+        "by_statistic": {
+          "median": {
+            "predicted": 0.9878906141941071,
+            "observed": 1.1861192649122174,
+            "sigma_approx": 0.1778219300422417,
+            "z_pred_minus_obs": -1.1147593025844509
+          },
+          "q80": {
+            "predicted": 0.9959090641675876,
+            "observed": 1.1105728011103246,
+            "sigma_approx": 0.13310319793620592,
+            "z_pred_minus_obs": -0.8614649288719072
+          },
+          "q90": {
+            "predicted": 0.9926984157560861,
+            "observed": 1.268457789438977,
+            "sigma_approx": 0.10181044162195228,
+            "z_pred_minus_obs": -2.708556895439612
+          },
+          "q95": {
+            "predicted": 0.9945681059511624,
+            "observed": 1.3037664122311021,
+            "sigma_approx": 0.11459082960295956,
+            "z_pred_minus_obs": -2.698281418777284
+          },
+          "rms_noise_corrected": {
+            "predicted": 0.9922920090272414,
+            "observed": 1.2550621228036063,
+            "sigma_approx": 0.08994974775506252,
+            "z_pred_minus_obs": -2.921299062359803
+          }
+        },
+        "chi2_covariance_5dof": 24.04683895775529,
+        "p_chi2_covariance_5dof": 0.00021265908397662524,
+        "p_bootstrap_mahalanobis": 0.003
+      },
+      "observed_bootstrap_probability_ratio_le_prediction": {
+        "median": 0.032,
+        "q80": 0.076,
+        "q90": 0.001,
+        "q95": 0.0,
+        "rms_noise_corrected": 0.0
+      }
+    },
+    "tep_alpha_0p371_rs_7000": {
+      "ratios": {
+        "median": 1.2780673681221932,
+        "q80": 1.2866992395553882,
+        "q90": 1.2805172424510332,
+        "q95": 1.274212991850825,
+        "rms_noise_corrected": 1.2819590700092744
+      },
+      "pass_rates": {
+        "all": {
+          "passes": 104782,
+          "trials": 2559616,
+          "pass_rate": 0.04093660924138621
+        },
+        "inner": {
+          "passes": 8802,
+          "trials": 55296,
+          "pass_rate": 0.1591796875
+        },
+        "mid": {
+          "passes": 46822,
+          "trials": 963840,
+          "pass_rate": 0.04857860225763612
+        },
+        "outer": {
+          "passes": 49158,
+          "trials": 1540480,
+          "pass_rate": 0.0319108329871209
+        }
+      },
+      "fit_to_observed_independent_stat_approx": {
+        "chi2_independent_stat_approx": 2.188273797249893,
+        "n_statistics": 5,
+        "by_statistic": {
+          "median": {
+            "predicted": 1.2780673681221932,
+            "observed": 1.1861192649122174,
+            "sigma_approx": 0.1778219300422417,
+            "z_pred_minus_obs": 0.5170796604678258
+          },
+          "q80": {
+            "predicted": 1.2866992395553882,
+            "observed": 1.1105728011103246,
+            "sigma_approx": 0.13310319793620592,
+            "z_pred_minus_obs": 1.3232322076099026
+          },
+          "q90": {
+            "predicted": 1.2805172424510332,
+            "observed": 1.268457789438977,
+            "sigma_approx": 0.10181044162195228,
+            "z_pred_minus_obs": 0.11845006091650115
+          },
+          "q95": {
+            "predicted": 1.274212991850825,
+            "observed": 1.3037664122311021,
+            "sigma_approx": 0.11459082960295956,
+            "z_pred_minus_obs": -0.25790388709703443
+          },
+          "rms_noise_corrected": {
+            "predicted": 1.2819590700092744,
+            "observed": 1.2550621228036063,
+            "sigma_approx": 0.08994974775506252,
+            "z_pred_minus_obs": 0.29902193032169283
+          }
+        },
+        "chi2_covariance_5dof": 3.682804187516915,
+        "p_chi2_covariance_5dof": 0.5959250245407859,
+        "p_bootstrap_mahalanobis": 0.549
+      }
+    }
+  },
+  "tep_response_grid": {
+    "alpha_grid": [
+      0.0,
+      0.2,
+      0.35,
+      0.371,
+      0.5
+    ],
+    "rs_grid_AU": [
+      2940.0,
+      5000.0,
+      7000.0,
+      10000.0
+    ],
+    "best_fit": {
+      "eccentricity_model": "thermal",
+      "alpha": 0.35,
+      "rs_AU": 10000.0,
+      "ratios": {
+        "median": 1.2303591522552766,
+        "q80": 1.2273002958161245,
+        "q90": 1.238302001436611,
+        "q95": 1.2427274518783469,
+        "rms_noise_corrected": 1.2322007044935825
+      },
+      "fit": {
+        "chi2_independent_stat_approx": 1.2670353321061278,
+        "n_statistics": 5,
+        "by_statistic": {
+          "median": {
+            "predicted": 1.2303591522552766,
+            "observed": 1.1861192649122174,
+            "sigma_approx": 0.1778219300422417,
+            "z_pred_minus_obs": 0.24878757829560144
+          },
+          "q80": {
+            "predicted": 1.2273002958161245,
+            "observed": 1.1105728011103246,
+            "sigma_approx": 0.13310319793620592,
+            "z_pred_minus_obs": 0.8769698738699381
+          },
+          "q90": {
+            "predicted": 1.238302001436611,
+            "observed": 1.268457789438977,
+            "sigma_approx": 0.10181044162195228,
+            "z_pred_minus_obs": -0.29619543459345715
+          },
+          "q95": {
+            "predicted": 1.2427274518783469,
+            "observed": 1.3037664122311021,
+            "sigma_approx": 0.11459082960295956,
+            "z_pred_minus_obs": -0.5326688057346849
+          },
+          "rms_noise_corrected": {
+            "predicted": 1.2322007044935825,
+            "observed": 1.2550621228036063,
+            "sigma_approx": 0.08994974775506252,
+            "z_pred_minus_obs": -0.25415767003901435
+          }
+        },
+        "chi2_covariance_5dof": 4.780242873433125,
+        "p_chi2_covariance_5dof": 0.44328410567855037,
+        "p_bootstrap_mahalanobis": 0.4195
+      }
+    },
+    "canonical_alpha_0p371_best_rs": {
+      "eccentricity_model": "thermal",
+      "alpha": 0.371,
+      "rs_AU": 10000.0,
+      "ratios": {
+        "median": 1.2441944934652218,
+        "q80": 1.242142341485001,
+        "q90": 1.2533864777883135,
+        "q95": 1.2585206755558713,
+        "rms_noise_corrected": 1.2469409398572626
+      },
+      "fit": {
+        "chi2_independent_stat_approx": 1.2697192063903817,
+        "n_statistics": 5,
+        "by_statistic": {
+          "median": {
+            "predicted": 1.2441944934652218,
+            "observed": 1.1861192649122174,
+            "sigma_approx": 0.1778219300422417,
+            "z_pred_minus_obs": 0.32659204935639036
+          },
+          "q80": {
+            "predicted": 1.242142341485001,
+            "observed": 1.1105728011103246,
+            "sigma_approx": 0.13310319793620592,
+            "z_pred_minus_obs": 0.9884776805868737
+          },
+          "q90": {
+            "predicted": 1.2533864777883135,
+            "observed": 1.268457789438977,
+            "sigma_approx": 0.10181044162195228,
+            "z_pred_minus_obs": -0.14803306429636282
+          },
+          "q95": {
+            "predicted": 1.2585206755558713,
+            "observed": 1.3037664122311021,
+            "sigma_approx": 0.11459082960295956,
+            "z_pred_minus_obs": -0.3948460520968444
+          },
+          "rms_noise_corrected": {
+            "predicted": 1.2469409398572626,
+            "observed": 1.2550621228036063,
+            "sigma_approx": 0.08994974775506252,
+            "z_pred_minus_obs": -0.0902857778818685
+          }
+        },
+        "chi2_covariance_5dof": 4.3126849330185975,
+        "p_chi2_covariance_5dof": 0.5053295182756555,
+        "p_bootstrap_mahalanobis": 0.465
+      }
+    }
+  },
+  "noise_underestimate_sensitivity_newtonian": [
+    {
+      "pm_noise_scale": 1.0,
+      "ratios": {
+        "median": 0.9871966264943484,
+        "q80": 0.9971832395840654,
+        "q90": 1.0017982667277594,
+        "q95": 1.0099504050357038,
+        "rms_noise_corrected": 0.9978717031985874
+      },
+      "pass_rates": {
+        "all": {
+          "passes": 52955,
+          "trials": 1279808,
+          "pass_rate": 0.04137730034505176
+        },
+        "inner": {
+          "passes": 4415,
+          "trials": 27648,
+          "pass_rate": 0.15968605324074073
+        },
+        "mid": {
+          "passes": 23705,
+          "trials": 481920,
+          "pass_rate": 0.049188662018592295
+        },
+        "outer": {
+          "passes": 24835,
+          "trials": 770240,
+          "pass_rate": 0.03224319692563357
+        }
+      }
+    },
+    {
+      "pm_noise_scale": 1.5,
+      "ratios": {
+        "median": 0.9897782155630828,
+        "q80": 1.0008254621290713,
+        "q90": 1.0059806302031191,
+        "q95": 1.013645310271823,
+        "rms_noise_corrected": 1.000560860298678
+      },
+      "pass_rates": {
+        "all": {
+          "passes": 52955,
+          "trials": 1279808,
+          "pass_rate": 0.04137730034505176
+        },
+        "inner": {
+          "passes": 4415,
+          "trials": 27648,
+          "pass_rate": 0.15968605324074073
+        },
+        "mid": {
+          "passes": 23705,
+          "trials": 481920,
+          "pass_rate": 0.049188662018592295
+        },
+        "outer": {
+          "passes": 24835,
+          "trials": 770240,
+          "pass_rate": 0.03224319692563357
+        }
+      }
+    },
+    {
+      "pm_noise_scale": 2.0,
+      "ratios": {
+        "median": 0.996065326079317,
+        "q80": 1.0040084644469067,
+        "q90": 1.0107482637875636,
+        "q95": 1.0168066478693323,
+        "rms_noise_corrected": 1.0043562828336545
+      },
+      "pass_rates": {
+        "all": {
+          "passes": 52955,
+          "trials": 1279808,
+          "pass_rate": 0.04137730034505176
+        },
+        "inner": {
+          "passes": 4415,
+          "trials": 27648,
+          "pass_rate": 0.15968605324074073
+        },
+        "mid": {
+          "passes": 23705,
+          "trials": 481920,
+          "pass_rate": 0.049188662018592295
+        },
+        "outer": {
+          "passes": 24835,
+          "trials": 770240,
+          "pass_rate": 0.03224319692563357
+        }
+      }
+    }
+  ],
+  "triple_contamination_controls": [
+    {
+      "label": "triple_f10pct_filtered",
+      "triple_fraction_injected": 0.1,
+      "apply_astrometric_filter": true,
+      "surviving_triple_fraction_after_rv_cut": {
+        "inner": 0.005440158259149357,
+        "outer": 0.00927479904602067
+      },
+      "ratios": {
+        "median": 0.9848091076089247,
+        "q80": 0.9908922547485136,
+        "q90": 0.9931749772462789,
+        "q95": 1.000596471106258,
+        "rms_noise_corrected": 1.0476206258837801
+      },
+      "pass_rates": {
+        "all": {
+          "passes": 48338,
+          "trials": 1279808,
+          "pass_rate": 0.03776972795919388
+        },
+        "inner": {
+          "passes": 4044,
+          "trials": 27648,
+          "pass_rate": 0.1462673611111111
+        },
+        "mid": {
+          "passes": 21652,
+          "trials": 481920,
+          "pass_rate": 0.044928618857901725
+        },
+        "outer": {
+          "passes": 22642,
+          "trials": 770240,
+          "pass_rate": 0.029396032405484007
+        }
+      },
+      "fit": {
+        "chi2_independent_stat_approx": 21.7191677599517,
+        "n_statistics": 5,
+        "by_statistic": {
+          "median": {
+            "predicted": 0.9848091076089247,
+            "observed": 1.1861192649122174,
+            "sigma_approx": 0.1778219300422417,
+            "z_pred_minus_obs": -1.1320884733141259
+          },
+          "q80": {
+            "predicted": 0.9908922547485136,
+            "observed": 1.1105728011103246,
+            "sigma_approx": 0.13310319793620592,
+            "z_pred_minus_obs": -0.8991560549820287
+          },
+          "q90": {
+            "predicted": 0.9931749772462789,
+            "observed": 1.268457789438977,
+            "sigma_approx": 0.10181044162195228,
+            "z_pred_minus_obs": -2.7038760249650253
+          },
+          "q95": {
+            "predicted": 1.000596471106258,
+            "observed": 1.3037664122311021,
+            "sigma_approx": 0.11459082960295956,
+            "z_pred_minus_obs": -2.6456736736725226
+          },
+          "rms_noise_corrected": {
+            "predicted": 1.0476206258837801,
+            "observed": 1.2550621228036063,
+            "sigma_approx": 0.08994974775506252,
+            "z_pred_minus_obs": -2.30619320339507
+          }
+        },
+        "chi2_covariance_5dof": 12.999131134715302,
+        "p_chi2_covariance_5dof": 0.023386911671433565,
+        "p_bootstrap_mahalanobis": 0.0345
+      },
+      "observed_bootstrap_probability_ratio_le_prediction": {
+        "median": 0.0305,
+        "q80": 0.0715,
+        "q90": 0.001,
+        "q95": 0.0,
+        "rms_noise_corrected": 0.001
+      }
+    },
+    {
+      "label": "triple_f20pct_filtered",
+      "triple_fraction_injected": 0.2,
+      "apply_astrometric_filter": true,
+      "surviving_triple_fraction_after_rv_cut": {
+        "inner": 0.015555555555555555,
+        "outer": 0.019933719147252314
+      },
+      "ratios": {
+        "median": 0.9958903116133494,
+        "q80": 0.9834988115810395,
+        "q90": 0.9956991867345375,
+        "q95": 1.024776271627658,
+        "rms_noise_corrected": 1.0955533409967328
+      },
+      "pass_rates": {
+        "all": {
+          "passes": 43370,
+          "trials": 1279808,
+          "pass_rate": 0.03388789568435265
+        },
+        "inner": {
+          "passes": 3600,
+          "trials": 27648,
+          "pass_rate": 0.13020833333333334
+        },
+        "mid": {
+          "passes": 19553,
+          "trials": 481920,
+          "pass_rate": 0.04057312416998672
+        },
+        "outer": {
+          "passes": 20217,
+          "trials": 770240,
+          "pass_rate": 0.026247663066057334
+        }
+      },
+      "fit": {
+        "chi2_independent_stat_approx": 18.30557028281456,
+        "n_statistics": 5,
+        "by_statistic": {
+          "median": {
+            "predicted": 0.9958903116133494,
+            "observed": 1.1861192649122174,
+            "sigma_approx": 0.1778219300422417,
+            "z_pred_minus_obs": -1.0697721774455997
+          },
+          "q80": {
+            "predicted": 0.9834988115810395,
+            "observed": 1.1105728011103246,
+            "sigma_approx": 0.13310319793620592,
+            "z_pred_minus_obs": -0.9547027531989843
+          },
+          "q90": {
+            "predicted": 0.9956991867345375,
+            "observed": 1.268457789438977,
+            "sigma_approx": 0.10181044162195228,
+            "z_pred_minus_obs": -2.679082797000927
+          },
+          "q95": {
+            "predicted": 1.024776271627658,
+            "observed": 1.3037664122311021,
+            "sigma_approx": 0.11459082960295956,
+            "z_pred_minus_obs": -2.434663764719254
+          },
+          "rms_noise_corrected": {
+            "predicted": 1.0955533409967328,
+            "observed": 1.2550621228036063,
+            "sigma_approx": 0.08994974775506252,
+            "z_pred_minus_obs": -1.7733099401370587
+          }
+        },
+        "chi2_covariance_5dof": 10.470291001709901,
+        "p_chi2_covariance_5dof": 0.06295504838188525,
+        "p_bootstrap_mahalanobis": 0.0705
+      },
+      "observed_bootstrap_probability_ratio_le_prediction": {
+        "median": 0.0445,
+        "q80": 0.0585,
+        "q90": 0.001,
+        "q95": 0.0,
+        "rms_noise_corrected": 0.022
+      }
+    },
+    {
+      "label": "triple_f35pct_filtered",
+      "triple_fraction_injected": 0.35,
+      "apply_astrometric_filter": true,
+      "surviving_triple_fraction_after_rv_cut": {
+        "inner": 0.035005048805116123,
+        "outer": 0.04238458305817374
+      },
+      "ratios": {
+        "median": 1.0174580553894321,
+        "q80": 1.050737529353068,
+        "q90": 1.0682918495364893,
+        "q95": 1.0767507871319175,
+        "rms_noise_corrected": 1.284681646691717
+      },
+      "pass_rates": {
+        "all": {
+          "passes": 36016,
+          "trials": 1279808,
+          "pass_rate": 0.02814172125818873
+        },
+        "inner": {
+          "passes": 2971,
+          "trials": 27648,
+          "pass_rate": 0.10745804398148148
+        },
+        "mid": {
+          "passes": 16388,
+          "trials": 481920,
+          "pass_rate": 0.034005644090305445
+        },
+        "outer": {
+          "passes": 16657,
+          "trials": 770240,
+          "pass_rate": 0.021625727046115498
+        }
+      },
+      "fit": {
+        "chi2_independent_stat_approx": 9.000299036345773,
+        "n_statistics": 5,
+        "by_statistic": {
+          "median": {
+            "predicted": 1.0174580553894321,
+            "observed": 1.1861192649122174,
+            "sigma_approx": 0.1778219300422417,
+            "z_pred_minus_obs": -0.9484837414750797
+          },
+          "q80": {
+            "predicted": 1.050737529353068,
+            "observed": 1.1105728011103246,
+            "sigma_approx": 0.13310319793620592,
+            "z_pred_minus_obs": -0.4495404519576951
+          },
+          "q90": {
+            "predicted": 1.0682918495364893,
+            "observed": 1.268457789438977,
+            "sigma_approx": 0.10181044162195228,
+            "z_pred_minus_obs": -1.9660649410180748
+          },
+          "q95": {
+            "predicted": 1.0767507871319175,
+            "observed": 1.3037664122311021,
+            "sigma_approx": 0.11459082960295956,
+            "z_pred_minus_obs": -1.9810976662422333
+          },
+          "rms_noise_corrected": {
+            "predicted": 1.284681646691717,
+            "observed": 1.2550621228036063,
+            "sigma_approx": 0.08994974775506252,
+            "z_pred_minus_obs": 0.3292896825988453
+          }
+        },
+        "chi2_covariance_5dof": 44.859314197232514,
+        "p_chi2_covariance_5dof": 1.5496335984451135e-08,
+        "p_bootstrap_mahalanobis": 0.001
+      },
+      "observed_bootstrap_probability_ratio_le_prediction": {
+        "median": 0.072,
+        "q80": 0.1965,
+        "q90": 0.029,
+        "q95": 0.001,
+        "rms_noise_corrected": 0.6205
+      }
+    },
+    {
+      "label": "triple_f20pct_unfiltered",
+      "triple_fraction_injected": 0.2,
+      "apply_astrometric_filter": false,
+      "surviving_triple_fraction_after_rv_cut": {
+        "inner": 0.09034429200103547,
+        "outer": 0.056777079763944416
+      },
+      "ratios": {
+        "median": 0.9852735302837284,
+        "q80": 1.010005425216842,
+        "q90": 1.0245761937278666,
+        "q95": 1.0793233309607315,
+        "rms_noise_corrected": 1.2542429125285657
+      },
+      "pass_rates": {
+        "all": {
+          "passes": 45567,
+          "trials": 1279808,
+          "pass_rate": 0.035604559433915085
+        },
+        "inner": {
+          "passes": 3863,
+          "trials": 27648,
+          "pass_rate": 0.13972077546296297
+        },
+        "mid": {
+          "passes": 20692,
+          "trials": 481920,
+          "pass_rate": 0.04293658698539177
+        },
+        "outer": {
+          "passes": 21012,
+          "trials": 770240,
+          "pass_rate": 0.027279808890735356
+        }
+      },
+      "fit": {
+        "chi2_independent_stat_approx": 11.421142118475286,
+        "n_statistics": 5,
+        "by_statistic": {
+          "median": {
+            "predicted": 0.9852735302837284,
+            "observed": 1.1861192649122174,
+            "sigma_approx": 0.1778219300422417,
+            "z_pred_minus_obs": -1.1294767444081726
+          },
+          "q80": {
+            "predicted": 1.010005425216842,
+            "observed": 1.1105728011103246,
+            "sigma_approx": 0.13310319793620592,
+            "z_pred_minus_obs": -0.7555594264660932
+          },
+          "q90": {
+            "predicted": 1.0245761937278666,
+            "observed": 1.268457789438977,
+            "sigma_approx": 0.10181044162195228,
+            "z_pred_minus_obs": -2.3954477735859747
+          },
+          "q95": {
+            "predicted": 1.0793233309607315,
+            "observed": 1.3037664122311021,
+            "sigma_approx": 0.11459082960295956,
+            "z_pred_minus_obs": -1.9586478433573873
+          },
+          "rms_noise_corrected": {
+            "predicted": 1.2542429125285657,
+            "observed": 1.2550621228036063,
+            "sigma_approx": 0.08994974775506252,
+            "z_pred_minus_obs": -0.009107421593569833
+          }
+        },
+        "chi2_covariance_5dof": 43.36854802042494,
+        "p_chi2_covariance_5dof": 3.111018727174849e-08,
+        "p_bootstrap_mahalanobis": 0.001
+      },
+      "observed_bootstrap_probability_ratio_le_prediction": {
+        "median": 0.031,
+        "q80": 0.103,
+        "q90": 0.004,
+        "q95": 0.001,
+        "rms_noise_corrected": 0.4775
+      }
+    }
+  ],
+  "method_notes": {
+    "orbital_scaling": "each Keplerian realization is normalized by the circular speed at its instantaneous projected separation and then mapped onto the observed separation of a real DR4 system; under a scale-invariant semimajor-axis prior the intrinsic Newtonian normalized distribution is therefore common to inner and outer binaries",
+    "rv_selection": "the simulated pass chain uses sigma(DRV)<1 km/s, |DRV|/sigma(DRV)<2, |DRV|<2 v_circ, and parallax consistency |z|<3, exactly matching the primary step-028 scheme",
+    "noise_propagation": "relative proper-motion noise is drawn from the full 2x2 covariance matrix summed over both independent Gaia components, including pmra-pmdec correlation; v_tilde is then positive-part debiased using the catalogue noise variance exactly as in the data pipeline",
+    "statistical_comparison": "chi2 values treat the five ratio statistics as independent for ranking only; their sampling errors are correlated, so the decisive quantities reported are the statistic-specific design-aware bootstrap tail probabilities",
+    "physical_interpretation": "a Newtonian orbital population predicts outer/inner ratios near unity after the scale-free RV selection; the observed upper-tail ratios require a separation-dependent response rather than confirmation selection or ordinary orbital projection"
+  }
+}

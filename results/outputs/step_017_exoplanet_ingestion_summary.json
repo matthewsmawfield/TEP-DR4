@@ -1,0 +1,29 @@
+{
+  "data_release": "Gaia DR4",
+  "tables_queried": [
+    "gaiadr4.gaia_exoplanet_candidates",
+    "gaiadr4.gaia_source",
+    "gaiadr4.nss_two_body_orbit",
+    "gaiadr4.vari_planetary_transit"
+  ],
+  "n_unique_hosts": 9581,
+  "n_with_orbital_period": 7407,
+  "n_with_transit_period": 1007,
+  "n_with_non_keplerian_accel_or_jerk": 390,
+  "median_dist_pc": 226.35078880546496,
+  "median_abs_z_pc": 80.4534009957069,
+  "top_solution_types": {
+    "Orbital": 5026,
+    "planetary transit": 1093,
+    "OrbitalPoorlyConstrained": 1067,
+    "OrbitalAlternative": 935,
+    "Orbital;OrbitalAlternative": 571,
+    "OrbitalAlternativeAcceleration": 224,
+    "OrbitalAlternativeJerk": 150,
+    "DR3 planetary transit;planetary transit": 143,
+    "OrbitalAlternative;OrbitalPoorlyConstrained": 77,
+    "DR3 planetary transit": 70,
+    "SB1": 42,
+    "Orbital;SB1": 34
+  }
+}

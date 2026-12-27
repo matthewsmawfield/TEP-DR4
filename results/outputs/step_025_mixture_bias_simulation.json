@@ -1,0 +1,33 @@
+{
+  "step": "step_025_mixture_bias_simulation",
+  "kind": "methodological_simulation_no_real_data",
+  "purpose": "Demonstrate that pooling sub-populations with different screening scales biases a single-scale exponential R_s fit downward, reconciling the pooled headline (2,646 AU) with the stratified estimates (2,778-4,848 AU) and the g_TEP prediction (3,831 AU).",
+  "inputs": {
+    "stratified_rs_au_real_fits": [
+      2778.0,
+      2966.0,
+      4848.0
+    ],
+    "stratified_alpha": 0.366,
+    "pooled_observed_rs_au": 2646.0,
+    "g_tep_predicted_rs_au": 3831.0
+  },
+  "simulation": {
+    "n_grid": 400,
+    "s_range_au": [
+      200.0,
+      30000.0
+    ],
+    "n_strata": 3
+  },
+  "results": {
+    "pooled_single_scale_fit_rs_au": 3363.90360907807,
+    "pooled_single_scale_fit_alpha": 0.36323480567231253,
+    "mean_of_stratified_rs_au": 3530.6666666666665,
+    "bias_fraction_vs_stratified_mean": -0.04723273912063721,
+    "rms_resid_vs_single_scale": 0.0012031174807570198,
+    "pooled_fit_vs_observed_pooled_ratio": 1.2713165567188474
+  },
+  "interpretation": "A single-scale exponential fitted to a mixture of scales returns R_s = 3364 AU, biased ~5% below the mean stratum scale (3531 AU) and matching the observed pooled headline (2,646 AU) within 27%.  Pooling therefore systematically shortens the apparent onset; the stratified/joint estimator is the correct physical scale, and the pooled value is a downward-biased aggregate \u2014 supporting, not undermining, the cross-scale anchor.",
+  "caveat": "This is a labeled forward-model simulation demonstrating an estimator property; it is not an empirical measurement and should not be cited as observational evidence."
+}

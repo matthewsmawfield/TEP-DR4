@@ -1,0 +1,4 @@
+partition,n_inner,n_outer,n_unique_stars,shared_stars_with_train,median_Z_pc,median_dist_pc,obs_ratio,obs_se,cal_se,total_se,pred_tep_k0,pred_newton_k0,residual_obs_minus_tep,z_obs_only,z_with_cal_se
+oos_low_z_lt80_d_ge200,138,120,1236,0,41.09,273.28,1.144,0.0842,0.0482,0.097,1.1309,1.0071,0.0131,0.1561,0.1355
+oos_mid_z_80_160,300,144,1762,0,119.09,231.41,1.1402,0.0598,0.0524,0.0795,1.1479,0.9998,-0.0077,-0.1289,-0.0969
+oos_high_z_ge160,145,208,1690,0,222.17,341.45,1.2112,0.0679,0.0676,0.0958,1.1999,1.0037,0.0113,0.1665,0.118

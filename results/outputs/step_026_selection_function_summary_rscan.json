@@ -1,0 +1,101 @@
+{
+  "input": "kinematic_results.parquet",
+  "n_input": 35940,
+  "modes": {
+    "strict_unweighted": {
+      "success": true,
+      "r_s_au": 4805.888777018288,
+      "r_s_err_au": 1762.172827940193,
+      "alpha": 0.09478530773192495,
+      "alpha_err": 0.01839637084528675,
+      "chi2": 12.533676003101906,
+      "chi2_flat": 99.94870235359704,
+      "chi2_const": 52.17506954235943,
+      "delta_chi2_vs_flat": 87.41502635049514,
+      "delta_chi2_vs_const": 39.64139353925752
+    },
+    "posterior_weighted": {
+      "success": true,
+      "r_s_au": 12460.433001181713,
+      "r_s_err_au": 4543.14649546489,
+      "alpha": 0.2387574977015767,
+      "alpha_err": 0.060639998685645256,
+      "chi2": 11.98041520641403,
+      "chi2_flat": 168.65596247433564,
+      "chi2_const": 102.12182097407327,
+      "delta_chi2_vs_flat": 156.67554726792162,
+      "delta_chi2_vs_const": 90.14140576765925
+    },
+    "all_unweighted": {
+      "success": true,
+      "r_s_au": 13552.10887401078,
+      "r_s_err_au": 5031.777064130269,
+      "alpha": 0.2565545950643899,
+      "alpha_err": 0.06778939342116996,
+      "chi2": 11.428659956969764,
+      "chi2_flat": 170.72201869826202,
+      "chi2_const": 103.91168592859545,
+      "delta_chi2_vs_flat": 159.29335874129225,
+      "delta_chi2_vs_const": 92.48302597162568
+    }
+  },
+  "metadata": {
+    "strict_unweighted": {
+      "baseline": 0.611176027511518,
+      "baseline_n": 1770,
+      "n_input": 32990
+    },
+    "posterior_weighted": {
+      "baseline": 0.611176058735194,
+      "baseline_n": 1770,
+      "n_input": 34014
+    },
+    "all_unweighted": {
+      "baseline": 0.611176027511518,
+      "baseline_n": 1770,
+      "n_input": 34014
+    }
+  },
+  "environmental_posterior_weighted": {
+    "success": true,
+    "lowZ_fit": {
+      "stratum": "lowZ",
+      "n": 14929,
+      "success": true,
+      "r_s_au": 33241.7881136945,
+      "r_s_err_au": 48125.309040238106,
+      "alpha": 0.3407724026021057,
+      "alpha_err": 0.4136270879954525,
+      "chi2": 9.240305577656885,
+      "chi2_flat": 38.47230500213473,
+      "chi2_const": 31.90688842766314,
+      "delta_chi2_vs_flat": 29.23199942447785,
+      "delta_chi2_vs_const": 22.666582850006257
+    },
+    "highZ_fit": {
+      "stratum": "highZ",
+      "n": 15228,
+      "success": true,
+      "r_s_au": 9063.384775923667,
+      "r_s_err_au": 3681.60032587025,
+      "alpha": 0.24454862421003257,
+      "alpha_err": 0.06399215474929404,
+      "chi2": 11.394747259724024,
+      "chi2_flat": 123.58660571344218,
+      "chi2_const": 64.31565287225034,
+      "delta_chi2_vs_flat": 112.19185845371815,
+      "delta_chi2_vs_const": 52.92090561252631
+    },
+    "ordering_observed": true,
+    "bootstrap_iterations": 200,
+    "bootstrap_valid": 200,
+    "ordering_fraction": 0.725,
+    "r_s_low_median": 39171.77512304143,
+    "r_s_high_median": 10833.208480304933
+  },
+  "method": {
+    "strict_unweighted": "R_chance_align < 0.01 hard purity cut",
+    "posterior_weighted": "all parent candidates weighted by clip(1 - R_chance_align, 0, 1)",
+    "all_unweighted": "all parent candidates without chance-alignment weighting; contamination envelope"
+  }
+}

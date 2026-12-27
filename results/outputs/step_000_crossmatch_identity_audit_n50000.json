@@ -1,0 +1,8 @@
+{
+  "n_pairs_audited": 1000,
+  "n_component_matches": 1984,
+  "unchanged_source_id_fraction": 0.9889112903225806,
+  "changed_source_id_fraction": 0.011088709677419373,
+  "median_angular_distance_mas": 0.04541730880737305,
+  "method": "gaiadr4.dr3_neighbourhood probable_match=true audit; direct IDs retained only with positional consistency and astrometric quality cuts"
+}

@@ -1,0 +1,22 @@
+{
+  "data_source": "Gaia DR4 prerelease (June 2026)",
+  "n_sources": 12,
+  "n_transits": 1008,
+  "n_ccd_observations": 10080,
+  "n_used_by_agis": 7467,
+  "median_time_baseline_years": 5.3364587209737575,
+  "median_transits_per_source": 81.0,
+  "source_groups": {
+    "qso": 3,
+    "magnitude": 3,
+    "parallax": 3,
+    "orbit": 3
+  },
+  "provenance": {
+    "url": "https://anonftp.cosmos.esa.int/pub/GAIA_PUBLIC_DATA/Gaia_DR4/dr4-prerelease/gaia-dr4-prerelease-epoch-astrometry_2026-06-26.zip",
+    "release_date": "2026-06-26",
+    "format": "VOTable BINARY2",
+    "publisher": "ESA/Gaia/DPAC"
+  },
+  "note": "Pipeline validation fixture. NOT scientifically representative."
+}

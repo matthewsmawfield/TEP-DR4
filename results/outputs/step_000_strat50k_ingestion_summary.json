@@ -1,0 +1,22 @@
+{
+  "n_pairs": 49994,
+  "n_unique_component_ids": 99988,
+  "n_component_rows_reused": 23524,
+  "n_component_rows_newly_queried": 76464,
+  "n_direct_component_matches": 99372,
+  "n_rescued_component_matches": 611,
+  "n_pairs_with_finite_astrometry": 49986,
+  "r_chance_align_lt_001_unweighted_fraction": 0.767392087050446,
+  "r_chance_align_lt_001_inverse_probability_weighted_fraction": 0.9510531651334905,
+  "median_sep_au_unweighted": 11240.407829194963,
+  "median_distance_pc": 474.8848856064818,
+  "sampling_weight_max": 25.2668,
+  "allsource_fallback": {
+    "initial_rows_with_missing_critical_astrometry": 2662,
+    "unique_component_ids_targeted": 2662,
+    "allsource_rows_retrieved": 2662,
+    "rows_repaired": 2659,
+    "rows_still_missing_critical_astrometry": 3
+  },
+  "architecture": "inverse-probability-weighted stratified sample of legacy parent candidates, densely sampling wide/high-chance-alignment systems and re-measuring them with DR4 astrometry"
+}

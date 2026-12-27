@@ -1,0 +1,418 @@
+{
+  "total_checks": 30,
+  "passed_checks": 30,
+  "all_passed": true,
+  "gates": {
+    "gate1_data_integrity": {
+      "1.1_catalog_joins_and_ids": {
+        "passed": true,
+        "detail": {
+          "clean_binary_sample.parquet": {
+            "rows": 42142,
+            "dup_pairs": 0,
+            "id1_eq_id2": 0,
+            "unique_stars": 84284,
+            "shared_stars": 0,
+            "ra_wrap": 0
+          },
+          "kinematic_results.parquet": {
+            "rows": 37523,
+            "dup_pairs": 0,
+            "id1_eq_id2": 0,
+            "unique_stars": 75046,
+            "shared_stars": 0,
+            "ra_wrap": 0
+          },
+          "gaia_dr4_expanded_rv_pairs.parquet": {
+            "rows": 21924,
+            "dup_pairs": 0,
+            "id1_eq_id2": 0,
+            "unique_stars": 43848,
+            "shared_stars": 0,
+            "ra_wrap": 0
+          },
+          "kinematic_results_expanded_rv.parquet": {
+            "rows": 16352,
+            "dup_pairs": 0,
+            "id1_eq_id2": 0,
+            "unique_stars": 32704,
+            "shared_stars": 0,
+            "ra_wrap": 0
+          },
+          "gaia_dr4_deep_apxp_multiplicity_pairs.parquet": {
+            "rows": 8955,
+            "dup_pairs": 0,
+            "id1_eq_id2": 0,
+            "unique_stars": 17910,
+            "shared_stars": 0,
+            "ra_wrap": 0
+          },
+          "gaia_dr4_step038_uniform_pairs.parquet": {
+            "rows": 49381,
+            "dup_pairs": 0,
+            "id1_eq_id2": 0,
+            "unique_stars": 98762,
+            "shared_stars": 0,
+            "ra_wrap": 0
+          }
+        }
+      },
+      "1.2_reconcile_sample_counts": {
+        "passed": true,
+        "detail": {
+          "step033_pairs": 21924,
+          "stars_in_pairs": 43848,
+          "ingested_unique_stars": 44333,
+          "orphan_unmatched_partner_stars": 485
+        }
+      },
+      "1.3_column_units_and_dr4_flags": {
+        "passed": true,
+        "detail": {
+          "n_nonpositive_errors": 0,
+          "n_unreliable_astrometry": 0,
+          "n_invalid_rvs": 0,
+          "n_stars_checked": 5596
+        }
+      },
+      "1.4_cache_and_json_completeness": {
+        "passed": true,
+        "detail": {
+          "checked": 11,
+          "missing": []
+        }
+      },
+      "1.5_individual_source_independence": {
+        "passed": true,
+        "detail": {
+          "excluded_rows": 355,
+          "shared_stars_after_dedup": 0
+        }
+      }
+    },
+    "gate2_observable_reconstruction": {
+      "2.1_independent_reconstruction": {
+        "passed": true,
+        "detail": {
+          "max_rel_sep_diff": 3.412866194198314e-06,
+          "n_pairs": 2798
+        }
+      },
+      "2.2_noise_bias_injection_recovery": {
+        "passed": true,
+        "detail": {
+          "max_abs_error": 0.006471208111214599,
+          "cases": {
+            "+0pct": {
+              "true": 1.0,
+              "recovered": 1.0006455139080108,
+              "error": 0.0006455139080108196
+            },
+            "+5pct": {
+              "true": 1.05,
+              "recovered": 1.0518403245764771,
+              "error": 0.0018403245764770926
+            },
+            "+10pct": {
+              "true": 1.1,
+              "recovered": 1.1025972558532333,
+              "error": 0.002597255853233227
+            },
+            "+20pct": {
+              "true": 1.2,
+              "recovered": 1.203849253343804,
+              "error": 0.0038492533438041487
+            },
+            "+30pct": {
+              "true": 1.3,
+              "recovered": 1.3064712081112146,
+              "error": 0.006471208111214599
+            }
+          }
+        }
+      },
+      "2.3_3d_perspective_unit_tests": {
+        "passed": true,
+        "detail": {
+          "equatorial_5arcmin": 2.7086525466416423e-19,
+          "ra_wraparound": 2.0774675478126557e-14,
+          "north_pole_89deg": 8.319085596001056e-15,
+          "south_pole_m89p5deg": 3.727887682085706e-14,
+          "high_vtan_200kms": 3.170025762952925e-14
+        }
+      },
+      "2.4_rv_selection_and_sideband_purity": {
+        "passed": true,
+        "detail": {
+          "n_lt_2vc": 395,
+          "n_8to20vc": 15,
+          "implied_min_purity": 0.9936708860759493
+        }
+      },
+      "2.5_mass_and_parallax_propagation": {
+        "passed": true,
+        "detail": {
+          "rms_pm_only": 1.1758265033156425,
+          "rms_with_flame_mass_and_plx": 1.1758251921966616,
+          "delta": -1.3111189809400514e-06
+        }
+      }
+    },
+    "gate3_physical_model_integrity": {
+      "3.1_reconcile_triple_simulators": {
+        "passed": true,
+        "detail": {
+          "step030_rms_ratio": 1.0991327715026529,
+          "step030_median_ratio": 0.9979058988685409,
+          "step035_rms_ratio": 1.0922665703029104,
+          "step035_median_ratio": 1.0078142460063413,
+          "abs_rms_diff": 0.006866201199742461
+        }
+      },
+      "3.2_pde_normalization_and_screening": {
+        "passed": true,
+        "detail": {
+          "y_x0p05_u0p35": 0.0015707968029230036,
+          "y_x10_u0p35": 0.20056407530427856
+        }
+      },
+      "3.3_crossover_mass_scaling": {
+        "passed": true,
+        "detail": {
+          "formula": "v_TEP/v_N = sqrt(1 + 2*y)",
+          "rstar_1Msun_AU": 4176.452145998316,
+          "rstar_2Msun_AU": 5906.395267473036
+        }
+      },
+      "3.4_non_keplerian_orbital_integration": {
+        "passed": true,
+        "detail": {
+          "exact_nonKep_ratio": 1.1608936113020143,
+          "kepler_scaled_ratio": 1.165974194838093,
+          "rel_diff": -0.0043573721944886205,
+          "max_energy_err": 4.658832369385245e-15
+        }
+      },
+      "3.5_scalar_efe_inversion": {
+        "passed": true,
+        "detail": {
+          "g_N_ext_rar_ms2": 1.420340439978614e-10,
+          "inversion_rel_err": 4.931409961337e-08,
+          "qumond_rar_deep_boost": 1.1701067158896798,
+          "aqual_rar_deep_boost": 1.1622401585216109
+        }
+      }
+    },
+    "gate4_physical_discrimination": {
+      "4.1_axis_coupling_newton_null": {
+        "passed": true,
+        "detail": {
+          "newton_sim_outer_inner": 0.9988510703803969
+        }
+      },
+      "4.2_mass_scaling_exponent_q": {
+        "passed": true,
+        "detail": {
+          "within_one": true,
+          "q_best": 0.5195820449972856,
+          "chi2_free": 14.088540881063281,
+          "chi2_q0p5": 14.088600496513921,
+          "chi2_q0p0": 14.129927731280711,
+          "note": "Compare nested fits over the observed mass range."
+        }
+      },
+      "4.3_environmental_null_injection": {
+        "passed": true,
+        "detail": {
+          "tep_above_003": true,
+          "delta_z_newton": -0.0022364201673577,
+          "delta_z_qumond_rar_exact": 0.0014444727648078581,
+          "delta_z_tep_p50": 0.04761820233234659
+        }
+      },
+      "4.4_confounder_invariance": {
+        "passed": true,
+        "detail": {
+          "sep_AU": 0.6974335826733147,
+          "theta_arcsec": 0.17597693402223935,
+          "phot_g_mean_mag1": 0.28631305012397557,
+          "evolstage_flame1": 0.3810177351230646,
+          "mh_gspspec_calib1": 0.6463282463031825,
+          "all_above_005": true
+        }
+      },
+      "4.5_held_out_calibration_check": {
+        "passed": true,
+        "detail": {
+          "north": {
+            "u_rho": 0.55,
+            "chi2_north": 8.673889912067025,
+            "chi2_south": 6.731421314453555
+          },
+          "south": {
+            "u_rho": 0.4,
+            "chi2_north": 10.108726332302295,
+            "chi2_south": 5.502721062291674
+          }
+        }
+      }
+    },
+    "gate5_statistical_closure": {
+      "5.1_covariance_conditioning": {
+        "passed": true,
+        "detail": {
+          "cond_6x6": 6.83981668763109,
+          "min_eig_6x6": 0.0005346460050116587
+        }
+      },
+      "5.2_param_counts_aic_pvalues": {
+        "passed": true,
+        "detail": {
+          "newton_thermal": {
+            "k": 0,
+            "chi2": 53.53,
+            "dAIC": 42.4
+          },
+          "newton_triples_20pct": {
+            "k": 1,
+            "chi2": 12.73,
+            "dAIC": 3.6
+          },
+          "mond_efe_standard": {
+            "k": 0,
+            "chi2": 38.48,
+            "dAIC": 27.3
+          },
+          "mond_efe_rar": {
+            "k": 0,
+            "chi2": 15.07,
+            "dAIC": 3.9
+          },
+          "tep_constant_u0_0p35": {
+            "k": 1,
+            "chi2": 12.2,
+            "dAIC": 3.0
+          },
+          "tep_3d_galactic_p50": {
+            "k": 1,
+            "chi2": 9.15,
+            "dAIC": 0.0
+          },
+          "tep_3d_galactic_p67": {
+            "k": 2,
+            "chi2": 9.92,
+            "dAIC": 2.8
+          }
+        }
+      },
+      "5.3_healpix_spatial_bootstrap": {
+        "passed": true,
+        "detail": {
+          "below_115": true,
+          "binary_se": 0.030370592039035825,
+          "healpix_se": 0.029540759487663458,
+          "ratio": 0.9726764446901209,
+          "n_patches": 192
+        }
+      },
+      "5.4_reconstruct_full_covariance_scores": {
+        "passed": true,
+        "detail": {
+          "newton_thermal": 8.881784197001252e-16,
+          "newton_triples_20pct": 7.105427357601002e-15,
+          "mond_efe_standard": 7.105427357601002e-15,
+          "mond_efe_rar": 7.105427357601002e-15,
+          "mond_efe_simple": 7.105427357601002e-15,
+          "tep_constant_u0_0p35": 3.552713678800501e-15,
+          "tep_3d_galactic_p50": 3.552713678800501e-15,
+          "tep_3d_galactic_p67": 3.552713678800501e-15,
+          "tep_3d_quadrature_oos": 1.7763568394002505e-15,
+          "solar_fixed": 7.105427357601002e-15,
+          "solar_components": 7.105427357601002e-15,
+          "density020": 7.105427357601002e-15,
+          "density020_components": 1.4210854715202004e-14,
+          "quadrature_components": 3.552713678800501e-15,
+          "newton_mix5": 7.105427357601002e-15,
+          "newton_mix10": 7.105427357601002e-15,
+          "newton_mix30": 2.842170943040401e-14,
+          "newton_mix35": 1.7763568394002505e-15,
+          "newton_mix40": 5.684341886080802e-14,
+          "quadrature_mix5": 1.7763568394002505e-15,
+          "quadrature_mix10": 1.7763568394002505e-15,
+          "quadrature_mix20": 3.552713678800501e-15,
+          "quadrature_mix30": 2.842170943040401e-14,
+          "quadrature_mix35": 1.4210854715202004e-14,
+          "quadrature_mix40": 2.842170943040401e-14,
+          "rar_mix5": 5.329070518200751e-15,
+          "rar_mix10": 3.552713678800501e-15,
+          "rar_mix20": 7.105427357601002e-15,
+          "rar_mix30": 2.842170943040401e-14,
+          "rar_mix35": 7.105427357601002e-15,
+          "rar_mix40": 5.684341886080802e-14,
+          "simple_mix5": 5.329070518200751e-15,
+          "simple_mix10": 3.552713678800501e-15,
+          "simple_mix20": 7.105427357601002e-15,
+          "simple_mix30": 1.4210854715202004e-14,
+          "simple_mix35": 2.842170943040401e-14,
+          "simple_mix40": 4.440892098500626e-16,
+          "standard_mix5": 7.105427357601002e-15,
+          "standard_mix10": 7.105427357601002e-15,
+          "standard_mix20": 2.842170943040401e-14,
+          "standard_mix30": 4.263256414560601e-14,
+          "standard_mix35": 2.842170943040401e-14,
+          "standard_mix40": 2.842170943040401e-14
+        }
+      },
+      "5.5_verify_sample_endpoints": {
+        "passed": true,
+        "detail": {
+          "ratio": 1.186603031886162,
+          "n": 6228
+        }
+      }
+    },
+    "gate6_cross_scale_closure": {
+      "6.1_solar_system_quadratic_conversion": {
+        "passed": true,
+        "detail": {
+          "c_true": 0.25,
+          "c_rec": 0.25000000000000056,
+          "err": 5.551115123125783e-16
+        }
+      },
+      "6.2_solar_system_injection_and_835au_continuity": {
+        "passed": true,
+        "detail": {
+          "max_log10_step_near_835au": 0.0027535079613372204,
+          "all10_forecast_ms2": 6.091027528425959e-12,
+          "tno4_forecast_ms2": 5.872255033754723e-10
+        }
+      },
+      "6.3_quasar_vsh_spatial_jackknife": {
+        "passed": true,
+        "detail": {
+          "n_patches": 12,
+          "glide_dipole_mag_err_jk_uas_yr": 0.45339401146060826,
+          "inflation_vs_formal_gls": 3.101269912852808,
+          "residual_non_aberration_chi2_3dof_jk": 9.50596793147865,
+          "residual_non_aberration_p_jk": 0.023267956341581908
+        }
+      },
+      "6.4_exoplanet_gof_detection_power": {
+        "passed": true,
+        "detail": {
+          "above_095": true,
+          "power_at_dGOF_1p0": 0.99,
+          "n_lo": 317,
+          "n_hi": 213
+        }
+      },
+      "6.5_epoch_astrometry_injection": {
+        "passed": true,
+        "detail": {
+          "max_abs_resid_mas": 9.599432360118954e-12
+        }
+      }
+    }
+  }
+}

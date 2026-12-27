@@ -1,0 +1,816 @@
+{
+  "input": "kinematic_results.parquet",
+  "primary_configuration": {
+    "mass_range_msun": [
+      0.8,
+      2.2
+    ],
+    "noise_to_vcirc_max": 0.1,
+    "matching": "mass within each separation bin",
+    "r_mode": "posterior inverse-probability design weighting",
+    "baseline_bin_AU": [
+      500.0,
+      1000.0
+    ]
+  },
+  "sep_centers_AU": [
+    707.1067811865476,
+    1414.213562373095,
+    2828.42712474619,
+    5656.85424949238,
+    11313.70849898476,
+    21908.902300206646
+  ],
+  "primary": {
+    "success": true,
+    "r_mode": "posterior",
+    "n_boot": 5000,
+    "counts": {
+      "low": 3681,
+      "high": 3183
+    },
+    "rms_profiles": {
+      "low": [
+        0.7152206466739733,
+        0.6944394677427812,
+        0.7707872320742369,
+        0.7918864223901051,
+        0.801303130764853,
+        0.8522658689306521
+      ],
+      "high": [
+        0.6958500470996963,
+        0.7875578359281764,
+        0.7994641031865503,
+        0.8396388516684312,
+        0.8622408292353928,
+        0.9213867007450818
+      ]
+    },
+    "increment_profiles": {
+      "low": [
+        0.0,
+        -0.020781178931192135,
+        0.0555665854002636,
+        0.07666577571613176,
+        0.08608248409087971,
+        0.1370452222566788
+      ],
+      "high": [
+        0.0,
+        0.09170778882848007,
+        0.10361405608685392,
+        0.14378880456873488,
+        0.16639078213569647,
+        0.22553665364538544
+      ]
+    },
+    "differential_increment_by_bin": [
+      {
+        "sep_center_AU": 707.1067811865476,
+        "observed_high_minus_low_increment": 0.0,
+        "bootstrap_mean": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "probability_difference_le_0": 1.0,
+        "low_increment": 0.0,
+        "high_increment": 0.0,
+        "low_rms": 0.7152206466739733,
+        "high_rms": 0.6958500470996963
+      },
+      {
+        "sep_center_AU": 1414.213562373095,
+        "observed_high_minus_low_increment": 0.11248896775967221,
+        "bootstrap_mean": 0.11142439287982306,
+        "ci95": [
+          0.02861039088262132,
+          0.19714134334267802
+        ],
+        "probability_difference_le_0": 0.0046,
+        "low_increment": -0.020781178931192135,
+        "high_increment": 0.09170778882848007,
+        "low_rms": 0.6944394677427812,
+        "high_rms": 0.7875578359281764
+      },
+      {
+        "sep_center_AU": 2828.42712474619,
+        "observed_high_minus_low_increment": 0.04804747068659032,
+        "bootstrap_mean": 0.04840281368946149,
+        "ci95": [
+          -0.03949439349829135,
+          0.13497188735457769
+        ],
+        "probability_difference_le_0": 0.1336,
+        "low_increment": 0.0555665854002636,
+        "high_increment": 0.10361405608685392,
+        "low_rms": 0.7707872320742369,
+        "high_rms": 0.7994641031865503
+      },
+      {
+        "sep_center_AU": 5656.85424949238,
+        "observed_high_minus_low_increment": 0.06712302885260313,
+        "bootstrap_mean": 0.06656770617739845,
+        "ci95": [
+          -0.013651846026500377,
+          0.14609568091912664
+        ],
+        "probability_difference_le_0": 0.0496,
+        "low_increment": 0.07666577571613176,
+        "high_increment": 0.14378880456873488,
+        "low_rms": 0.7918864223901051,
+        "high_rms": 0.8396388516684312
+      },
+      {
+        "sep_center_AU": 11313.70849898476,
+        "observed_high_minus_low_increment": 0.08030829804481676,
+        "bootstrap_mean": 0.08039861705758938,
+        "ci95": [
+          -0.0058631419234430986,
+          0.1664985183969638
+        ],
+        "probability_difference_le_0": 0.033,
+        "low_increment": 0.08608248409087971,
+        "high_increment": 0.16639078213569647,
+        "low_rms": 0.801303130764853,
+        "high_rms": 0.8622408292353928
+      },
+      {
+        "sep_center_AU": 21908.902300206646,
+        "observed_high_minus_low_increment": 0.08849143138870663,
+        "bootstrap_mean": 0.08689305612600616,
+        "ci95": [
+          -0.015110744195537687,
+          0.18734703357439192
+        ],
+        "probability_difference_le_0": 0.0466,
+        "low_increment": 0.1370452222566788,
+        "high_increment": 0.22553665364538544,
+        "low_rms": 0.8522658689306521,
+        "high_rms": 0.9213867007450818
+      }
+    ],
+    "average_differential_increment_1to8kAU": {
+      "observed": 0.07588648909962188,
+      "bootstrap_mean": 0.075464970915561,
+      "ci95": [
+        0.006116949474410769,
+        0.14502029731592644
+      ],
+      "probability_difference_le_0": 0.0166
+    },
+    "crossing_tests": {
+      "increment_0.03": {
+        "observed_low_crossing_AU": 2242.534025159734,
+        "observed_high_crossing_AU": 887.0737614579685,
+        "observed_low_minus_high_AU": 1355.4602637017656,
+        "valid_bootstrap_fraction": 0.9996,
+        "ordering_fraction_low_later_than_high": 0.9933973589435774,
+        "probability_low_minus_high_le_0": 0.006602641056422569,
+        "median_low_crossing_AU": 2231.958037288217,
+        "median_high_crossing_AU": 888.2694651055617,
+        "median_low_minus_high_AU": 1313.5587393910037,
+        "ci95_low_minus_high_AU": [
+          319.8707901715172,
+          5857.6562538476155
+        ]
+      },
+      "increment_0.05": {
+        "observed_low_crossing_AU": 2689.0360274189775,
+        "observed_high_crossing_AU": 1031.833335308014,
+        "observed_low_minus_high_AU": 1657.2026921109634,
+        "valid_bootstrap_fraction": 0.9988,
+        "ordering_fraction_low_later_than_high": 0.9809771726071286,
+        "probability_low_minus_high_le_0": 0.019022827392871446,
+        "median_low_crossing_AU": 2685.8280703901446,
+        "median_high_crossing_AU": 1034.1524234503127,
+        "median_low_minus_high_AU": 1599.0943794424534,
+        "ci95_low_minus_high_AU": [
+          227.5124570305187,
+          12462.420269118833
+        ]
+      },
+      "increment_0.08": {
+        "observed_low_crossing_AU": 7230.399422233579,
+        "observed_high_crossing_AU": 1294.4470372826556,
+        "observed_low_minus_high_AU": 5935.952384950923,
+        "valid_bootstrap_fraction": 0.9718,
+        "ordering_fraction_low_later_than_high": 0.9516361391232764,
+        "probability_low_minus_high_le_0": 0.048363860876723605,
+        "median_low_crossing_AU": 5355.601423863,
+        "median_high_crossing_AU": 1299.1050934416235,
+        "median_low_minus_high_AU": 3827.873030133451,
+        "ci95_low_minus_high_AU": [
+          -991.4284172314478,
+          17018.884775084793
+        ]
+      },
+      "increment_0.10": {
+        "observed_low_crossing_AU": 13551.477778531089,
+        "observed_high_crossing_AU": 2291.7627051045984,
+        "observed_low_minus_high_AU": 11259.71507342649,
+        "valid_bootstrap_fraction": 0.9006,
+        "ordering_fraction_low_later_than_high": 0.9435931601154786,
+        "probability_low_minus_high_le_0": 0.05640683988452143,
+        "median_low_crossing_AU": 12176.594848592202,
+        "median_high_crossing_AU": 1917.311480364997,
+        "median_low_minus_high_AU": 9319.364651576467,
+        "ci95_low_minus_high_AU": [
+          -1476.292886904339,
+          18691.712422095028
+        ]
+      }
+    },
+    "bootstrap_increment_ci": {
+      "low": {
+        "lo": [
+          0.0,
+          -0.07404397486781383,
+          -0.006366861963460091,
+          0.019917392104791487,
+          0.027462995332159828,
+          0.07677855296261185
+        ],
+        "hi": [
+          0.0,
+          0.0320593572626046,
+          0.11741060709755213,
+          0.1330857021550581,
+          0.14456360379511268,
+          0.19964339087661967
+        ]
+      },
+      "high": {
+        "lo": [
+          0.0,
+          0.028092409087053728,
+          0.04334960432244439,
+          0.08873622364004453,
+          0.10042527374890033,
+          0.1435792497711348
+        ],
+        "hi": [
+          0.0,
+          0.15633238924221426,
+          0.165225989011435,
+          0.1984034978793186,
+          0.23256613618994243,
+          0.3072420039623312
+        ]
+      }
+    }
+  },
+  "sensitivity": [
+    {
+      "label": "posterior_mass_matched",
+      "success": true,
+      "r_mode": "posterior",
+      "matching": "mass",
+      "noise_max": 0.1,
+      "mass_range": [
+        0.8,
+        2.2
+      ],
+      "n_low": 3681,
+      "n_high": 3183,
+      "avg_diff_increment": 0.07588648909962188,
+      "avg_diff_ci95_lo": 0.0062847745763112105,
+      "avg_diff_ci95_hi": 0.14542285069182376,
+      "avg_diff_p_le_0": 0.017,
+      "first_bin_diff_increment": 0.11248896775967221,
+      "first_bin_p_le_0": 0.004
+    },
+    {
+      "label": "strict_mass_matched",
+      "success": true,
+      "r_mode": "strict",
+      "matching": "mass",
+      "noise_max": 0.1,
+      "mass_range": [
+        0.8,
+        2.2
+      ],
+      "n_low": 3521,
+      "n_high": 3137,
+      "avg_diff_increment": 0.08243019406532219,
+      "avg_diff_ci95_lo": 0.013674341339385878,
+      "avg_diff_ci95_hi": 0.15342078082993496,
+      "avg_diff_p_le_0": 0.007,
+      "first_bin_diff_increment": 0.11252746040298656,
+      "first_bin_p_le_0": 0.002
+    },
+    {
+      "label": "all_mass_matched",
+      "success": true,
+      "r_mode": "all",
+      "matching": "mass",
+      "noise_max": 0.1,
+      "mass_range": [
+        0.8,
+        2.2
+      ],
+      "n_low": 3681,
+      "n_high": 3183,
+      "avg_diff_increment": 0.07575267298498518,
+      "avg_diff_ci95_lo": 0.0061704521656790225,
+      "avg_diff_ci95_hi": 0.14531413076651822,
+      "avg_diff_p_le_0": 0.017,
+      "first_bin_diff_increment": 0.11252746040298656,
+      "first_bin_p_le_0": 0.004
+    },
+    {
+      "label": "posterior_noise_lt_0.05",
+      "success": true,
+      "r_mode": "posterior",
+      "matching": "mass",
+      "noise_max": 0.05,
+      "mass_range": [
+        0.8,
+        2.2
+      ],
+      "n_low": 1830,
+      "n_high": 1030,
+      "avg_diff_increment": -0.013050055147585504,
+      "avg_diff_ci95_lo": -0.10436298688807655,
+      "avg_diff_ci95_hi": 0.0805076398805622,
+      "avg_diff_p_le_0": 0.616,
+      "first_bin_diff_increment": -0.0006506054399060268,
+      "first_bin_p_le_0": 0.508
+    },
+    {
+      "label": "posterior_noise_lt_0.10",
+      "success": true,
+      "r_mode": "posterior",
+      "matching": "mass",
+      "noise_max": 0.1,
+      "mass_range": [
+        0.8,
+        2.2
+      ],
+      "n_low": 3681,
+      "n_high": 3183,
+      "avg_diff_increment": 0.07588648909962188,
+      "avg_diff_ci95_lo": 0.0062847745763112105,
+      "avg_diff_ci95_hi": 0.14542285069182376,
+      "avg_diff_p_le_0": 0.017,
+      "first_bin_diff_increment": 0.11248896775967221,
+      "first_bin_p_le_0": 0.004
+    },
+    {
+      "label": "posterior_noise_lt_0.15",
+      "success": true,
+      "r_mode": "posterior",
+      "matching": "mass",
+      "noise_max": 0.15,
+      "mass_range": [
+        0.8,
+        2.2
+      ],
+      "n_low": 5175,
+      "n_high": 5363,
+      "avg_diff_increment": 0.03705476167191957,
+      "avg_diff_ci95_lo": -0.030619314112146245,
+      "avg_diff_ci95_hi": 0.0974279713943956,
+      "avg_diff_p_le_0": 0.142,
+      "first_bin_diff_increment": 0.04982071466486804,
+      "first_bin_p_le_0": 0.124
+    },
+    {
+      "label": "posterior_noise_lt_0.20",
+      "success": true,
+      "r_mode": "posterior",
+      "matching": "mass",
+      "noise_max": 0.2,
+      "mass_range": [
+        0.8,
+        2.2
+      ],
+      "n_low": 6334,
+      "n_high": 7189,
+      "avg_diff_increment": 0.05772268077318624,
+      "avg_diff_ci95_lo": -0.00497510708024086,
+      "avg_diff_ci95_hi": 0.12209525091335338,
+      "avg_diff_p_le_0": 0.038,
+      "first_bin_diff_increment": 0.06434065336204764,
+      "first_bin_p_le_0": 0.049
+    },
+    {
+      "label": "posterior_mass_0.8_1.5",
+      "success": true,
+      "r_mode": "posterior",
+      "matching": "mass",
+      "noise_max": 0.1,
+      "mass_range": [
+        0.8,
+        1.5
+      ],
+      "n_low": 2236,
+      "n_high": 1700,
+      "avg_diff_increment": 0.06939227043684155,
+      "avg_diff_ci95_lo": -0.006294959755968395,
+      "avg_diff_ci95_hi": 0.14701906481316845,
+      "avg_diff_p_le_0": 0.039,
+      "first_bin_diff_increment": 0.08510720808790484,
+      "first_bin_p_le_0": 0.031
+    },
+    {
+      "label": "posterior_mass_1.0_1.8",
+      "success": true,
+      "r_mode": "posterior",
+      "matching": "mass",
+      "noise_max": 0.1,
+      "mass_range": [
+        1.0,
+        1.8
+      ],
+      "n_low": 2558,
+      "n_high": 2361,
+      "avg_diff_increment": 0.07589959892674958,
+      "avg_diff_ci95_lo": -0.01722076470546597,
+      "avg_diff_ci95_hi": 0.168822874199346,
+      "avg_diff_p_le_0": 0.05,
+      "first_bin_diff_increment": 0.08221967077158909,
+      "first_bin_p_le_0": 0.07
+    },
+    {
+      "label": "posterior_mass_0.8_2.2",
+      "success": true,
+      "r_mode": "posterior",
+      "matching": "mass",
+      "noise_max": 0.1,
+      "mass_range": [
+        0.8,
+        2.2
+      ],
+      "n_low": 3681,
+      "n_high": 3183,
+      "avg_diff_increment": 0.07588648909962188,
+      "avg_diff_ci95_lo": 0.0062847745763112105,
+      "avg_diff_ci95_hi": 0.14542285069182376,
+      "avg_diff_p_le_0": 0.017,
+      "first_bin_diff_increment": 0.11248896775967221,
+      "first_bin_p_le_0": 0.004
+    },
+    {
+      "label": "posterior_mass_1.2_2.2",
+      "success": true,
+      "r_mode": "posterior",
+      "matching": "mass",
+      "noise_max": 0.1,
+      "mass_range": [
+        1.2,
+        2.2
+      ],
+      "n_low": 2449,
+      "n_high": 2519,
+      "avg_diff_increment": 0.11033452742980383,
+      "avg_diff_ci95_lo": 0.0052543826372611485,
+      "avg_diff_ci95_hi": 0.21929073446724617,
+      "avg_diff_p_le_0": 0.023,
+      "first_bin_diff_increment": 0.14843536971388716,
+      "first_bin_p_le_0": 0.007
+    },
+    {
+      "label": "posterior_unmatched",
+      "success": true,
+      "r_mode": "posterior",
+      "matching": "none",
+      "noise_max": 0.1,
+      "mass_range": [
+        0.8,
+        2.2
+      ],
+      "n_low": 3681,
+      "n_high": 3183,
+      "avg_diff_increment": 0.07835555537097787,
+      "avg_diff_ci95_lo": 0.008709076618301462,
+      "avg_diff_ci95_hi": 0.14762810194710574,
+      "avg_diff_p_le_0": 0.015,
+      "first_bin_diff_increment": 0.11224267228577722,
+      "first_bin_p_le_0": 0.004
+    },
+    {
+      "label": "posterior_mass_noise_distance_matched",
+      "success": true,
+      "r_mode": "posterior",
+      "matching": "mass_noise_distance",
+      "noise_max": 0.1,
+      "mass_range": [
+        0.8,
+        2.2
+      ],
+      "n_low": 3681,
+      "n_high": 3183,
+      "avg_diff_increment": 0.05181900215099681,
+      "avg_diff_ci95_lo": -0.035655547531831415,
+      "avg_diff_ci95_hi": 0.14161442726229453,
+      "avg_diff_p_le_0": 0.125,
+      "first_bin_diff_increment": 0.10291331960265448,
+      "first_bin_p_le_0": 0.02
+    }
+  ],
+  "equal_distance_diagnostics": {
+    "equal_distance_200_450_all": {
+      "counts": {
+        "low": 1753,
+        "high": 1558
+      },
+      "raw_high_minus_low_rms_by_bin": [
+        -0.03065664286660752,
+        0.05816812806753713,
+        0.013212678233916586,
+        0.0617651462352824,
+        0.04348669435071195,
+        0.06873810387880841
+      ],
+      "raw_mean_2to16kAU": 0.03948817293997031,
+      "raw_mean_4to16kAU": 0.052625920292997175,
+      "average_differential_increment_1to8kAU": {
+        "observed": 0.07503862704551956,
+        "bootstrap_mean": 0.07623482304659021,
+        "ci95": [
+          -0.01042641496783597,
+          0.16716878461354676
+        ],
+        "probability_difference_le_0": 0.041
+      },
+      "differential_increment_by_bin": [
+        {
+          "sep_center_AU": 707.1067811865476,
+          "observed_high_minus_low_increment": 0.0,
+          "bootstrap_mean": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "probability_difference_le_0": 1.0,
+          "low_increment": 0.0,
+          "high_increment": 0.0,
+          "low_rms": 0.7199470329144351,
+          "high_rms": 0.6892903900478276
+        },
+        {
+          "sep_center_AU": 1414.213562373095,
+          "observed_high_minus_low_increment": 0.08882477093414465,
+          "bootstrap_mean": 0.08827506370445028,
+          "ci95": [
+            -0.013140704812021769,
+            0.19293725105818763
+          ],
+          "probability_difference_le_0": 0.048,
+          "low_increment": -0.020101443107043093,
+          "high_increment": 0.06872332782710155,
+          "low_rms": 0.699845589807392,
+          "high_rms": 0.7580137178749291
+        },
+        {
+          "sep_center_AU": 2828.42712474619,
+          "observed_high_minus_low_increment": 0.043869321100524106,
+          "bootstrap_mean": 0.04529409529031049,
+          "ci95": [
+            -0.06313336851973368,
+            0.16808258797417472
+          ],
+          "probability_difference_le_0": 0.226,
+          "low_increment": 0.022160035558048463,
+          "high_increment": 0.06602935665857257,
+          "low_rms": 0.7421070684724835,
+          "high_rms": 0.7553197467064001
+        },
+        {
+          "sep_center_AU": 5656.85424949238,
+          "observed_high_minus_low_increment": 0.09242178910188992,
+          "bootstrap_mean": 0.09513531014500987,
+          "ci95": [
+            0.003775738517745648,
+            0.194214789521405
+          ],
+          "probability_difference_le_0": 0.019,
+          "low_increment": 0.011142309558472063,
+          "high_increment": 0.10356409866036198,
+          "low_rms": 0.7310893424729071,
+          "high_rms": 0.7928544887081895
+        },
+        {
+          "sep_center_AU": 11313.70849898476,
+          "observed_high_minus_low_increment": 0.07414333721731947,
+          "bootstrap_mean": 0.07510877436666591,
+          "ci95": [
+            -0.03497578216061403,
+            0.18892991506709722
+          ],
+          "probability_difference_le_0": 0.09,
+          "low_increment": 0.076223513806991,
+          "high_increment": 0.15036685102431047,
+          "low_rms": 0.7961705467214261,
+          "high_rms": 0.839657241072138
+        },
+        {
+          "sep_center_AU": 21908.902300206646,
+          "observed_high_minus_low_increment": 0.09939474674541593,
+          "bootstrap_mean": 0.09816204834762869,
+          "ci95": [
+            -0.02603557159653615,
+            0.2264262928815134
+          ],
+          "probability_difference_le_0": 0.068,
+          "low_increment": 0.0711809002549999,
+          "high_increment": 0.17057564700041583,
+          "low_rms": 0.791127933169435,
+          "high_rms": 0.8598660370482434
+        }
+      ]
+    },
+    "equal_distance_200_450_bound_vlt1p5": {
+      "counts": {
+        "low": 1707,
+        "high": 1494
+      },
+      "raw_high_minus_low_rms_by_bin": [
+        0.0007639961219408908,
+        0.005927524292249409,
+        -0.01528563287991258,
+        0.03954351965324687,
+        0.021981747071585178,
+        -0.005593259551588958
+      ],
+      "raw_mean_2to16kAU": 0.015413211281639824,
+      "raw_mean_4to16kAU": 0.030762633362416025,
+      "average_differential_increment_1to8kAU": {
+        "observed": 0.00929780756658701,
+        "bootstrap_mean": 0.008825121498033923,
+        "ci95": [
+          -0.0636344084253474,
+          0.08221012044651427
+        ],
+        "probability_difference_le_0": 0.409
+      },
+      "differential_increment_by_bin": [
+        {
+          "sep_center_AU": 707.1067811865476,
+          "observed_high_minus_low_increment": 0.0,
+          "bootstrap_mean": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "probability_difference_le_0": 1.0,
+          "low_increment": 0.0,
+          "high_increment": 0.0,
+          "low_rms": 0.68843377405627,
+          "high_rms": 0.6891977701782109
+        },
+        {
+          "sep_center_AU": 1414.213562373095,
+          "observed_high_minus_low_increment": 0.005163528170308518,
+          "bootstrap_mean": 0.004515460957967658,
+          "ci95": [
+            -0.07231782882685317,
+            0.09074697432428182
+          ],
+          "probability_difference_le_0": 0.469,
+          "low_increment": -0.002379875499295414,
+          "high_increment": 0.0027836526710131038,
+          "low_rms": 0.6860538985569746,
+          "high_rms": 0.691981422849224
+        },
+        {
+          "sep_center_AU": 2828.42712474619,
+          "observed_high_minus_low_increment": -0.01604962900185347,
+          "bootstrap_mean": -0.01735437517320486,
+          "ci95": [
+            -0.10920077679294993,
+            0.07620942987098706
+          ],
+          "probability_difference_le_0": 0.649,
+          "low_increment": 0.00790607854000036,
+          "high_increment": -0.00814355046185311,
+          "low_rms": 0.6963398525962704,
+          "high_rms": 0.6810542197163578
+        },
+        {
+          "sep_center_AU": 5656.85424949238,
+          "observed_high_minus_low_increment": 0.03877952353130598,
+          "bootstrap_mean": 0.03931427870933897,
+          "ci95": [
+            -0.03763433368865459,
+            0.11964142795987287
+          ],
+          "probability_difference_le_0": 0.169,
+          "low_increment": 0.0001544718245131138,
+          "high_increment": 0.038933995355819095,
+          "low_rms": 0.6885882458807832,
+          "high_rms": 0.72813176553403
+        },
+        {
+          "sep_center_AU": 11313.70849898476,
+          "observed_high_minus_low_increment": 0.021217750949644287,
+          "bootstrap_mean": 0.019840609095106328,
+          "ci95": [
+            -0.0647989516606259,
+            0.1084981542656476
+          ],
+          "probability_difference_le_0": 0.321,
+          "low_increment": 0.020010060852840517,
+          "high_increment": 0.041227811802484804,
+          "low_rms": 0.7084438349091106,
+          "high_rms": 0.7304255819806957
+        },
+        {
+          "sep_center_AU": 21908.902300206646,
+          "observed_high_minus_low_increment": -0.006357255673529849,
+          "bootstrap_mean": -0.006935496246683342,
+          "ci95": [
+            -0.10148424994776839,
+            0.08912150936138281
+          ],
+          "probability_difference_le_0": 0.543,
+          "low_increment": 0.04917427301719002,
+          "high_increment": 0.04281701734366017,
+          "low_rms": 0.7376080470734601,
+          "high_rms": 0.7320147875218711
+        }
+      ]
+    }
+  },
+  "noise_shell_decomposition_2to4kAU": [
+    {
+      "noise_bin": [
+        0.0,
+        0.05
+      ],
+      "low": {
+        "n": 370,
+        "rms_noise_corrected": 0.7367777192180562,
+        "median_dist_pc": 265.76796667030374,
+        "frac_v_gt_1p5": 0.024324324324324326
+      },
+      "high": {
+        "n": 290,
+        "rms_noise_corrected": 0.7152359455563043,
+        "median_dist_pc": 409.21426474780696,
+        "frac_v_gt_1p5": 0.034482758620689655
+      }
+    },
+    {
+      "noise_bin": [
+        0.05,
+        0.1
+      ],
+      "low": {
+        "n": 334,
+        "rms_noise_corrected": 0.8050317989062848,
+        "median_dist_pc": 423.58072745909146,
+        "frac_v_gt_1p5": 0.04491017964071856
+      },
+      "high": {
+        "n": 476,
+        "rms_noise_corrected": 0.8513462481723089,
+        "median_dist_pc": 554.8277389791734,
+        "frac_v_gt_1p5": 0.06092436974789916
+      }
+    },
+    {
+      "noise_bin": [
+        0.1,
+        0.15
+      ],
+      "low": {
+        "n": 303,
+        "rms_noise_corrected": 0.8633636948928187,
+        "median_dist_pc": 468.92326017741345,
+        "frac_v_gt_1p5": 0.06930693069306931
+      },
+      "high": {
+        "n": 455,
+        "rms_noise_corrected": 0.9489507266012883,
+        "median_dist_pc": 648.3607012018201,
+        "frac_v_gt_1p5": 0.07252747252747253
+      }
+    },
+    {
+      "noise_bin": [
+        0.15,
+        0.25
+      ],
+      "low": {
+        "n": 242,
+        "rms_noise_corrected": 0.9080227716549154,
+        "median_dist_pc": 532.1135510615957,
+        "frac_v_gt_1p5": 0.10330578512396695
+      },
+      "high": {
+        "n": 520,
+        "rms_noise_corrected": 0.9569632970802365,
+        "median_dist_pc": 602.8819173497438,
+        "frac_v_gt_1p5": 0.09807692307692308
+      }
+    }
+  ],
+  "method_notes": {
+    "difference_in_differences": "increments are measured relative to the screened 0.5-1 kAU bin within each environment before taking high-minus-low differences, so constant mass/zero-point offsets cancel",
+    "noise_correction": "the RMS is computed from <v_tilde_obs^2 - sigma_v^2/v_circ^2>, avoiding positive-part clipping bias",
+    "interpretation": "a positive early differential increment means the lower-density high-|Z| population unscreens at smaller separation, as predicted by TEP environmental screening"
+  }
+}

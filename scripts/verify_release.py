@@ -314,6 +314,81 @@ def verify_adversary_and_closure(d38, d41, d42, pairs, benchmark):
     print("Systematic controls, 54-model enumeration, unified 13-bin joint covariance, outer-tail mixture, and 6,228-pair benchmark verified.")
 
 
+def verify_step044_zero_overlap(d44):
+    """Offline release checks for the Step 044 IPD/star-disjoint replication artifact."""
+    provenance = d44["input_provenance"]
+    require(len(provenance) >= 8, "Step 044 incomplete input provenance")
+    for key, row in provenance.items():
+        path = ROOT / row["path"]
+        require(path.is_file(), f"Step 044 missing input {key}")
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        require(digest == row["sha256"], f"Step 044 checksum mismatch for {key}")
+
+    ipd = d44["ipd_threshold_response_bright_core"]["outer_only_cut_inner_unchanged"]
+    require(ipd["benchmark_star_independence"]["star_disjoint"], "Step 044 IPD benchmark is not star-disjoint")
+    for cut, row in ipd["results"].items():
+        require(1.09 < row["core_rms_ratio"] < 1.15, f"Step 044 outer-only IPD ratio outside expected band at {cut}")
+        require(row["ci95"][0] > 1.0, f"Step 044 outer-only IPD interval reaches unity at {cut}")
+        sp = row["spatial_block_bootstrap_5deg"]
+        require(sp["ci95"][0] > 1.0 and sp["p_ratio_le_1"] <= 0.012, f"Step 044 spatial IPD sensitivity failed at {cut}")
+
+    marq_sens = d44["marquart_2026_epoch_image_audit"]["velocity_boost_sensitivity"]
+    require(
+        "exclude_pair_and_suspect" in marq_sens
+        and marq_sens["exclude_pair_and_suspect"]["full_cap_5p0"]["n_pairs"] == 6207
+        and marq_sens["exclude_pair_and_suspect"]["core_cap_1p5"]["n_pairs"] == 6179,
+        "Step 044 exclude_pair_and_suspect filter check failed",
+    )
+    z100_c = d44["ipd_and_4flag_multiplicity_audit"]["simultaneous_4flag_zero_multiplicity_audit"]["vertical_z_screening_contrast_core"]["clean_4flag_split_100pc"]
+    require(
+        z100_c["high_z_ge_100pc_n_inner"] == 62 and z100_c["bootstrap_se"] > 0.05 and len(z100_c["bootstrap_ci95"]) == 2,
+        "Step 044 4-flag vertical |Z| bootstrap uncertainty check failed",
+    )
+    dpac = d44["zero_overlap_dr4_replication"]["dpac_nss_resolved_pair_zero_overlap"]
+    require(
+        dpac.get("diagnostic_only_not_replication") is True
+        and dpac.get("solution_type_filter") == "ResolvedPairLinear"
+        and dpac.get("noise_subtraction") == "2d_trace_hypot",
+        "Step 044 DPAC bounded diagnostic guard failed",
+    )
+
+    tiers = d44["zero_overlap_dr4_replication"]["zero_overlap_dr4_tiers"]
+    for tier_name, tier in tiers.items():
+        require(tier["star_independence"]["star_disjoint"], f"Step 044 {tier_name} is not exactly star-disjoint")
+        core = tier["core_cap_1p5"]
+        require(core["rms_ratio"] > 1.07 and core["ci95"][0] > 1.0, f"Step 044 {tier_name} core replication failed")
+        require(
+            tier["matched_distance_150_350pc_core"]["rms_ratio"] > 1.06
+            and tier["native_calibrated_vtilde_core_crosscheck"]["all_distances"]["rms_ratio"] > 1.07,
+            f"Step 044 {tier_name} matched-distance or native v_tilde cross-check failed",
+        )
+        require(
+            core["spatial_block_bootstrap_5deg"]["ci95"][0] > 1.0,
+            f"Step 044 {tier_name} spatial-block replication failed",
+        )
+        features = tier["selection_stratification_audit_core"]["features"]
+        for feature_name in (
+            "distance_pc",
+            "mean_apparent_g_mag",
+            "log10_angular_separation_arcsec",
+            "max_component_ruwe",
+        ):
+            rows = features[feature_name]["tertiles"]
+            require(all(row["rms_ratio"] > 1.0 for row in rows), f"Step 044 {tier_name} {feature_name} stratum at/below unity")
+            require(
+                all(row["bootstrap_ci95"][1] > 1.0 for row in rows),
+                f"Step 044 {tier_name} {feature_name} stratum significant deficit",
+            )
+        noise_rows = features["dimensionless_noise_sigma_t"]["tertiles"]
+        if tier_name.startswith("standard_clean"):
+            require(all(row["bootstrap_ci95"][0] > 1.0 for row in noise_rows[:2]), "Step 044 precision-noise stratification failed")
+        require(
+            all(row["bootstrap_ci95"][0] > 1.0 for row in features["max_component_ruwe"]["tertiles"]),
+            f"Step 044 {tier_name} RUWE stratification failed",
+        ) if tier_name.startswith("standard_clean") else None
+    print("Step 044 input provenance, outer-only IPD excision, star-disjoint replication, spatial covariance, and stratification audit verified.")
+
+
 def main():
     folder = ROOT / "validation"
     theory = ROOT / "data/theory"
@@ -369,6 +444,9 @@ def main():
         )) == 306,
         "Step 043 TEP SBC power/variance/eigenmode/realistic check failed",
     )
+    step044_path = ROOT / "results" / "outputs" / "step_044_dr4_ipd_multiplicity_and_zero_overlap.json"
+    require(step044_path.is_file(), "Run step_044_dr4_ipd_multiplicity_and_zero_overlap.py before release verification")
+    verify_step044_zero_overlap(json.loads(step044_path.read_text()))
     if "--exports" in sys.argv:
         from bs4 import BeautifulSoup
         from scripts.utils.release_claims import export_errors, abstract, normalized

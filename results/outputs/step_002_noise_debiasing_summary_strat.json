@@ -1,0 +1,11 @@
+{
+  "noise_to_vcirc_max": 0.5,
+  "n_before_noise_budget": 42141,
+  "n_after_noise_budget": 37523,
+  "negative_debiased_fraction": 0.057671294939104015,
+  "median_noise_to_vcirc": 0.1613693173323698,
+  "p90_noise_to_vcirc": 0.3810398270514257,
+  "median_v_noise_rms_kms": 0.05844490936679149,
+  "median_v_tilde_uncorrected": 0.6992078866742228,
+  "median_v_tilde_debiased": 0.6665831083601078
+}

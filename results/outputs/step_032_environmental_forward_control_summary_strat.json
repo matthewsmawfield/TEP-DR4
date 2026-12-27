@@ -1,0 +1,753 @@
+{
+  "input": "kinematic_results.parquet",
+  "n_carrier_systems": 6864,
+  "carrier_configuration": {
+    "mass_range_msun": [
+      0.8,
+      2.2
+    ],
+    "noise_to_vcirc_max": 0.1,
+    "matching": "same mass-within-separation-bin standardization as step 029",
+    "orbital_model": "thermal eccentricity, exact 3D orientation and deprojection",
+    "n_template": 400000,
+    "n_realizations_per_system": 192
+  },
+  "canonical_environmental_mapping": {
+    "formula": "u0(Z)=u_midplane*(rho_b(Z)/rho_b(47pc))^p",
+    "u_midplane_corpus_calibrated": 0.2,
+    "u_solar_radial_reference": 0.1629,
+    "z_anchor_pc": 47.0,
+    "corpus_calibrated_p": 0.6666666666666666,
+    "theory_bracket": "p=1/2 planar k-branch to p=1 fixed-scale local column; DR3 joint inversion required approximately p=0.67"
+  },
+  "observed_reference": {
+    "source": "step_029_matched_environmental_onset_summary_strat.json",
+    "differential_increment": [
+      0.0,
+      0.11248896775967221,
+      0.04804747068659032,
+      0.06712302885260313,
+      0.08030829804481676,
+      0.08849143138870663
+    ],
+    "sigma_approx": [
+      1e-12,
+      0.042993379587598725,
+      0.044507521784295276,
+      0.04075266865759448,
+      0.04397061892983924,
+      0.05164834093124404
+    ],
+    "average_1to8kAU": {
+      "observed": 0.07588648909962188,
+      "bootstrap_mean": 0.075464970915561,
+      "ci95": [
+        0.006116949474410769,
+        0.14502029731592644
+      ],
+      "probability_difference_le_0": 0.0166
+    }
+  },
+  "models": {
+    "newtonian": {
+      "rms_profiles": {
+        "low": [
+          0.6265682871132212,
+          0.626805432692107,
+          0.6271859449722182,
+          0.6275954572703789,
+          0.6254735452684246,
+          0.6258540746110577
+        ],
+        "high": [
+          0.6260039306972217,
+          0.6269907457744834,
+          0.6260952590242835,
+          0.6273404873110783,
+          0.6251898726297278,
+          0.6262337001544913
+        ]
+      },
+      "increment_profiles": {
+        "low": [
+          0.0,
+          0.00023714557888576682,
+          0.0006176578589970338,
+          0.0010271701571576974,
+          -0.0010947418447966317,
+          -0.0007142125021635248
+        ],
+        "high": [
+          0.0,
+          0.0009868150772617268,
+          9.13283270618237e-05,
+          0.0013365566138565654,
+          -0.0008140580674939057,
+          0.00022976945726960185
+        ]
+      },
+      "differential_increment": [
+        0.0,
+        0.00074966949837596,
+        -0.0005263295319352101,
+        0.000309386456698868,
+        0.000280683777302726,
+        0.0009439819594331267
+      ],
+      "average_differential_increment_1to8kAU": 0.00017757547437987262,
+      "crossing_0p05": {
+        "low_AU": null,
+        "high_AU": null
+      },
+      "fit": {
+        "chi2_independent_bins_1to8kAU": 10.633742717962365,
+        "n_bins": 3,
+        "z_by_bin": [
+          -2.5989884799269656,
+          -1.0913616007185793,
+          -1.6394912185328305
+        ],
+        "average_prediction_1to8kAU": 0.00017757547437987262,
+        "average_observed_1to8kAU": 0.07588648909962188,
+        "average_z_pred_minus_obs": -2.1365467066191726,
+        "average_sigma_approx": 0.03543517836080552,
+        "responsive_region_definition": "bins 2-16 kAU; at smaller x the embedded response is nearly ambient-independent by construction of the two-branch solution",
+        "chi2_independent_bins_2to16kAU": 7.191491651899052,
+        "z_by_bin_2to16kAU": [
+          -1.0913616007185793,
+          -1.6394912185328305,
+          -1.82002473959278
+        ],
+        "average_prediction_2to16kAU": 2.1246900688794607e-05,
+        "average_observed_2to16kAU": 0.06515959919467007,
+        "average_z_pred_minus_obs_2to16kAU": -2.6171650681553986,
+        "average_sigma_approx_2to16kAU": 0.024888897183658106,
+        "low_response_control_bin_1to2kAU": {
+          "prediction": 0.00074966949837596,
+          "observed": 0.11248896775967221,
+          "z_pred_minus_obs": -2.5989884799269656
+        }
+      },
+      "environmental_model": "none"
+    },
+    "constant_u0_0p1629": {
+      "rms_profiles": {
+        "low": [
+          0.6752477368658845,
+          0.707087799240975,
+          0.7538922246634089,
+          0.8062309875507381,
+          0.8279626024404075,
+          0.835017411015052
+        ],
+        "high": [
+          0.6758364532176335,
+          0.7076674156368428,
+          0.7516964631277534,
+          0.8061895907721824,
+          0.8275538708958893,
+          0.8353267178681875
+        ]
+      },
+      "increment_profiles": {
+        "low": [
+          0.0,
+          0.031840062375090517,
+          0.07864448779752442,
+          0.1309832506848536,
+          0.15271486557452307,
+          0.15976967414916754
+        ],
+        "high": [
+          0.0,
+          0.03183096241920924,
+          0.07586000991011987,
+          0.13035313755454891,
+          0.15171741767825575,
+          0.15949026465055394
+        ]
+      },
+      "differential_increment": [
+        0.0,
+        -9.099955881275434e-06,
+        -0.002784477887404546,
+        -0.0006301131303046992,
+        -0.0009974478962673228,
+        -0.0002794094986136031
+      ],
+      "average_differential_increment_1to8kAU": -0.0011412303245301736,
+      "crossing_0p05": {
+        "low_AU": 1850.6039382919284,
+        "high_AU": 1882.5135461832256
+      },
+      "fit": {
+        "chi2_independent_bins_1to8kAU": 10.915232455958112,
+        "n_bins": 3,
+        "z_by_bin": [
+          -2.616636998409009,
+          -1.142097931678847,
+          -1.6625449133692909
+        ],
+        "average_prediction_1to8kAU": -0.0011412303245301736,
+        "average_observed_1to8kAU": 0.07588648909962188,
+        "average_z_pred_minus_obs": -2.1737641233196556,
+        "average_sigma_approx": 0.03543517836080552,
+        "responsive_region_definition": "bins 2-16 kAU; at smaller x the embedded response is nearly ambient-independent by construction of the two-branch solution",
+        "chi2_independent_bins_2to16kAU": 7.487586706157068,
+        "z_by_bin_2to16kAU": [
+          -1.142097931678847,
+          -1.6625449133692909,
+          -1.849092596827391
+        ],
+        "average_prediction_2to16kAU": -0.0014706796379921894,
+        "average_observed_2to16kAU": 0.06515959919467007,
+        "average_z_pred_minus_obs_2to16kAU": -2.6771085251784994,
+        "average_sigma_approx_2to16kAU": 0.024888897183658106,
+        "low_response_control_bin_1to2kAU": {
+          "prediction": -9.099955881275434e-06,
+          "observed": 0.11248896775967221,
+          "z_pred_minus_obs": -2.616636998409009
+        }
+      },
+      "environmental_model": "constant_solar_circle"
+    },
+    "constant_u0_0p20": {
+      "rms_profiles": {
+        "low": [
+          0.6745891924978825,
+          0.7049049283978055,
+          0.7451334306742151,
+          0.7825927355910611,
+          0.7974567395844144,
+          0.8040927097601713
+        ],
+        "high": [
+          0.6751712216046012,
+          0.7054874213181476,
+          0.7432609220431602,
+          0.7824212163327077,
+          0.7970471516982546,
+          0.8043448220277637
+        ]
+      },
+      "increment_profiles": {
+        "low": [
+          0.0,
+          0.03031573589992298,
+          0.0705442381763326,
+          0.10800354309317861,
+          0.12286754708653191,
+          0.12950351726228881
+        ],
+        "high": [
+          0.0,
+          0.030316199713546377,
+          0.068089700438559,
+          0.10724999472810648,
+          0.12187593009365338,
+          0.1291736004231625
+        ]
+      },
+      "differential_increment": [
+        0.0,
+        4.638136233969803e-07,
+        -0.002454537737773599,
+        -0.000753548365072132,
+        -0.0009916169928785301,
+        -0.00032991683912630965
+      ],
+      "average_differential_increment_1to8kAU": -0.0010692074297407779,
+      "crossing_0p05": {
+        "low_AU": 1985.2371858299705,
+        "high_AU": 2029.4668423035434
+      },
+      "fit": {
+        "chi2_independent_bins_1to8kAU": 10.907270781073494,
+        "n_bins": 3,
+        "z_by_bin": [
+          -2.6164145509160135,
+          -1.1346847993271967,
+          -1.6655738005276888
+        ],
+        "average_prediction_1to8kAU": -0.0010692074297407779,
+        "average_observed_1to8kAU": 0.07588648909962188,
+        "average_z_pred_minus_obs": -2.17173159806873,
+        "average_sigma_approx": 0.03543517836080552,
+        "responsive_region_definition": "bins 2-16 kAU; at smaller x the embedded response is nearly ambient-independent by construction of the two-branch solution",
+        "chi2_independent_bins_2to16kAU": 7.480298715113776,
+        "z_by_bin_2to16kAU": [
+          -1.1346847993271967,
+          -1.6655738005276888,
+          -1.848959987745902
+        ],
+        "average_prediction_2to16kAU": -0.001399901031908087,
+        "average_observed_2to16kAU": 0.06515959919467007,
+        "average_z_pred_minus_obs_2to16kAU": -2.6742647428460873,
+        "average_sigma_approx_2to16kAU": 0.024888897183658106,
+        "low_response_control_bin_1to2kAU": {
+          "prediction": 4.638136233969803e-07,
+          "observed": 0.11248896775967221,
+          "z_pred_minus_obs": -2.6164145509160135
+        }
+      },
+      "environmental_model": "constant_midplane_corpus"
+    },
+    "density_p0p5": {
+      "rms_profiles": {
+        "low": [
+          0.6731613020806433,
+          0.705826297251186,
+          0.7447481433718705,
+          0.782812590259987,
+          0.7968156701500196,
+          0.8066429894073112
+        ],
+        "high": [
+          0.6766007673599723,
+          0.7093416590461303,
+          0.7572906628325653,
+          0.8265745932251727,
+          0.86471643270526,
+          0.87540611910495
+        ]
+      },
+      "increment_profiles": {
+        "low": [
+          0.0,
+          0.032664995170542666,
+          0.07158684129122717,
+          0.10965128817934366,
+          0.12365436806937635,
+          0.13348168732666787
+        ],
+        "high": [
+          0.0,
+          0.032740891686158013,
+          0.08068989547259298,
+          0.14997382586520036,
+          0.18811566534528767,
+          0.1988053517449777
+        ]
+      },
+      "differential_increment": [
+        0.0,
+        7.589651561534794e-05,
+        0.00910305418136581,
+        0.040322537685856696,
+        0.06446129727591132,
+        0.06532366441830983
+      ],
+      "average_differential_increment_1to8kAU": 0.01650049612761262,
+      "crossing_0p05": {
+        "low_AU": 1925.6957999921922,
+        "high_AU": 1814.9718495602604
+      },
+      "fit": {
+        "chi2_independent_bins_1to8kAU": 8.034572592856344,
+        "n_bins": 3,
+        "z_by_bin": [
+          -2.61466003190133,
+          -0.8750075255586632,
+          -0.6576376971021263
+        ],
+        "average_prediction_1to8kAU": 0.01650049612761262,
+        "average_observed_1to8kAU": 0.07588648909962188,
+        "average_z_pred_minus_obs": -1.6759050107588984,
+        "average_sigma_approx": 0.03543517836080552,
+        "responsive_region_definition": "bins 2-16 kAU; at smaller x the embedded response is nearly ambient-independent by construction of the two-branch solution",
+        "chi2_independent_bins_2to16kAU": 1.3280135016967143,
+        "z_by_bin_2to16kAU": [
+          -0.8750075255586632,
+          -0.6576376971021263,
+          -0.360399765902576
+        ],
+        "average_prediction_2to16kAU": 0.03796229638104461,
+        "average_observed_2to16kAU": 0.06515959919467007,
+        "average_z_pred_minus_obs_2to16kAU": -1.0927484095793139,
+        "average_sigma_approx_2to16kAU": 0.024888897183658106,
+        "low_response_control_bin_1to2kAU": {
+          "prediction": 7.589651561534794e-05,
+          "observed": 0.11248896775967221,
+          "z_pred_minus_obs": -2.61466003190133
+        }
+      },
+      "environmental_model": "u0=u_midplane*(rho(Z)/rho(47pc))^p",
+      "density_exponent_p": 0.5,
+      "u0_min_median_max": [
+        0.04204884712029764,
+        0.18019716903367394,
+        0.22433867053071488
+      ]
+    },
+    "density_p0p667": {
+      "rms_profiles": {
+        "low": [
+          0.6731646910621438,
+          0.7058488907945641,
+          0.7448026745457131,
+          0.7829785777208743,
+          0.796828587412994,
+          0.8071490690814471
+        ],
+        "high": [
+          0.6767393246533142,
+          0.7097021576219126,
+          0.7585946052438904,
+          0.8315626120233186,
+          0.8760510445956594,
+          0.8892772875765426
+        ]
+      },
+      "increment_profiles": {
+        "low": [
+          0.0,
+          0.032684199732420316,
+          0.07163798348356931,
+          0.10981388665873049,
+          0.12366389635085018,
+          0.1339843780193033
+        ],
+        "high": [
+          0.0,
+          0.032962832968598366,
+          0.08185528059057623,
+          0.1548232873700044,
+          0.1993117199423452,
+          0.21253796292322835
+        ]
+      },
+      "differential_increment": [
+        0.0,
+        0.0002786332361780497,
+        0.010217297107006917,
+        0.045009400711273906,
+        0.07564782359149502,
+        0.07855358490392506
+      ],
+      "average_differential_increment_1to8kAU": 0.01850177701815296,
+      "crossing_0p05": {
+        "low_AU": 1924.550664398075,
+        "high_AU": 1800.5805516872526
+      },
+      "fit": {
+        "chi2_independent_bins_1to8kAU": 7.828711207063562,
+        "n_bins": 3,
+        "z_by_bin": [
+          -2.60994449842833,
+          -0.8499725903169021,
+          -0.5426301852064903
+        ],
+        "average_prediction_1to8kAU": 0.01850177701815296,
+        "average_observed_1to8kAU": 0.07588648909962188,
+        "average_z_pred_minus_obs": -1.6194277759002773,
+        "average_sigma_approx": 0.03543517836080552,
+        "responsive_region_definition": "bins 2-16 kAU; at smaller x the embedded response is nearly ambient-independent by construction of the two-branch solution",
+        "chi2_independent_bins_2to16kAU": 1.02813493993991,
+        "z_by_bin_2to16kAU": [
+          -0.8499725903169021,
+          -0.5426301852064903,
+          -0.10599064936425215
+        ],
+        "average_prediction_2to16kAU": 0.043624840469925284,
+        "average_observed_2to16kAU": 0.06515959919467007,
+        "average_z_pred_minus_obs_2to16kAU": -0.8652355532604463,
+        "average_sigma_approx_2to16kAU": 0.024888897183658106,
+        "low_response_control_bin_1to2kAU": {
+          "prediction": 0.0002786332361780497,
+          "observed": 0.11248896775967221,
+          "z_pred_minus_obs": -2.60994449842833
+        }
+      },
+      "environmental_model": "u0=u_midplane*(rho(Z)/rho(47pc))^p",
+      "density_exponent_p": 0.6666666666666666,
+      "u0_min_median_max": [
+        0.025003192166360013,
+        0.17404195505002737,
+        0.23309279915355152
+      ]
+    },
+    "density_p0.78": {
+      "rms_profiles": {
+        "low": [
+          0.6731729763537846,
+          0.7058680887686226,
+          0.7448431151867211,
+          0.7831062469324205,
+          0.796852286930529,
+          0.8074617005964924
+        ],
+        "high": [
+          0.6768017817340446,
+          0.7098421833032749,
+          0.7591098481966899,
+          0.8335417467781184,
+          0.8810309308524736,
+          0.8951714449701893
+        ]
+      },
+      "increment_profiles": {
+        "low": [
+          0.0,
+          0.03269511241483802,
+          0.07167013883293649,
+          0.10993327057863589,
+          0.12367931057674442,
+          0.13428872424270777
+        ],
+        "high": [
+          0.0,
+          0.03304040156923027,
+          0.08230806646264532,
+          0.15673996504407384,
+          0.20422914911842904,
+          0.2183696632361447
+        ]
+      },
+      "differential_increment": [
+        0.0,
+        0.0003452891543922476,
+        0.010637927629708832,
+        0.04680669446543795,
+        0.08054983854168463,
+        0.08408093899343694
+      ],
+      "average_differential_increment_1to8kAU": 0.019263303749846344,
+      "crossing_0p05": {
+        "low_AU": 1923.8540832364226,
+        "high_AU": 1795.311095875411
+      },
+      "fit": {
+        "chi2_independent_bins_1to8kAU": 7.758726693011348,
+        "n_bins": 3,
+        "z_by_bin": [
+          -2.6083941220947278,
+          -0.840521816473764,
+          -0.49852770521272655
+        ],
+        "average_prediction_1to8kAU": 0.019263303749846344,
+        "average_observed_1to8kAU": 0.07588648909962188,
+        "average_z_pred_minus_obs": -1.5979370774779518,
+        "average_sigma_approx": 0.03543517836080552,
+        "responsive_region_definition": "bins 2-16 kAU; at smaller x the embedded response is nearly ambient-independent by construction of the two-branch solution",
+        "chi2_independent_bins_2to16kAU": 0.9550369723523487,
+        "z_by_bin_2to16kAU": [
+          -0.840521816473764,
+          -0.49852770521272655,
+          0.005493224856654247
+        ],
+        "average_prediction_2to16kAU": 0.045998153545610466,
+        "average_observed_2to16kAU": 0.06515959919467007,
+        "average_z_pred_minus_obs_2to16kAU": -0.7698792561062484,
+        "average_sigma_approx_2to16kAU": 0.024888897183658106,
+        "low_response_control_bin_1to2kAU": {
+          "prediction": 0.0003452891543922476,
+          "observed": 0.11248896775967221,
+          "z_pred_minus_obs": -2.6083941220947278
+        }
+      },
+      "environmental_model": "u0=u_midplane*(rho(Z)/rho(47pc))^p",
+      "density_exponent_p": 0.78,
+      "u0_min_median_max": [
+        0.0175581836598757,
+        0.16997694757838194,
+        0.23923992836588082
+      ]
+    },
+    "density_p1": {
+      "rms_profiles": {
+        "low": [
+          0.6731997510551446,
+          0.705913659291988,
+          0.7449295980410716,
+          0.7833925255430101,
+          0.7969515952543855,
+          0.8081377775077063
+        ],
+        "high": [
+          0.6768737704946619,
+          0.7099789417916376,
+          0.7596273670605587,
+          0.8352883526689187,
+          0.8858421311868118,
+          0.9011750187845164
+        ]
+      },
+      "increment_profiles": {
+        "low": [
+          0.0,
+          0.03271390823684339,
+          0.07172984698592699,
+          0.11019277448786546,
+          0.1237518441992409,
+          0.1349380264525617
+        ],
+        "high": [
+          0.0,
+          0.033105171296975655,
+          0.08275359656589676,
+          0.15841458217425675,
+          0.20896836069214986,
+          0.22430124828985454
+        ]
+      },
+      "differential_increment": [
+        0.0,
+        0.0003912630601322631,
+        0.011023749579969766,
+        0.04822180768639128,
+        0.08521651649290896,
+        0.08936322183729284
+      ],
+      "average_differential_increment_1to8kAU": 0.019878940108831105,
+      "crossing_0p05": {
+        "low_AU": 1922.5912233899426,
+        "high_AU": 1790.4091526420932
+      },
+      "fit": {
+        "chi2_independent_bins_1to8kAU": 7.705235696197046,
+        "n_bins": 3,
+        "z_by_bin": [
+          -2.607324796859517,
+          -0.831853125547075,
+          -0.4638032744559785
+        ],
+        "average_prediction_1to8kAU": 0.019878940108831105,
+        "average_observed_1to8kAU": 0.07588648909962188,
+        "average_z_pred_minus_obs": -1.5805634846963303,
+        "average_sigma_approx": 0.03543517836080552,
+        "responsive_region_definition": "bins 2-16 kAU; at smaller x the embedded response is nearly ambient-independent by construction of the two-branch solution",
+        "chi2_independent_bins_2to16kAU": 0.9195532309077655,
+        "z_by_bin_2to16kAU": [
+          -0.831853125547075,
+          -0.4638032744559785,
+          0.11162495701786426
+        ],
+        "average_prediction_2to16kAU": 0.04815402458642334,
+        "average_observed_2to16kAU": 0.06515959919467007,
+        "average_z_pred_minus_obs_2to16kAU": -0.6832594663701085,
+        "average_sigma_approx_2to16kAU": 0.024888897183658106,
+        "low_response_control_bin_1to2kAU": {
+          "prediction": 0.0003912630601322631,
+          "observed": 0.11248896775967221,
+          "z_pred_minus_obs": -2.607324796859517
+        }
+      },
+      "environmental_model": "u0=u_midplane*(rho(Z)/rho(47pc))^p",
+      "density_exponent_p": 1.0,
+      "u0_min_median_max": [
+        0.008840527720730816,
+        0.16235509870324175,
+        0.25163919547744323
+      ]
+    }
+  },
+  "density_scan": [
+    {
+      "density_exponent_p": 0.5,
+      "label": "density_p0p5",
+      "chi2_independent_bins_1to8kAU": 8.034572592856344,
+      "average_prediction_1to8kAU": 0.01650049612761262,
+      "average_z_pred_minus_obs": -1.6759050107588984,
+      "average_prediction_2to16kAU": 0.03796229638104461,
+      "average_observed_2to16kAU": 0.06515959919467007,
+      "average_z_pred_minus_obs_2to16kAU": -1.0927484095793139,
+      "chi2_independent_bins_2to16kAU": 1.3280135016967143,
+      "u0_min": 0.04204884712029764,
+      "u0_median": 0.18019716903367394,
+      "u0_max": 0.22433867053071488,
+      "low_crossing_0p05_AU": 1925.6957999921922,
+      "high_crossing_0p05_AU": 1814.9718495602604
+    },
+    {
+      "density_exponent_p": 0.6666666666666666,
+      "label": "density_p0p667",
+      "chi2_independent_bins_1to8kAU": 7.828711207063562,
+      "average_prediction_1to8kAU": 0.01850177701815296,
+      "average_z_pred_minus_obs": -1.6194277759002773,
+      "average_prediction_2to16kAU": 0.043624840469925284,
+      "average_observed_2to16kAU": 0.06515959919467007,
+      "average_z_pred_minus_obs_2to16kAU": -0.8652355532604463,
+      "chi2_independent_bins_2to16kAU": 1.02813493993991,
+      "u0_min": 0.025003192166360013,
+      "u0_median": 0.17404195505002737,
+      "u0_max": 0.23309279915355152,
+      "low_crossing_0p05_AU": 1924.550664398075,
+      "high_crossing_0p05_AU": 1800.5805516872526
+    },
+    {
+      "density_exponent_p": 0.78,
+      "label": "density_p0.78",
+      "chi2_independent_bins_1to8kAU": 7.758726693011348,
+      "average_prediction_1to8kAU": 0.019263303749846344,
+      "average_z_pred_minus_obs": -1.5979370774779518,
+      "average_prediction_2to16kAU": 0.045998153545610466,
+      "average_observed_2to16kAU": 0.06515959919467007,
+      "average_z_pred_minus_obs_2to16kAU": -0.7698792561062484,
+      "chi2_independent_bins_2to16kAU": 0.9550369723523487,
+      "u0_min": 0.0175581836598757,
+      "u0_median": 0.16997694757838194,
+      "u0_max": 0.23923992836588082,
+      "low_crossing_0p05_AU": 1923.8540832364226,
+      "high_crossing_0p05_AU": 1795.311095875411
+    },
+    {
+      "density_exponent_p": 1.0,
+      "label": "density_p1",
+      "chi2_independent_bins_1to8kAU": 7.705235696197046,
+      "average_prediction_1to8kAU": 0.019878940108831105,
+      "average_z_pred_minus_obs": -1.5805634846963303,
+      "average_prediction_2to16kAU": 0.04815402458642334,
+      "average_observed_2to16kAU": 0.06515959919467007,
+      "average_z_pred_minus_obs_2to16kAU": -0.6832594663701085,
+      "chi2_independent_bins_2to16kAU": 0.9195532309077655,
+      "u0_min": 0.008840527720730816,
+      "u0_median": 0.16235509870324175,
+      "u0_max": 0.25163919547744323,
+      "low_crossing_0p05_AU": 1922.5912233899426,
+      "high_crossing_0p05_AU": 1790.4091526420932
+    }
+  ],
+  "best_density_exponent_by_average_z": {
+    "density_exponent_p": 1.0,
+    "label": "density_p1",
+    "chi2_independent_bins_1to8kAU": 7.705235696197046,
+    "average_prediction_1to8kAU": 0.019878940108831105,
+    "average_z_pred_minus_obs": -1.5805634846963303,
+    "average_prediction_2to16kAU": 0.04815402458642334,
+    "average_observed_2to16kAU": 0.06515959919467007,
+    "average_z_pred_minus_obs_2to16kAU": -0.6832594663701085,
+    "chi2_independent_bins_2to16kAU": 0.9195532309077655,
+    "u0_min": 0.008840527720730816,
+    "u0_median": 0.16235509870324175,
+    "u0_max": 0.25163919547744323,
+    "low_crossing_0p05_AU": 1922.5912233899426,
+    "high_crossing_0p05_AU": 1790.4091526420932
+  },
+  "method_notes": {
+    "mass_mixture": "component masses enter the response through per-star r_* rather than a single total-mass scale; the observed mass mixture is therefore propagated explicitly",
+    "environmental_mixture": "each system uses its own |Z|-dependent density rather than a single stratum constant",
+    "statistical_comparison": "bin chi2 values are approximate because step-029 bootstrap increments are correlated through baseline subtraction; the 2-16 kAU responsive-region average is the primary environmental ranking statistic",
+    "control_interpretation": "constant-u0 tests the embedded operator without environmental modulation; density-dependent models test whether the same operator plus the corpus-calibrated density-scaling ambient reproduces the high-|Z| responsive-region excess",
+    "low_response_control": "the canonical embedded tables are nearly ambient-independent at x=d/r* below about 0.4. Consequently a literal sub-2 kAU onset crossing in the noisy increment diagnostic is not a canonical embedded-operator prediction; the 1-2 kAU bin is retained as a control for residual noise/selection structure rather than interpreted as a physical screening radius"
+  },
+  "_nonfinite_values": [
+    {
+      "path": [
+        "models",
+        "newtonian",
+        "crossing_0p05",
+        "low_AU"
+      ],
+      "value": "NaN"
+    },
+    {
+      "path": [
+        "models",
+        "newtonian",
+        "crossing_0p05",
+        "high_AU"
+      ],
+      "value": "NaN"
+    }
+  ]
+}

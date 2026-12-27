@@ -1,0 +1,211 @@
+{
+  "n_checks": 34,
+  "n_failed_errors": 0,
+  "n_failed_warnings": 0,
+  "checks": [
+    {
+      "check": "vendored_pde_tables_present",
+      "passed": true,
+      "severity": "error",
+      "detail": "data/theory/MANIFEST.json exists=True"
+    },
+    {
+      "check": "beta_calibration_non_circular",
+      "passed": true,
+      "severity": "error",
+      "detail": "mode=literature_prior, p_value=None"
+    },
+    {
+      "check": "dr4_stratified_sample_counts_present",
+      "passed": true,
+      "severity": "error",
+      "detail": "expected pairs=49,994, pure=42,142, rv_confirmed=746"
+    },
+    {
+      "check": "rv_confirmation_and_purity_controls_present",
+      "passed": true,
+      "severity": "error",
+      "detail": "RMS=1.255, non_variable=1.344, ultra_clean=1.257"
+    },
+    {
+      "check": "embedded_operator_covariance_mahalanobis_present",
+      "passed": true,
+      "severity": "error",
+      "detail": "Newtonian chi2_cov=25.07, canonical embedded chi2_cov=5.33, pred RMS=1.235"
+    },
+    {
+      "check": "triple_forward_control_present",
+      "passed": true,
+      "severity": "error",
+      "detail": "10% filtered triple RMS ratio=1.05"
+    },
+    {
+      "check": "environmental_forward_control_present",
+      "passed": true,
+      "severity": "error",
+      "detail": "Step 029 1-8kAU=+0.076, Step 032 p=2/3 2-16kAU=+0.044 (chi2=1.03)"
+    },
+    {
+      "check": "no_stale_dr3_numbers",
+      "passed": true,
+      "severity": "error",
+      "detail": "DR3 baseline R_s=2,646 present; stale 2,583 / 0.370 absent"
+    },
+    {
+      "check": "epoch_prerelease_validated",
+      "passed": true,
+      "severity": "error",
+      "detail": "status=validated"
+    },
+    {
+      "check": "expanded_rv_and_spectroscopic_mass_claims_present",
+      "passed": true,
+      "severity": "error",
+      "detail": "expected n_rv=3,633, beta=0.484, chi2_cov=35.36/13.06"
+    },
+    {
+      "check": "orbital_gof",
+      "passed": true,
+      "severity": "error",
+      "detail": "missing=[]"
+    },
+    {
+      "check": "full_quasar_sample",
+      "passed": true,
+      "severity": "error",
+      "detail": "missing=[]"
+    },
+    {
+      "check": "solar_forecast",
+      "passed": true,
+      "severity": "error",
+      "detail": "missing=[]"
+    },
+    {
+      "check": "training_star_excluded_transfer",
+      "passed": true,
+      "severity": "error",
+      "detail": "missing=[]"
+    },
+    {
+      "check": "uniform_sample",
+      "passed": true,
+      "severity": "error",
+      "detail": "missing=[]"
+    },
+    {
+      "check": "joint_score_reconstruction",
+      "passed": true,
+      "severity": "error",
+      "detail": "{'newton_thermal': 8.881784197001252e-16, 'newton_triples_20pct': 7.105427357601002e-15, 'mond_efe_standard': 7.105427357601002e-15, 'mond_efe_rar': 7.105427357601002e-15, 'mond_efe_simple': 7.105427357601002e-15, 'tep_constant_u0_0p35': 3.552713678800501e-15, 'tep_3d_galactic_p50': 3.552713678800501e-15, 'tep_3d_galactic_p67': 3.552713678800501e-15, 'tep_3d_quadrature_oos': 1.7763568394002505e-15, 'solar_fixed': 7.105427357601002e-15, 'solar_components': 7.105427357601002e-15, 'density020': 7.105427357601002e-15, 'density020_components': 1.4210854715202004e-14, 'quadrature_components': 3.552713678800501e-15, 'newton_mix5': 7.105427357601002e-15, 'newton_mix10': 7.105427357601002e-15, 'newton_mix30': 2.842170943040401e-14, 'newton_mix35': 1.7763568394002505e-15, 'newton_mix40': 5.684341886080802e-14, 'quadrature_mix5': 1.7763568394002505e-15, 'quadrature_mix10': 1.7763568394002505e-15, 'quadrature_mix20': 3.552713678800501e-15, 'quadrature_mix30': 2.842170943040401e-14, 'quadrature_mix35': 1.4210854715202004e-14, 'quadrature_mix40': 2.842170943040401e-14, 'rar_mix5': 5.329070518200751e-15, 'rar_mix10': 3.552713678800501e-15, 'rar_mix20': 7.105427357601002e-15, 'rar_mix30': 2.842170943040401e-14, 'rar_mix35': 7.105427357601002e-15, 'rar_mix40': 5.684341886080802e-14, 'simple_mix5': 5.329070518200751e-15, 'simple_mix10': 3.552713678800501e-15, 'simple_mix20': 7.105427357601002e-15, 'simple_mix30': 1.4210854715202004e-14, 'simple_mix35': 2.842170943040401e-14, 'simple_mix40': 4.440892098500626e-16, 'standard_mix5': 7.105427357601002e-15, 'standard_mix10': 7.105427357601002e-15, 'standard_mix20': 2.842170943040401e-14, 'standard_mix30': 4.263256414560601e-14, 'standard_mix35': 2.842170943040401e-14, 'standard_mix40': 2.842170943040401e-14}"
+    },
+    {
+      "check": "model_table_4-6",
+      "passed": true,
+      "severity": "error",
+      "detail": "10 rows, expected 10, markdown=True"
+    },
+    {
+      "check": "model_table_4-8",
+      "passed": true,
+      "severity": "error",
+      "detail": "7 rows, expected 7, markdown=True"
+    },
+    {
+      "check": "model_table_4-10",
+      "passed": true,
+      "severity": "error",
+      "detail": "16 rows, expected 16, markdown=True"
+    },
+    {
+      "check": "generated_headlines",
+      "passed": true,
+      "severity": "error",
+      "detail": "missing=[]"
+    },
+    {
+      "check": "common_window_predictions",
+      "passed": true,
+      "severity": "error",
+      "detail": "missing=[]"
+    },
+    {
+      "check": "historical_pair_response_once",
+      "passed": true,
+      "severity": "error",
+      "detail": "missing=[]"
+    },
+    {
+      "check": "framework_controls_current",
+      "passed": true,
+      "severity": "error",
+      "detail": "Step 040 live and frozen controls must agree"
+    },
+    {
+      "check": "closure_audit_current",
+      "passed": true,
+      "severity": "error",
+      "detail": "Step 041 live and frozen closure audit must agree"
+    },
+    {
+      "check": "step041_table_and_bridge",
+      "passed": true,
+      "severity": "error",
+      "detail": "missing=[]"
+    },
+    {
+      "check": "adversary_closure_current",
+      "passed": true,
+      "severity": "error",
+      "detail": "Step 042 live and frozen adversary closure must agree"
+    },
+    {
+      "check": "step042_adversary_claims",
+      "passed": true,
+      "severity": "error",
+      "detail": "missing=[]"
+    },
+    {
+      "check": "release_exports",
+      "passed": true,
+      "severity": "error",
+      "detail": "mismatches=[]"
+    },
+    {
+      "check": "version_txt_current",
+      "passed": true,
+      "severity": "error",
+      "detail": "version.txt matches v0.5 Delphi"
+    },
+    {
+      "check": "site_citation_bib_volume",
+      "passed": true,
+      "severity": "error",
+      "detail": "site CITATION.bib reflects Paper 35"
+    },
+    {
+      "check": "root_citation_cff_version",
+      "passed": true,
+      "severity": "error",
+      "detail": "root CITATION.cff matches v0.5 Delphi"
+    },
+    {
+      "check": "site_citation_cff_version",
+      "passed": true,
+      "severity": "error",
+      "detail": "site CITATION.cff matches v0.5 Delphi"
+    },
+    {
+      "check": "version_json_current",
+      "passed": true,
+      "severity": "error",
+      "detail": "VERSION.json matches v0.5 Delphi"
+    },
+    {
+      "check": "manifest_json_current",
+      "passed": true,
+      "severity": "error",
+      "detail": "site/manifest.json matches v0.5 Delphi"
+    }
+  ]
+}

@@ -1,0 +1,101 @@
+{
+  "input": "kinematic_results.parquet",
+  "n_input": 37523,
+  "modes": {
+    "strict_unweighted": {
+      "success": true,
+      "r_s_au": 3641.1670981932393,
+      "r_s_err_au": 1037.14408730225,
+      "alpha": 0.11097467587529526,
+      "alpha_err": 0.009858130473950342,
+      "chi2": 11.747899718079946,
+      "chi2_flat": 220.1174996912587,
+      "chi2_const": 56.918925298919035,
+      "delta_chi2_vs_flat": 208.36959997317877,
+      "delta_chi2_vs_const": 45.171025580839085
+    },
+    "posterior_weighted": {
+      "success": true,
+      "r_s_au": 10953.963323116792,
+      "r_s_err_au": 1939.5669762116088,
+      "alpha": 0.26625124628444297,
+      "alpha_err": 0.02424922544501117,
+      "chi2": 7.998353301947536,
+      "chi2_flat": 434.1351537583033,
+      "chi2_const": 165.9097337659041,
+      "delta_chi2_vs_flat": 426.1368004563558,
+      "delta_chi2_vs_const": 157.91138046395656
+    },
+    "all_unweighted": {
+      "success": true,
+      "r_s_au": 12298.279117515624,
+      "r_s_err_au": 2242.497123819238,
+      "alpha": 0.29090970722926757,
+      "alpha_err": 0.028765668570125094,
+      "chi2": 7.837910007089149,
+      "chi2_flat": 447.46293679738824,
+      "chi2_const": 176.59248949471302,
+      "delta_chi2_vs_flat": 439.6250267902991,
+      "delta_chi2_vs_const": 168.7545794876239
+    }
+  },
+  "metadata": {
+    "strict_unweighted": {
+      "baseline": 0.6059652215897192,
+      "baseline_n": 602,
+      "n_input": 26947
+    },
+    "posterior_weighted": {
+      "baseline": 0.6059654996611131,
+      "baseline_n": 602,
+      "n_input": 30401
+    },
+    "all_unweighted": {
+      "baseline": 0.6059652215897192,
+      "baseline_n": 602,
+      "n_input": 30401
+    }
+  },
+  "environmental_posterior_weighted": {
+    "success": true,
+    "lowZ_fit": {
+      "stratum": "lowZ",
+      "n": 14807,
+      "success": true,
+      "r_s_au": 12441.675732580277,
+      "r_s_err_au": 2401.117436327486,
+      "alpha": 0.30609636377305566,
+      "alpha_err": 0.03184167309674155,
+      "chi2": 3.8959270815980314,
+      "chi2_flat": 203.89710196421078,
+      "chi2_const": 86.86615618428523,
+      "delta_chi2_vs_flat": 200.00117488261276,
+      "delta_chi2_vs_const": 82.9702291026872
+    },
+    "highZ_fit": {
+      "stratum": "highZ",
+      "n": 16921,
+      "success": true,
+      "r_s_au": 49999.99999598504,
+      "r_s_err_au": 265364.55416019895,
+      "alpha": 0.2551225111929305,
+      "alpha_err": 1.1153383963321974,
+      "chi2": 45.36677980277108,
+      "chi2_flat": 75.21275086102324,
+      "chi2_const": 74.31679317877816,
+      "delta_chi2_vs_flat": 29.84597105825216,
+      "delta_chi2_vs_const": 28.950013376007078
+    },
+    "ordering_observed": false,
+    "bootstrap_iterations": 200,
+    "bootstrap_valid": 200,
+    "ordering_fraction": 0.24,
+    "r_s_low_median": 12782.019396440483,
+    "r_s_high_median": 49999.99999945918
+  },
+  "method": {
+    "strict_unweighted": "R_chance_align < 0.01 hard purity cut, inverse-probability weighted to the parent sample",
+    "posterior_weighted": "all parent candidates weighted by inverse-probability sampling weight times clip(1 - R_chance_align, 0, 1)",
+    "all_unweighted": "all parent candidates with inverse-probability sampling weights but without chance-alignment weighting; contamination envelope"
+  }
+}

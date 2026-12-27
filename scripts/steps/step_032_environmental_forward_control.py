@@ -36,6 +36,7 @@ import pandas as pd
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
+from scripts.utils.strict_json import dump_strict
 
 from scripts.utils.logger import TEPLogger, set_step_logger, print_status
 
@@ -436,7 +437,7 @@ def run_environmental_forward_control():
     }
     summary_path = out_dir / f"step_032_environmental_forward_control_summary{run_tag}.json"
     with open(summary_path, "w") as f:
-        json.dump(summary, f, indent=2)
+        dump_strict(summary, f, indent=2)
     make_figure(models, obs, sigma, run_tag)
     print_status(f"Environmental forward-control summary saved to {summary_path}", "SUCCESS")
 

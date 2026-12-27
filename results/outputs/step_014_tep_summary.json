@@ -1,0 +1,67 @@
+{
+  "data_source": "Gaia DR4 prerelease (12 sources, June 2026)",
+  "pipeline_status": "validated",
+  "tep_tests": {
+    "coherence": {
+      "result": "null",
+      "median_qso_cross_correlation": 0.13793284202583353,
+      "note": "3 QSOs insufficient for definitive test"
+    },
+    "temporal_shear": {
+      "qso_upper_bound_mas_yr": 0.26279704857636604,
+      "n_sources_c_gt_2sigma": 5,
+      "note": "Upper bound only from validation sample"
+    },
+    "orbit_modulation": {
+      "n_orbit_sources": 3,
+      "interpretation": "Lomb-Scargle on 1D AL residuals detects scan-law window function artifacts, not orbital periods. Injection tests confirm orbital periods are not recoverable from 1D AL residuals due to scan-angle modulation. A 2D Keplerian fit is required.",
+      "results": [
+        {
+          "source_id": 1457486023639239296,
+          "source_name": "Gaia-4",
+          "n_transits": 109,
+          "window_peak_period_days": 62.299806651191886,
+          "window_peak_power": 0.2445654309367805,
+          "known_orbital_period_days": 860.0,
+          "power_at_known_period": 0.1579226206113726,
+          "fap_1pct_threshold": 0.1942560715659338,
+          "interpretation": "window_function_artifact"
+        },
+        {
+          "source_id": 3937211745905473024,
+          "source_name": "HD 114762",
+          "n_transits": 89,
+          "window_peak_period_days": 243.20818685617255,
+          "window_peak_power": 0.5667106649228482,
+          "known_orbital_period_days": 89.3,
+          "power_at_known_period": 0.0033466747372686845,
+          "fap_1pct_threshold": 0.22978343616468763,
+          "interpretation": "window_function_artifact"
+        },
+        {
+          "source_id": 4318465066420528000,
+          "source_name": "Gaia BH3",
+          "n_transits": 64,
+          "window_peak_period_days": 479.915078997143,
+          "window_peak_power": 0.4547075351373629,
+          "known_orbital_period_days": 1858.0,
+          "power_at_known_period": 0.004678867892323103,
+          "fap_1pct_threshold": 0.30370890955550134,
+          "interpretation": "window_function_artifact"
+        }
+      ]
+    }
+  },
+  "validation_checks": {
+    "parallax_accuracy": "Fitted parallaxes match catalog to <6%",
+    "qso_null_test": "QSO residuals consistent with quoted uncertainties (excess ~1.3x)",
+    "single_star_fit": "5-parameter model produces residuals at quoted noise level for single stars",
+    "orbit_detection": "Orbit sources show expected large excess from orbital motion not modelled by 5-parameter single-star fit"
+  },
+  "full_dr4_prospect": {
+    "release_date": "2026-12-02",
+    "expected_qso_count": "~10^6",
+    "expected_source_count": "~2x10^9",
+    "temporal_shear_sensitivity": "Sub-microarcsec/yr achievable with full QSO sample"
+  }
+}

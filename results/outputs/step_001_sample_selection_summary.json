@@ -1,0 +1,60 @@
+{
+  "initial_count": 50000,
+  "ingestion_mode": "dr3_wideangle_pairs_remeasured_dr4",
+  "Require finite astrometry for both DR4 components": {
+    "before": 50000,
+    "after": 49957,
+    "removed": 43
+  },
+  "Chance-alignment probability < 1%": {
+    "before": 49957,
+    "after": 49957,
+    "removed": 0
+  },
+  "Require reliable all_source_astrometry solutions": {
+    "before": 49957,
+    "after": 44546,
+    "removed": 5411
+  },
+  "DR3/DR4 positional consistency < 20 mas": {
+    "before": 44546,
+    "after": 44543,
+    "removed": 3
+  },
+  "Parallax S/N > 20 for both components": {
+    "before": 44543,
+    "after": 44456,
+    "removed": 87
+  },
+  "Component proper-motion S/N > 10": {
+    "before": 44456,
+    "after": 44456,
+    "removed": 0
+  },
+  "RUWE < 1.2 for both components": {
+    "before": 44456,
+    "after": 40447,
+    "removed": 4009
+  },
+  "ipd_frac_multi_peak <= 2% for both components": {
+    "before": 40447,
+    "after": 37214,
+    "removed": 3233
+  },
+  "Photometric S/N and color/magnitude completeness": {
+    "before": 37214,
+    "after": 36490,
+    "removed": 724
+  },
+  "Separation within 50-50,000 AU": {
+    "before": 36490,
+    "after": 36484,
+    "removed": 6
+  },
+  "final_count": 36484,
+  "final_fraction": 0.72968,
+  "median_distance_pc": 377.44097468819837,
+  "median_separation_au": 2526.8656747078585,
+  "outer_count_gt_3000au": 15945,
+  "outer_count_gt_10000au": 4212
+}

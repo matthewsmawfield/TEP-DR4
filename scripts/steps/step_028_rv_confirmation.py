@@ -45,6 +45,7 @@ from scipy.stats import beta as beta_dist
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
+from scripts.utils.strict_json import dump_strict
 
 from scripts.utils.logger import TEPLogger, set_step_logger, print_status
 from scripts.utils.stratified_bootstrap import design_aware_resample
@@ -671,7 +672,7 @@ def run_rv_confirmation():
     }
     summary_path = out_dir / f"step_028_rv_confirmation_summary{run_tag}.json"
     with open(summary_path, "w") as f:
-        json.dump(summary, f, indent=2)
+        dump_strict(summary, f, indent=2)
 
     fig, axes = plt.subplots(1, 2, figsize=(10.5, 4.4))
     ax = axes[0]

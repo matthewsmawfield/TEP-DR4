@@ -1,0 +1,28 @@
+{
+  "data_release": "Gaia DR4",
+  "tables_queried": [
+    "gaiadr4.sso_source",
+    "gaiadr4.sso_observation"
+  ],
+  "n_total_fitted_sso_in_dr4": 276921,
+  "full_dr4_population_counts": {
+    "main_belt": 264608,
+    "other": 9768,
+    "trojan": 2443,
+    "tno_classical_resonant": 54,
+    "centaur": 31,
+    "tno_detached_outer": 10,
+    "tno_scattering": 7
+  },
+  "n_outer_sso_selected": 102,
+  "n_outer_a_ge_30_au": 71,
+  "n_outer_r_ge_30_au": 56,
+  "n_outer_a_ge_50_au": 17,
+  "n_outer_a_ge_100_au": 5,
+  "n_control_trojan": 250,
+  "n_control_main_belt": 400,
+  "n_total_selected": 752,
+  "n_epoch_observations": 194141,
+  "max_a_au_outer": 1562.4065086104695,
+  "max_r_au_outer": 96.18646568236878
+}

@@ -1,0 +1,52 @@
+{
+  "data_source": "Gaia DR4 prerelease (12 sources, June 2026)",
+  "n_sources_analyzed": 12,
+  "method": "5-parameter astrometric model fit (dra, ddec, parallax, pmra, pmdec) using scan geometry",
+  "analysis": "AL residuals = observed - model; temporal autocorrelation; excess noise",
+  "note": "Pipeline validation fixture. NOT scientifically representative.",
+  "key_findings": {
+    "median_excess_noise_ratio": 1.6506510053246422,
+    "median_lag1_autocorr": -0.007823650415937744,
+    "median_durbin_watson": 1.8723399529062705,
+    "median_rms_residual_mas": 2.0488084867573737,
+    "median_chi2_reduced": 7.383421404705398
+  },
+  "group_summary": [
+    {
+      "source_group": "magnitude",
+      "n_sources": 3,
+      "median_excess_noise": 1.2190736403300662,
+      "median_lag1_autocorr": -0.021131689494535647,
+      "median_durbin_watson": 1.9842040204090556,
+      "median_rms_residual": 0.1731657296889611,
+      "median_chi2_reduced": 1.373366537616165
+    },
+    {
+      "source_group": "orbit",
+      "n_sources": 3,
+      "median_excess_noise": 22.87047782074324,
+      "median_lag1_autocorr": 0.48599938165593143,
+      "median_durbin_watson": 1.0122075043797532,
+      "median_rms_residual": 1.9484160504547992,
+      "median_chi2_reduced": 453.89966269225914
+    },
+    {
+      "source_group": "parallax",
+      "n_sources": 3,
+      "median_excess_noise": 1.0887113468571605,
+      "median_lag1_autocorr": -0.054316319281635224,
+      "median_durbin_watson": 2.0986891603450615,
+      "median_rms_residual": 1.3572471247463263,
+      "median_chi2_reduced": 1.0876857095121375
+    },
+    {
+      "source_group": "qso",
+      "n_sources": 3,
+      "median_excess_noise": 1.4658737976932263,
+      "median_lag1_autocorr": 0.00548438866266016,
+      "median_durbin_watson": 1.7604758854034852,
+      "median_rms_residual": 6.261787795385687,
+      "median_chi2_reduced": 1.8302723922987483
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 {
   "name": "tep-dr4-site",
-  "version": "0.1.0",
+  "version": "0.5.0",
   "description": "Temporal Equivalence Principle: Gaia DR4 Wide-Binary Screening, Environmental Modulation, and Cross-Scale Astrometric Tests",
   "main": "index.html",
   "scripts": {

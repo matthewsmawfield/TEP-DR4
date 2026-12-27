@@ -1,0 +1,656 @@
+{
+  "input": "kinematic_results.parquet",
+  "n_valid_rv_parent": 19997,
+  "canonical_u0": 0.1629,
+  "response_tables": {
+    "pair_u0_grid": [
+      0.1,
+      0.14,
+      0.16291036984356919,
+      0.17,
+      0.2,
+      0.23,
+      0.57,
+      0.72
+    ],
+    "perpendicular_u0_grid": [
+      0.12,
+      0.15,
+      0.3,
+      0.57,
+      0.721,
+      1.1
+    ],
+    "orientation_average": "2/3 perpendicular + 1/3 parallel two-centre mutual force"
+  },
+  "mass_scale_summary": {
+    "median_rstar_primary_AU": 3863.9265842257337,
+    "median_rstar_secondary_AU": 3483.7621409005974,
+    "median_rstar_component_mean_AU": 3694.072506661055,
+    "median_rstar_total_mass_AU": 5235.83352825764,
+    "rstar_component_mean_q16_q84_AU": [
+      3267.237989699757,
+      4254.94886714358
+    ]
+  },
+  "observed_reference": {
+    "source": "step_030_orbital_forward_control_summary_strat.json",
+    "observed": {
+      "median": 1.1861192649122174,
+      "q80": 1.1105728011103246,
+      "q90": 1.268457789438977,
+      "q95": 1.3037664122311021,
+      "rms_noise_corrected": 1.2550621228036063
+    },
+    "sigma_approx": {
+      "median": 0.1778219300422417,
+      "q80": 0.13310319793620592,
+      "q90": 0.10181044162195228,
+      "q95": 0.11459082960295956,
+      "rms_noise_corrected": 0.08994974775506252
+    }
+  },
+  "thermal_primary": {
+    "newtonian": {
+      "ratios": {
+        "median": 0.9858070581164319,
+        "q80": 0.9894767387871234,
+        "q90": 0.985796487506247,
+        "q95": 0.9881029661303397,
+        "rms_noise_corrected": 0.9857647256791259
+      },
+      "pass_rates": {
+        "all": {
+          "passes": 106020,
+          "trials": 2559616,
+          "pass_rate": 0.0414202755413312
+        },
+        "inner": {
+          "passes": 8889,
+          "trials": 55296,
+          "pass_rate": 0.16075303819444445
+        },
+        "mid": {
+          "passes": 47528,
+          "trials": 963840,
+          "pass_rate": 0.04931108897742364
+        },
+        "outer": {
+          "passes": 49603,
+          "trials": 1540480,
+          "pass_rate": 0.03219970398836726
+        }
+      },
+      "fit": {
+        "chi2_independent_stat_approx": 26.356384892650496,
+        "n_statistics": 5,
+        "by_statistic": {
+          "median": {
+            "predicted": 0.9858070581164319,
+            "observed": 1.1861192649122174,
+            "sigma_approx": 0.1778219300422417,
+            "z_pred_minus_obs": -1.126476395505331
+          },
+          "q80": {
+            "predicted": 0.9894767387871234,
+            "observed": 1.1105728011103246,
+            "sigma_approx": 0.13310319793620592,
+            "z_pred_minus_obs": -0.9097907803931241
+          },
+          "q90": {
+            "predicted": 0.985796487506247,
+            "observed": 1.268457789438977,
+            "sigma_approx": 0.10181044162195228,
+            "z_pred_minus_obs": -2.776348844279866
+          },
+          "q95": {
+            "predicted": 0.9881029661303397,
+            "observed": 1.3037664122311021,
+            "sigma_approx": 0.11459082960295956,
+            "z_pred_minus_obs": -2.754700766147606
+          },
+          "rms_noise_corrected": {
+            "predicted": 0.9857647256791259,
+            "observed": 1.2550621228036063,
+            "sigma_approx": 0.08994974775506252,
+            "z_pred_minus_obs": -2.993864950658785
+          }
+        },
+        "chi2_covariance_5dof": 25.069645707065856,
+        "p_chi2_covariance_5dof": 0.0001350849154890982,
+        "p_bootstrap_mahalanobis": 0.003
+      },
+      "observed_bootstrap_probability_ratio_le_prediction": {
+        "median": 0.031,
+        "q80": 0.069,
+        "q90": 0.0005,
+        "q95": 0.0,
+        "rms_noise_corrected": 0.0
+      }
+    },
+    "canonical_embedded": {
+      "ratios": {
+        "median": 1.2255856962577172,
+        "q80": 1.243377996924342,
+        "q90": 1.2392277638218423,
+        "q95": 1.2484018499026928,
+        "rms_noise_corrected": 1.2346640024939732
+      },
+      "pass_rates": {
+        "all": {
+          "passes": 104179,
+          "trials": 2559616,
+          "pass_rate": 0.04070102702905436
+        },
+        "inner": {
+          "passes": 8718,
+          "trials": 55296,
+          "pass_rate": 0.1576605902777778
+        },
+        "mid": {
+          "passes": 46508,
+          "trials": 963840,
+          "pass_rate": 0.04825282204515272
+        },
+        "outer": {
+          "passes": 48953,
+          "trials": 1540480,
+          "pass_rate": 0.03177775758205235
+        }
+      },
+      "fit": {
+        "chi2_independent_stat_approx": 1.4120736714003672,
+        "n_statistics": 5,
+        "by_statistic": {
+          "median": {
+            "predicted": 1.2255856962577172,
+            "observed": 1.1861192649122174,
+            "sigma_approx": 0.1778219300422417,
+            "z_pred_minus_obs": 0.22194355519661996
+          },
+          "q80": {
+            "predicted": 1.243377996924342,
+            "observed": 1.1105728011103246,
+            "sigma_approx": 0.13310319793620592,
+            "z_pred_minus_obs": 0.9977611197416048
+          },
+          "q90": {
+            "predicted": 1.2392277638218423,
+            "observed": 1.268457789438977,
+            "sigma_approx": 0.10181044162195228,
+            "z_pred_minus_obs": -0.2871024342048642
+          },
+          "q95": {
+            "predicted": 1.2484018499026928,
+            "observed": 1.3037664122311021,
+            "sigma_approx": 0.11459082960295956,
+            "z_pred_minus_obs": -0.4831500262301919
+          },
+          "rms_noise_corrected": {
+            "predicted": 1.2346640024939732,
+            "observed": 1.2550621228036063,
+            "sigma_approx": 0.08994974775506252,
+            "z_pred_minus_obs": -0.2267724014655174
+          }
+        },
+        "chi2_covariance_5dof": 5.333350937768975,
+        "p_chi2_covariance_5dof": 0.37656564120801406,
+        "p_bootstrap_mahalanobis": 0.3675
+      },
+      "observed_bootstrap_probability_ratio_le_prediction": {
+        "median": 0.612,
+        "q80": 0.6885,
+        "q90": 0.3475,
+        "q95": 0.2485,
+        "rms_noise_corrected": 0.388
+      }
+    }
+  },
+  "u0_scan": [
+    {
+      "u0": 0.1,
+      "chi2_independent_stat_approx": 4.604970411371594,
+      "chi2_covariance_5dof": 3.2224932337271905,
+      "p_chi2_covariance_5dof": 0.6657271980624996,
+      "pass_rate_inner": 0.15751591435185186,
+      "pass_rate_outer": 0.031690122559202324,
+      "ratio_median": 1.3292784210049566,
+      "ratio_q80": 1.3325321410138673,
+      "ratio_q90": 1.3321931592222558,
+      "ratio_q95": 1.3322860737886202,
+      "ratio_rms_noise_corrected": 1.331502894590708
+    },
+    {
+      "u0": 0.12,
+      "chi2_independent_stat_approx": 3.9842440739531244,
+      "chi2_covariance_5dof": 3.2738078212331336,
+      "p_chi2_covariance_5dof": 0.6578540169126759,
+      "pass_rate_inner": 0.15751591435185186,
+      "pass_rate_outer": 0.03171868508516826,
+      "ratio_median": 1.3196611946195367,
+      "ratio_q80": 1.3233411471854377,
+      "ratio_q90": 1.3230428055508612,
+      "ratio_q95": 1.3232023856469814,
+      "ratio_rms_noise_corrected": 1.3216961981300461
+    },
+    {
+      "u0": 0.14,
+      "chi2_independent_stat_approx": 2.0128204241006507,
+      "chi2_covariance_5dof": 3.7160731402169094,
+      "p_chi2_covariance_5dof": 0.5909738666927454,
+      "pass_rate_inner": 0.15751591435185186,
+      "pass_rate_outer": 0.03180177606979643,
+      "ratio_median": 1.2770937354359022,
+      "ratio_q80": 1.2802677233987096,
+      "ratio_q90": 1.280030426053644,
+      "ratio_q95": 1.2800727013524082,
+      "ratio_rms_noise_corrected": 1.2788616435750222
+    },
+    {
+      "u0": 0.1629,
+      "chi2_independent_stat_approx": 1.4508300407970134,
+      "chi2_covariance_5dof": 4.788370506748332,
+      "p_chi2_covariance_5dof": 0.4422499583939383,
+      "pass_rate_inner": 0.15755208333333334,
+      "pass_rate_outer": 0.031852409638554215,
+      "ratio_median": 1.2367950219020203,
+      "ratio_q80": 1.240286703905201,
+      "ratio_q90": 1.2388689957335857,
+      "ratio_q95": 1.2408580287300108,
+      "ratio_rms_noise_corrected": 1.2384641391966076
+    },
+    {
+      "u0": 0.18,
+      "chi2_independent_stat_approx": 1.6715658736846208,
+      "chi2_covariance_5dof": 5.573874093774258,
+      "p_chi2_covariance_5dof": 0.3499133000295881,
+      "pass_rate_inner": 0.15758825231481483,
+      "pass_rate_outer": 0.031892656834233486,
+      "ratio_median": 1.214053606475539,
+      "ratio_q80": 1.218007367573061,
+      "ratio_q90": 1.2172242222718335,
+      "ratio_q95": 1.218202130165555,
+      "ratio_rms_noise_corrected": 1.2164145241650794
+    },
+    {
+      "u0": 0.2,
+      "chi2_independent_stat_approx": 2.303794432627156,
+      "chi2_covariance_5dof": 6.592445239035864,
+      "p_chi2_covariance_5dof": 0.25275707886534216,
+      "pass_rate_inner": 0.15755208333333334,
+      "pass_rate_outer": 0.03192251765683423,
+      "ratio_median": 1.1910576647183186,
+      "ratio_q80": 1.1947038803664898,
+      "ratio_q90": 1.1941368996633688,
+      "ratio_q95": 1.1949940003086073,
+      "ratio_rms_noise_corrected": 1.1934226455754455
+    },
+    {
+      "u0": 0.23,
+      "chi2_independent_stat_approx": 3.6448240434278065,
+      "chi2_covariance_5dof": 8.199168238442192,
+      "p_chi2_covariance_5dof": 0.14559529147740624,
+      "pass_rate_inner": 0.15755208333333334,
+      "pass_rate_outer": 0.03193420232654757,
+      "ratio_median": 1.162614750902937,
+      "ratio_q80": 1.1661716462124,
+      "ratio_q90": 1.165888296702689,
+      "ratio_q95": 1.1668278171314672,
+      "ratio_rms_noise_corrected": 1.1646716225837008
+    },
+    {
+      "u0": 0.26,
+      "chi2_independent_stat_approx": 5.28769832498701,
+      "chi2_covariance_5dof": 9.783315295194749,
+      "p_chi2_covariance_5dof": 0.08161295348526668,
+      "pass_rate_inner": 0.1576244212962963,
+      "pass_rate_outer": 0.0319796427087661,
+      "ratio_median": 1.1389454528605496,
+      "ratio_q80": 1.1417644084328022,
+      "ratio_q90": 1.1414755141201718,
+      "ratio_q95": 1.1425259618155315,
+      "ratio_rms_noise_corrected": 1.1403323082629309
+    },
+    {
+      "u0": 0.3,
+      "chi2_independent_stat_approx": 7.524744511632637,
+      "chi2_covariance_5dof": 11.649987692095465,
+      "p_chi2_covariance_5dof": 0.0399115968498918,
+      "pass_rate_inner": 0.1576244212962963,
+      "pass_rate_outer": 0.03201599501454092,
+      "ratio_median": 1.1135637872720523,
+      "ratio_q80": 1.1153587541783874,
+      "ratio_q90": 1.115449544873128,
+      "ratio_q95": 1.116939191138784,
+      "ratio_rms_noise_corrected": 1.114550875692817
+    }
+  ],
+  "best_u0_in_scan": {
+    "u0": 0.1629,
+    "ratios": {
+      "median": 1.2367950219020203,
+      "q80": 1.240286703905201,
+      "q90": 1.2388689957335857,
+      "q95": 1.2408580287300108,
+      "rms_noise_corrected": 1.2384641391966076
+    },
+    "fit": {
+      "chi2_independent_stat_approx": 1.4508300407970134,
+      "n_statistics": 5,
+      "by_statistic": {
+        "median": {
+          "predicted": 1.2367950219020203,
+          "observed": 1.1861192649122174,
+          "sigma_approx": 0.1778219300422417,
+          "z_pred_minus_obs": 0.284980356347301
+        },
+        "q80": {
+          "predicted": 1.240286703905201,
+          "observed": 1.1105728011103246,
+          "sigma_approx": 0.13310319793620592,
+          "z_pred_minus_obs": 0.9745363357614144
+        },
+        "q90": {
+          "predicted": 1.2388689957335857,
+          "observed": 1.268457789438977,
+          "sigma_approx": 0.10181044162195228,
+          "z_pred_minus_obs": -0.2906263172422135
+        },
+        "q95": {
+          "predicted": 1.2408580287300108,
+          "observed": 1.3037664122311021,
+          "sigma_approx": 0.11459082960295956,
+          "z_pred_minus_obs": -0.548982704105203
+        },
+        "rms_noise_corrected": {
+          "predicted": 1.2384641391966076,
+          "observed": 1.2550621228036063,
+          "sigma_approx": 0.08994974775506252,
+          "z_pred_minus_obs": -0.18452507117858538
+        }
+      },
+      "chi2_covariance_5dof": 4.788370506748332,
+      "p_chi2_covariance_5dof": 0.4422499583939383,
+      "p_bootstrap_mahalanobis": 0.4185
+    }
+  },
+  "eccentricity_sensitivity": {
+    "superthermal": {
+      "newtonian_ratios": {
+        "median": 0.9910523182595128,
+        "q80": 0.9906887102403362,
+        "q90": 0.9937737415186276,
+        "q95": 0.9831800075438398,
+        "rms_noise_corrected": 0.9903044521550147
+      },
+      "canonical_embedded_ratios": {
+        "median": 1.2324748909004495,
+        "q80": 1.245563392265655,
+        "q90": 1.2509005537282,
+        "q95": 1.2346545707916512,
+        "rms_noise_corrected": 1.2423010214240928
+      },
+      "canonical_fit": {
+        "chi2_independent_stat_approx": 1.5101357360951253,
+        "n_statistics": 5,
+        "by_statistic": {
+          "median": {
+            "predicted": 1.2324748909004495,
+            "observed": 1.1861192649122174,
+            "sigma_approx": 0.1778219300422417,
+            "z_pred_minus_obs": 0.2606856532106038
+          },
+          "q80": {
+            "predicted": 1.245563392265655,
+            "observed": 1.1105728011103246,
+            "sigma_approx": 0.13310319793620592,
+            "z_pred_minus_obs": 1.0141799239115883
+          },
+          "q90": {
+            "predicted": 1.2509005537282,
+            "observed": 1.268457789438977,
+            "sigma_approx": 0.10181044162195228,
+            "z_pred_minus_obs": -0.1724502460756566
+          },
+          "q95": {
+            "predicted": 1.2346545707916512,
+            "observed": 1.3037664122311021,
+            "sigma_approx": 0.11459082960295956,
+            "z_pred_minus_obs": -0.6031184317184309
+          },
+          "rms_noise_corrected": {
+            "predicted": 1.2423010214240928,
+            "observed": 1.2550621228036063,
+            "sigma_approx": 0.08994974775506252,
+            "z_pred_minus_obs": -0.14186922918630704
+          }
+        },
+        "chi2_covariance_5dof": 4.547443951883596,
+        "p_chi2_covariance_5dof": 0.4735608054562672,
+        "p_bootstrap_mahalanobis": 0.4395
+      }
+    }
+  },
+  "environmental_mixture_models": {
+    "planar_p0p5": {
+      "density_exponent_p": 0.5,
+      "u0_anchor_midplane": 0.2,
+      "u0_min_median_max": [
+        0.04079685293476838,
+        0.15821583160976424,
+        0.2243520497206709
+      ],
+      "ratios": {
+        "median": 1.2383162437307516,
+        "q80": 1.248060041291055,
+        "q90": 1.2439734755622944,
+        "q95": 1.2569958459484738,
+        "rms_noise_corrected": 1.2481213512344644
+      },
+      "pass_rates": {
+        "all": {
+          "passes": 51966,
+          "trials": 1279808,
+          "pass_rate": 0.040604528179226884
+        },
+        "inner": {
+          "passes": 4347,
+          "trials": 27648,
+          "pass_rate": 0.1572265625
+        },
+        "mid": {
+          "passes": 23163,
+          "trials": 481920,
+          "pass_rate": 0.048063994023904384
+        },
+        "outer": {
+          "passes": 24456,
+          "trials": 770240,
+          "pass_rate": 0.03175114250103864
+        }
+      },
+      "fit": {
+        "chi2_independent_stat_approx": 1.3834999032054283,
+        "n_statistics": 5,
+        "by_statistic": {
+          "median": {
+            "predicted": 1.2383162437307516,
+            "observed": 1.1861192649122174,
+            "sigma_approx": 0.1778219300422417,
+            "z_pred_minus_obs": 0.2935351045067091
+          },
+          "q80": {
+            "predicted": 1.248060041291055,
+            "observed": 1.1105728011103246,
+            "sigma_approx": 0.13310319793620592,
+            "z_pred_minus_obs": 1.0329371668938083
+          },
+          "q90": {
+            "predicted": 1.2439734755622944,
+            "observed": 1.268457789438977,
+            "sigma_approx": 0.10181044162195228,
+            "z_pred_minus_obs": -0.2404892217990665
+          },
+          "q95": {
+            "predicted": 1.2569958459484738,
+            "observed": 1.3037664122311021,
+            "sigma_approx": 0.11459082960295956,
+            "z_pred_minus_obs": -0.4081527853902575
+          },
+          "rms_noise_corrected": {
+            "predicted": 1.2481213512344644,
+            "observed": 1.2550621228036063,
+            "sigma_approx": 0.08994974775506252,
+            "z_pred_minus_obs": -0.07716276857209106
+          }
+        },
+        "chi2_covariance_5dof": 4.258518845678792,
+        "p_chi2_covariance_5dof": 0.5128271524457645,
+        "p_bootstrap_mahalanobis": 0.4725
+      },
+      "observed_bootstrap_probability_ratio_le_prediction": {
+        "median": 0.6415,
+        "q80": 0.6915,
+        "q90": 0.3885,
+        "q95": 0.2705,
+        "rms_noise_corrected": 0.4435
+      }
+    },
+    "corpus_p0p667": {
+      "density_exponent_p": 0.6666666666666666,
+      "u0_anchor_midplane": 0.2,
+      "u0_min_median_max": [
+        0.024015532386712415,
+        0.14632659020888408,
+        0.2331113343668664
+      ],
+      "ratios": {
+        "median": 1.2479080774004712,
+        "q80": 1.257068673233234,
+        "q90": 1.2523824716762646,
+        "q95": 1.268759785376276,
+        "rms_noise_corrected": 1.2574363408176172
+      },
+      "pass_rates": {
+        "all": {
+          "passes": 51942,
+          "trials": 1279808,
+          "pass_rate": 0.04058577536630495
+        },
+        "inner": {
+          "passes": 4347,
+          "trials": 27648,
+          "pass_rate": 0.1572265625
+        },
+        "mid": {
+          "passes": 23153,
+          "trials": 481920,
+          "pass_rate": 0.04804324369189907
+        },
+        "outer": {
+          "passes": 24442,
+          "trials": 770240,
+          "pass_rate": 0.031732966348151224
+        }
+      },
+      "fit": {
+        "chi2_independent_stat_approx": 1.4510539886416478,
+        "n_statistics": 5,
+        "by_statistic": {
+          "median": {
+            "predicted": 1.2479080774004712,
+            "observed": 1.1861192649122174,
+            "sigma_approx": 0.1778219300422417,
+            "z_pred_minus_obs": 0.34747577238406857
+          },
+          "q80": {
+            "predicted": 1.257068673233234,
+            "observed": 1.1105728011103246,
+            "sigma_approx": 0.13310319793620592,
+            "z_pred_minus_obs": 1.100618725878564
+          },
+          "q90": {
+            "predicted": 1.2523824716762646,
+            "observed": 1.268457789438977,
+            "sigma_approx": 0.10181044162195228,
+            "z_pred_minus_obs": -0.15789458828205574
+          },
+          "q95": {
+            "predicted": 1.268759785376276,
+            "observed": 1.3037664122311021,
+            "sigma_approx": 0.11459082960295956,
+            "z_pred_minus_obs": -0.30549239390376154
+          },
+          "rms_noise_corrected": {
+            "predicted": 1.2574363408176172,
+            "observed": 1.2550621228036063,
+            "sigma_approx": 0.08994974775506252,
+            "z_pred_minus_obs": 0.02639493798777571
+          }
+        },
+        "chi2_covariance_5dof": 4.01842328789254,
+        "p_chi2_covariance_5dof": 0.5467665076146653,
+        "p_bootstrap_mahalanobis": 0.503
+      },
+      "observed_bootstrap_probability_ratio_le_prediction": {
+        "median": 0.661,
+        "q80": 0.706,
+        "q90": 0.434,
+        "q95": 0.3185,
+        "rms_noise_corrected": 0.4955
+      }
+    }
+  },
+  "simple_exponential_mapping": {
+    "success": true,
+    "nearest": {
+      "model": "tep_thermal_alpha0.35_rs2940",
+      "eccentricity_model": "thermal",
+      "alpha": 0.35,
+      "rs_AU": 2940.0,
+      "operator_distance_chi2": 0.012507766046065997
+    },
+    "top_five": [
+      {
+        "model": "tep_thermal_alpha0.35_rs2940",
+        "eccentricity_model": "thermal",
+        "alpha": 0.35,
+        "rs_AU": 2940.0,
+        "operator_distance_chi2": 0.012507766046065997
+      },
+      {
+        "model": "tep_thermal_alpha0.35_rs10000",
+        "eccentricity_model": "thermal",
+        "alpha": 0.35,
+        "rs_AU": 10000.0,
+        "operator_distance_chi2": 0.01859587176989275
+      },
+      {
+        "model": "tep_thermal_alpha0.371_rs10000",
+        "eccentricity_model": "thermal",
+        "alpha": 0.371,
+        "rs_AU": 10000.0,
+        "operator_distance_chi2": 0.05680396948420252
+      },
+      {
+        "model": "tep_thermal_alpha0.35_rs7000",
+        "eccentricity_model": "thermal",
+        "alpha": 0.35,
+        "rs_AU": 7000.0,
+        "operator_distance_chi2": 0.08065910967864508
+      },
+      {
+        "model": "tep_superthermal_alpha0.35_rs10000",
+        "eccentricity_model": "superthermal",
+        "alpha": 0.35,
+        "rs_AU": 10000.0,
+        "operator_distance_chi2": 0.09097265279076733
+      }
+    ]
+  },
+  "method_notes": {
+    "canonical_interpretation": "u0=0.1629 is the self-consistent Solar-circle scalar-shear ambient; it is not fitted to the DR4 wide-binary sample in this step",
+    "operator_vs_effective_rs": "the embedded operator is mass-dependent and rises over a broad dynamic range. When compressed into a single exponential plus constant saturation amplitude, the effective onset scale is definition-dependent and can be several times larger than the canonical two-centre scale without changing the underlying operator",
+    "statistics": "chi2 values use the step-030 design-aware bootstrap widths and treat the five ratio statistics as independent only for ranking; statistic correlations are not used as a decisive claim"
+  }
+}

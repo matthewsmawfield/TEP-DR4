@@ -7,27 +7,27 @@
 <p>In the weak-field limit, writing $\Theta = \ln A$, the matter-frame potential is $\Phi_{\rm eff} \simeq \Phi_N + c^2\Theta$. Matter-frame motion therefore responds to</p>
 
 <div class="equation">
-    \begin{equation} \label{eq:effective_acceleration} \mathbf{a}_{\rm eff} = -\nabla\Phi_N - c^2\,\boldsymbol{\Sigma}^{\rm obs}, \qquad \boldsymbol{\Sigma}^{\rm obs} = \mathcal{S}_\Sigma(\mathcal{E})\,\nabla\ln A \end{equation}
+ \begin{equation} \label{eq:effective_acceleration} \mathbf{a}_{\rm eff} = -\nabla\Phi_N - c^2\,\boldsymbol{\Sigma}^{\rm obs}, \qquad \boldsymbol{\Sigma}^{\rm obs} = \mathcal{S}_\Sigma(\mathcal{E})\,\nabla\ln A \end{equation}
 </div>
 
 <p>where $\mathcal{S}_\Sigma(\mathcal{E})$ is the environmental screening factor that suppresses the locally observable Temporal Shear. For an approximately radial binary response,</p>
 
 <div class="equation">
-    \begin{equation} \label{eq:vc_squared} v_c^2(s) \simeq \frac{GM}{s} + c^2\,s\,\hat{\mathbf{s}}\cdot\boldsymbol{\Sigma}^{\rm obs} \end{equation}
+ \begin{equation} \label{eq:vc_squared} v_c^2(s) \simeq \frac{GM}{s} + c^2\,s\,\hat{\mathbf{s}}\cdot\boldsymbol{\Sigma}^{\rm obs} \end{equation}
 </div>
 
 <p>In this interpretation $\alpha_{\rm sat}$ measures a channel response, distinct from the universal matter coupling $\beta_A = -1$ (Smawfield 2025a, 2025j). A purely conformal rescaling leaves unparameterized null paths unchanged, whereas the reciprocal metric gives a coordinate light speed $cA_{\rm loc}^2$ in a locally static chart with $A_{\rm sp}=1$ while preserving the invariant local laboratory light speed $c$. Because a fixed source viewed through a static intervening potential acquires only a time-independent angular deflection rather than a secular proper motion, the reference-frame and inner-system diagnostics in Sections 5 and 6 probe astrometric systematics and screened-regime orbital residuals directly rather than a static clock-rate offset or post-Newtonian light-bending parameter (Smawfield 2025j).</p>
 
 <h3>2.1 The Screening Radius</h3>
 
-<p>We distinguish the following characteristic length scales, which correspond to distinct physical observables and boundary regimes across the TEP corpus: the empirical projected exponential recovery scale $R_s$, the observable 3D environmental half-maximum recovery radius $R_{1/2}$, the bare acceleration-normalization radius $r_*$, the deep-interior nonlinear kinetic-equality radius $r_{\rm nl}$, the historical enclosed-density benchmark $R_s^{(\rho)}$, and the compact-body geometric saturation and terrestrial GNSS correlation scales $R_T$ and $\lambda_T$ (Papers 1, 5, and 6; Smawfield 2025b, 2025f, 2025g).</p>
+<p>The following characteristic length scales correspond to distinct physical observables and boundary regimes across the TEP corpus: the empirical projected exponential recovery scale $R_s$, the observable 3D environmental half-maximum recovery radius $R_{1/2}$, the bare acceleration-normalization radius $r_*$, the deep-interior nonlinear kinetic-equality radius $r_{\rm nl}$, the historical enclosed-density benchmark $R_s^{(\rho)}$, and the compact-body geometric saturation and terrestrial GNSS correlation scales $R_T$ and $\lambda_T$ (Papers 1, 5, and 6; Smawfield 2025b, 2025f, 2025g).</p>
 
 <p>For a binary of total mass $M$, the locally active Temporal Shear $\Sigma_\mu \equiv \nabla_\mu \ln A(\phi)$ is suppressed continuously by the environmental and source state rather than gated by an on/off density threshold (Smawfield 2025a, Section 7). As the binary's internal Newtonian potential becomes shallow enough that the source-charge sector no longer fully suppresses the locally observable Temporal Shear, the residual gradient of $\ln A$ generates an additional kinematic enhancement above the Keplerian baseline. The transition is therefore characterized by a continuous recovery of the Temporal Shear, parameterized below by an effective screening radius $R_s$.</p>
 
 <p>Galactic embedding changes the wide-binary response. Paper 13 computes this response using the selected two-branch scalar operator in the ambient Galactic field. The power-law density scaling retained here serves as a DR3 comparison for the stratification test.</p>
 
 <div class="equation">
-    \begin{equation} \label{eq:screening_radius} r_*(M) = \sqrt{\frac{GM}{g_t}} \propto M^{1/2}, \qquad \rho_{\rm floor} = \epsilon_{\rm env}\,\rho_T, \qquad R_s^{(\rho)}(M) \equiv \left(\frac{3M}{4\pi \rho_{\rm floor}}\right)^{1/3} \propto M^{1/3} \end{equation}
+ \begin{equation} \label{eq:screening_radius} r_*(M) = \sqrt{\frac{GM}{g_t}} \propto M^{1/2}, \qquad \rho_{\rm floor} = \epsilon_{\rm env}\,\rho_T, \qquad R_s^{(\rho)}(M) \equiv \left(\frac{3M}{4\pi \rho_{\rm floor}}\right)^{1/3} \propto M^{1/3} \end{equation}
 </div>
 
 <p>The bare acceleration-normalization radius $r_*$ follows from $g_N(r_*) = g_t$. The fixed-density relation $R_s^{(\rho)}$ is a historical comparison. At $r_*$, the enclosed mean density $3M/(4\pi r_*^3)$ varies as $M^{-1/2}$. The two radius laws therefore give distinct mass dependences. The DR4 simulations normalize the PDE radial coordinate by $r_*$, with the total and component mass prescriptions compared in Table 4.11.</p>
@@ -39,21 +39,21 @@
 
 <h3>2.2 The Velocity Enhancement Profile</h3>
 
-<p>For the empirical projected profile we test a screened inner limit, a gradual rise, and a bounded outer excess. The detailed shape depends on the kinetic law, the ambient field and the orbital population. In particular, the projected plateau and the circular speed enhancement at a fixed three-dimensional radius need not coincide.</p>
+<p>For the empirical projected profile a screened inner limit, a gradual rise, and a bounded outer excess are tested. The detailed shape depends on the kinetic law, the ambient field and the orbital population. In particular, the projected plateau and the circular speed enhancement at a fixed three-dimensional radius need not coincide.</p>
 
-<p>The temporal shear is $\Sigma_\mu=\nabla_\mu\ln A$. The environmental operator describes how much of this gradient affects matter. When we use the embedded nonlinear solution, screening is already included in its force response. Applying an extra fitted suppression factor to that solution would count screening twice.</p>
+<p>The temporal shear is $\Sigma_\mu=\nabla_\mu\ln A$. The environmental operator describes how much of this gradient affects matter. When the embedded nonlinear solution is used, screening is already included in its force response. Applying an extra fitted suppression factor to that solution would count screening twice.</p>
 
 <p>The classical thin-shell formalism (Khoury &amp; Weltman 2004; Burrage &amp; Sakstein 2018) provides useful context. For a screened mass $M$ with screening radius $R_s$ embedded in a background of effective scalar mass $m_{\rm bg} = \sqrt{V_{\rm eff}''(\phi_{\rm bg})}$, the exterior scalar field profile obtained under thin-shell matching conditions is:</p>
 
 <div class="equation">
-    \begin{equation} \label{eq:field_profile} \phi(r) = \phi_{\rm bg} - C\,\frac{R_s}{r}\,e^{-m_{\rm bg}(r - R_s)}, \qquad r > R_s \end{equation}
+ \begin{equation} \label{eq:field_profile} \phi(r) = \phi_{\rm bg} - C\,\frac{R_s}{r}\,e^{-m_{\rm bg}(r - R_s)}, \qquad r > R_s \end{equation}
 </div>
 
 <p>Here $C$ is fixed by boundary matching. The normalized field excursion $1-(R_s/r)e^{-m_{\rm bg}(r-R_s)}$ can serve as a shape comparison. The radial derivative is proportional to $(1+m_{\rm bg}r)e^{-m_{\rm bg}(r-R_s)}/r^2$. Substitution of the field excursion for a velocity enhancement therefore tests a proxy and cannot exclude the full class of thin-shell force laws.</p>
-<p>For the historical DR3 comparison we describe the projected speed response with a smooth two-parameter fit,</p>
+<p>For the historical DR3 comparison the projected speed response is described with a smooth two-parameter fit,</p>
 
 <div class="equation">
-    \begin{equation} \label{eq:velocity_profile} B(s) = 1 + \alpha_{\rm sat}\bigl(1 - e^{-s/R_s}\bigr) \end{equation}
+ \begin{equation} \label{eq:velocity_profile} B(s) = 1 + \alpha_{\rm sat}\bigl(1 - e^{-s/R_s}\bigr) \end{equation}
 </div>
 
 <p>where $\alpha_{\rm sat}$ sets the asymptotic excess and $R_s$ sets the recovery length. Continuity alone does not select an exponential. Section 4.1 compares these empirical shapes on DR3. The DR4 forward tests use the numerical force response, orbital projection and sample selection. Only the forward tests address the underlying kinetic prescription directly.</p>

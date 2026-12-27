@@ -1,0 +1,18 @@
+{
+  "n_validation_pairs": 50000,
+  "n_unique_component_ids": 100000,
+  "n_direct_component_matches": 98912,
+  "n_rescued_component_matches": 1062,
+  "n_pairs_with_both_components": 49974,
+  "n_pairs_with_finite_astrometry": 49957,
+  "n_with_3d_velocity": 20230,
+  "median_separation_au_all": 1962.9826768942653,
+  "median_distance_pc_all": 374.23468206746145,
+  "median_separation_au_finite": 1962.9826768942653,
+  "median_distance_pc_finite": 374.23468206746145,
+  "median_positional_consistency_mas": 0.041229873450522314,
+  "data_release": "Gaia DR4",
+  "observation_baseline_months": 66,
+  "selection_architecture": "wide-angle DR3 candidate pairs re-measured with DR4 astrometry; nss_resolved_pair reserved for separate close-pair validation",
+  "validation_seed": 20261202
+}

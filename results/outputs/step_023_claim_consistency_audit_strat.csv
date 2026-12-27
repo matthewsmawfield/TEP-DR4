@@ -1,0 +1,35 @@
+check,passed,severity,detail
+vendored_pde_tables_present,True,error,data/theory/MANIFEST.json exists=True
+beta_calibration_non_circular,True,error,"mode=literature_prior, p_value=None"
+dr4_stratified_sample_counts_present,True,error,"expected pairs=49,994, pure=42,142, rv_confirmed=746"
+rv_confirmation_and_purity_controls_present,True,error,"RMS=1.255, non_variable=1.344, ultra_clean=1.257"
+embedded_operator_covariance_mahalanobis_present,True,error,"Newtonian chi2_cov=25.07, canonical embedded chi2_cov=5.33, pred RMS=1.235"
+triple_forward_control_present,True,error,10% filtered triple RMS ratio=1.05
+environmental_forward_control_present,True,error,"Step 029 1-8kAU=+0.076, Step 032 p=2/3 2-16kAU=+0.044 (chi2=1.03)"
+no_stale_dr3_numbers,True,error,"DR3 baseline R_s=2,646 present; stale 2,583 / 0.370 absent"
+epoch_prerelease_validated,True,error,status=validated
+expanded_rv_and_spectroscopic_mass_claims_present,True,error,"expected n_rv=3,633, beta=0.484, chi2_cov=35.36/13.06"
+orbital_gof,True,error,missing=[]
+full_quasar_sample,True,error,missing=[]
+solar_forecast,True,error,missing=[]
+training_star_excluded_transfer,True,error,missing=[]
+uniform_sample,True,error,missing=[]
+joint_score_reconstruction,True,error,"{'newton_thermal': 8.881784197001252e-16, 'newton_triples_20pct': 7.105427357601002e-15, 'mond_efe_standard': 7.105427357601002e-15, 'mond_efe_rar': 7.105427357601002e-15, 'mond_efe_simple': 7.105427357601002e-15, 'tep_constant_u0_0p35': 3.552713678800501e-15, 'tep_3d_galactic_p50': 3.552713678800501e-15, 'tep_3d_galactic_p67': 3.552713678800501e-15, 'tep_3d_quadrature_oos': 1.7763568394002505e-15, 'solar_fixed': 7.105427357601002e-15, 'solar_components': 7.105427357601002e-15, 'density020': 7.105427357601002e-15, 'density020_components': 1.4210854715202004e-14, 'quadrature_components': 3.552713678800501e-15, 'newton_mix5': 7.105427357601002e-15, 'newton_mix10': 7.105427357601002e-15, 'newton_mix30': 2.842170943040401e-14, 'newton_mix35': 1.7763568394002505e-15, 'newton_mix40': 5.684341886080802e-14, 'quadrature_mix5': 1.7763568394002505e-15, 'quadrature_mix10': 1.7763568394002505e-15, 'quadrature_mix20': 3.552713678800501e-15, 'quadrature_mix30': 2.842170943040401e-14, 'quadrature_mix35': 1.4210854715202004e-14, 'quadrature_mix40': 2.842170943040401e-14, 'rar_mix5': 5.329070518200751e-15, 'rar_mix10': 3.552713678800501e-15, 'rar_mix20': 7.105427357601002e-15, 'rar_mix30': 2.842170943040401e-14, 'rar_mix35': 7.105427357601002e-15, 'rar_mix40': 5.684341886080802e-14, 'simple_mix5': 5.329070518200751e-15, 'simple_mix10': 3.552713678800501e-15, 'simple_mix20': 7.105427357601002e-15, 'simple_mix30': 1.4210854715202004e-14, 'simple_mix35': 2.842170943040401e-14, 'simple_mix40': 4.440892098500626e-16, 'standard_mix5': 7.105427357601002e-15, 'standard_mix10': 7.105427357601002e-15, 'standard_mix20': 2.842170943040401e-14, 'standard_mix30': 4.263256414560601e-14, 'standard_mix35': 2.842170943040401e-14, 'standard_mix40': 2.842170943040401e-14}"
+model_table_4-6,True,error,"10 rows, expected 10, markdown=True"
+model_table_4-8,True,error,"7 rows, expected 7, markdown=True"
+model_table_4-10,True,error,"16 rows, expected 16, markdown=True"
+generated_headlines,True,error,missing=[]
+common_window_predictions,True,error,missing=[]
+historical_pair_response_once,True,error,missing=[]
+framework_controls_current,True,error,Step 040 live and frozen controls must agree
+closure_audit_current,True,error,Step 041 live and frozen closure audit must agree
+step041_table_and_bridge,True,error,missing=[]
+adversary_closure_current,True,error,Step 042 live and frozen adversary closure must agree
+step042_adversary_claims,True,error,missing=[]
+release_exports,True,error,mismatches=[]
+version_txt_current,True,error,version.txt matches v0.5 Delphi
+site_citation_bib_volume,True,error,site CITATION.bib reflects Paper 35
+root_citation_cff_version,True,error,root CITATION.cff matches v0.5 Delphi
+site_citation_cff_version,True,error,site CITATION.cff matches v0.5 Delphi
+version_json_current,True,error,VERSION.json matches v0.5 Delphi
+manifest_json_current,True,error,site/manifest.json matches v0.5 Delphi

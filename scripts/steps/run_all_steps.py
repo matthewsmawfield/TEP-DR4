@@ -109,6 +109,7 @@ BLOCKS = {
         "step_041_closure_and_orbital_audit.py",
         "step_042_adversary_closure.py",
         "step_043_v04_closure.py",
+        "step_044_dr4_ipd_multiplicity_and_zero_overlap.py",
         "step_023_claim_consistency_audit.py",
     ],
 }
